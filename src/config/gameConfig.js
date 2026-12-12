@@ -9,7 +9,7 @@ const gameConfig = {
   parent: 'game-container',
   width: DESIGN_WIDTH,
   height: DESIGN_HEIGHT,
-  transparent: true,
+  backgroundColor: '#ffe7ad',
   physics: {
     default: 'arcade',
     arcade: {

@@ -37,19 +37,23 @@ import { destroyEnemyStatusIndicators } from '../ui/EnemyStatusIndicators.js';
 import GameSpeedSystem from '../systems/GameSpeedSystem.js';
 
 const combatArtUrl = new URL('../assets/cozy-combat.png', import.meta.url).href;
+const pathArtUrl = new URL('../assets/cozy-meadow.png', import.meta.url).href;
+const PATH_STRIP_WIDTH = 1152;
+const PATH_SCROLL_FACTOR = 0.72;
 const updateDebugStatus = (message) => window.updateGameDebugStatus?.(message);
 
 export default class GameScene extends Phaser.Scene {
   constructor(){ super('GameScene'); this.initStage='尚未开始'; }
   preload(){
     if(!this.textures.exists('cozy-combat')) this.load.spritesheet('cozy-combat',combatArtUrl,{frameWidth:48,frameHeight:48});
+    if(!this.textures.exists('cozy-path')) this.load.image('cozy-path',pathArtUrl);
   }
   clearRunUiReferences(){
     // Phaser reuses this scene instance. Skill constructors can refresh UI before
     // the new HUD exists, so never leave previous-run UI reachable here.
     for(const key of ['hud','skillBar','playerHealthBar','playerInfoPanel','upgradePanel','artifactRewardPanel','resultPanel','restPanel','professionPanel','shopPanel','playtestPanel','debugOverlay','startMenu']) this[key]=null;
   }
-  create(){ try { this.clearRunUiReferences(); this.balance=BALANCE; this.queryParams=new URLSearchParams(window.location.search); this.debugMode=this.queryParams.get('debug')==='1'; this.debugTest=this.queryParams.get('test')||''; this.runState=RunStates.STARTING; this.playerData=createPlayerRuntime(); this.enemies=[]; this.killCount=0; this.restCompleted=false; this.claimingProfession=false;  this.currentTarget=null; this.pendingArtifactReward=null; this.pendingShop=null; this.delayedUpgradeUnlockAt=0; this.modalPausedAt=null; this.eventBus=new EventBus(); this.gameSpeed=new GameSpeedSystem(this); this.configureWorld(); this.configurePixelArt(); this.createGround(); this.player=createPlayer(this,BALANCE.player,BALANCE.groundTopY); this.physics.add.collider(this.player,this.physicsGround); this.configurePlayerCamera(); this.targeting=new TargetingSystem(this); this.movementSystem=new MovementSystem(this); this.professionSystem=new ProfessionSystem(this); this.combatSystem=new CombatSystem(this); this.skillSystem=new SkillSystem(this); this.artifactSystem=new ArtifactSystem(this); this.statusEffects=new StatusEffectSystem(this); this.flyingSwords=new FlyingSwordSystem(this); this.afterimages=new AfterimageSystem(this); this.enemyBehaviors=new EnemyBehaviorManager(this); this.runStats=new RunStatsSystem(this); this.shopSystem=new ShopSystem(this); this.upgradeSystem=new UpgradeSystem(this); this.stageSystem=new StageSystem(this); this.hud=new Hud(this); this.playerHealthBar=new PlayerHealthBar(this); this.skillBar=new SkillBar(this); this.upgradePanel=new UpgradePanel(this); this.artifactRewardPanel=new ArtifactRewardPanel(this); this.resultPanel=new ResultPanel(this); this.restPanel=new RestPanel(this); this.professionPanel=new ProfessionPanel(this); this.playerInfoPanel=new PlayerInfoPanel(this); this.shopPanel=new ShopPanel(this); if(this.debugMode) this.playtestPanel=new PlaytestPanel(this); this.createTitle(); this.createRestartButton(); this.createPlayerInfoButton(); this.createDebugOverlay(); this.artifactSystem.load(); this.showStartMenu(); this.hud.update(); this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.cleanupRun()); updateDebugStatus(GAME_VERSION_LABEL); if(this.debugMode&&this.debugTest==='profession-flow') this.time.delayedCall(80,()=>this.runDebugProfessionFlowTest()); } catch(e){ this.showInitError(e); throw e; } }
+  create(){ try { this.clearRunUiReferences(); this.balance=BALANCE; this.queryParams=new URLSearchParams(window.location.search); this.debugMode=this.queryParams.get('debug')==='1'; this.debugTest=this.queryParams.get('test')||''; this.runState=RunStates.STARTING; this.playerData=createPlayerRuntime(); this.enemies=[]; this.killCount=0; this.restCompleted=false; this.claimingProfession=false;  this.currentTarget=null; this.pendingArtifactReward=null; this.pendingShop=null; this.delayedUpgradeUnlockAt=0; this.modalPausedAt=null; this.eventBus=new EventBus(); this.gameSpeed=new GameSpeedSystem(this); this.configureWorld(); this.configurePixelArt(); this.createScrollingBackdrop(); this.createGround(); this.player=createPlayer(this,BALANCE.player,BALANCE.groundTopY); this.physics.add.collider(this.player,this.physicsGround); this.configurePlayerCamera(); this.targeting=new TargetingSystem(this); this.movementSystem=new MovementSystem(this); this.professionSystem=new ProfessionSystem(this); this.combatSystem=new CombatSystem(this); this.skillSystem=new SkillSystem(this); this.artifactSystem=new ArtifactSystem(this); this.statusEffects=new StatusEffectSystem(this); this.flyingSwords=new FlyingSwordSystem(this); this.afterimages=new AfterimageSystem(this); this.enemyBehaviors=new EnemyBehaviorManager(this); this.runStats=new RunStatsSystem(this); this.shopSystem=new ShopSystem(this); this.upgradeSystem=new UpgradeSystem(this); this.stageSystem=new StageSystem(this); this.hud=new Hud(this); this.playerHealthBar=new PlayerHealthBar(this); this.skillBar=new SkillBar(this); this.upgradePanel=new UpgradePanel(this); this.artifactRewardPanel=new ArtifactRewardPanel(this); this.resultPanel=new ResultPanel(this); this.restPanel=new RestPanel(this); this.professionPanel=new ProfessionPanel(this); this.playerInfoPanel=new PlayerInfoPanel(this); this.shopPanel=new ShopPanel(this); if(this.debugMode) this.playtestPanel=new PlaytestPanel(this); this.createTitle(); this.createRestartButton(); this.createPlayerInfoButton(); this.createDebugOverlay(); this.artifactSystem.load(); this.showStartMenu(); this.hud.update(); this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.cleanupRun()); updateDebugStatus(GAME_VERSION_LABEL); if(this.debugMode&&this.debugTest==='profession-flow') this.time.delayedCall(80,()=>this.runDebugProfessionFlowTest()); } catch(e){ this.showInitError(e); throw e; } }
   update(_time,delta){ const paused=this.isGameplayPaused(); const time=this.gameSpeed.advance(delta,paused); if(!paused){ this.movementSystem.update(time); this.combatSystem.update(time); this.skillSystem.update(time); this.artifactSystem.update(time); this.statusEffects.update(time); this.flyingSwords.update(time); this.afterimages.update(time); this.stageSystem.update(time); this.syncAttachedVisuals(); } else this.player?.body?.setVelocityX(0); this.recoverStaleModalPause?.(); this.hud?.update(); this.playerHealthBar?.update(); this.skillBar?.update(); this.playtestPanel?.update(); this.playerInfoPanel?.update(time); this.updateDebugOverlay(); }
   syncAttachedVisuals(){ this.afterimages?.syncAttachedVisuals?.(); this.skillSystem?.syncAttachedVisuals?.(); this.flyingSwords?.syncAttachedVisuals?.(); }
   hasBlockingModal(){ return !ACTIVE_STATES.has(this.runState)||this.upgradePanel?.isOpen||this.artifactRewardPanel?.isOpen||this.resultPanel?.isOpen||this.playtestPanel?.isOpen||this.restPanel?.isOpen||this.professionPanel?.isOpen||this.playerInfoPanel?.isOpen||this.shopPanel?.isOpen||!!this.upgradeSystem?.panelOpen; }
@@ -67,8 +71,32 @@ export default class GameScene extends Phaser.Scene {
   configurePixelArt(){
     if(this.textures.exists('cozy-combat')) this.textures.get('cozy-combat').setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
+  createScrollingBackdrop(){
+    const camera=this.cameras.main;
+    camera.setBackgroundColor('#ffe7ad');
+    if(!this.textures.exists('cozy-path')) return;
+    this.textures.get('cozy-path').setFilter(Phaser.Textures.FilterMode.NEAREST);
+    const strips=[0,1].map(i=>this.add.image(i*PATH_STRIP_WIDTH,0,'cozy-path')
+      .setOrigin(0,0).setScrollFactor(0).setDisplaySize(PATH_STRIP_WIDTH,DESIGN_HEIGHT).setDepth(0));
+    const sync=()=>{
+      // Read the camera after it follows the player, without snapping to the pixel-art grid.
+      const travel=camera.scrollX*PATH_SCROLL_FACTOR;
+      const tile=Math.floor(travel/PATH_STRIP_WIDTH);
+      const offset=travel-tile*PATH_STRIP_WIDTH;
+      strips[0].x=0-offset;
+      strips[1].x=PATH_STRIP_WIDTH-offset;
+      const flip=(tile&1)===1;
+      if(strips[0].flipX!==flip) strips[0].setFlipX(flip);
+      if(strips[1].flipX===flip) strips[1].setFlipX(!flip);
+    };
+    const event=Phaser.Cameras.Scene2D.Events.PRE_RENDER;
+    camera.on(event,sync);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>camera.off(event,sync));
+    sync();
+  }
   createGround(){
     const w=BALANCE.stageWorldWidth||12400;
+    if(!this.textures.exists('cozy-path')) this.add.rectangle(w/2,BALANCE.groundTopY+BALANCE.groundHeight/2,w,BALANCE.groundHeight,0xa65d3b,1).setDepth(10);
     this.physicsGround=this.add.rectangle(w/2,BALANCE.groundTopY+BALANCE.groundHeight/2,w,BALANCE.groundHeight,0x000000,0);
     this.physics.add.existing(this.physicsGround,true);
   }
