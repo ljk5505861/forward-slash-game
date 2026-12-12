@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { GAME_VERSION } from '../src/config/version.js';
 
-assert.equal(GAME_VERSION,'0.11.72');
+assert.equal(GAME_VERSION,'0.11.73');
 globalThis.window??={};
 const canvasContext={fillRect(){},drawImage(){},getImageData(){return {data:new Uint8ClampedArray([0,0,0,255])};},putImageData(){},createImageData(){return {data:new Uint8ClampedArray(4)};},clearRect(){}};
 globalThis.document??={documentElement:{style:{}},createElement:()=>({getContext:()=>canvasContext,style:{}})};
@@ -14,7 +14,7 @@ const { default: SkillBar } = await import('../src/ui/SkillBar.js');
 
 function node(type,x=0,y=0,text=''){
   return {type,x,y,text,width:120,height:40,children:[],handlers:{},depth:0,destroyed:false,interactive:false,originX:0.5,originY:0.5,
-    texture:{key:type},setTexture(key){this.texture.key=key;return this;},setAlpha(v){this.alpha=v;return this;},setDisplaySize(w,h){this.width=w;this.height=h;return this;},setOrigin(x=0.5,y=x){this.originX=x; this.originY=y; return this;},setScrollFactor(){return this;},setDepth(v){this.depth=v;return this;},setStrokeStyle(){return this;},setFillStyle(color,alpha){this.fillAlpha=alpha;return this;},setVisible(v){this.visible=v;return this;},setMask(v){this.mask=v;return this;},setText(v){this.text=v;return this;},
+    texture:{key:type},setTexture(key){this.texture.key=key;return this;},setAlpha(v){this.alpha=v;return this;},setDisplaySize(w,h){this.width=w;this.height=h;return this;},setOrigin(x=0.5,y=x){this.originX=x; this.originY=y; return this;},setScrollFactor(){return this;},setDepth(v){this.depth=v;return this;},setStrokeStyle(w,color){this.strokeWidth=w;this.strokeColor=color;return this;},setFillStyle(color,alpha){this.fillColor=color;this.fillAlpha=alpha;return this;},setVisible(v){this.visible=v;return this;},setMask(v){this.mask=v;return this;},setText(v){this.text=v;return this;},
     setInteractive(shape,contains){this.interactive=true; if(shape?.useHandCursor){ this.hitArea={x:0,y:0,width:this.width,height:this.height}; this.hitAreaCallback=(area,localX,localY)=>localX>=area.x&&localY>=area.y&&localX<=area.x+area.width&&localY<=area.y+area.height; } else { this.hitArea=shape; this.hitAreaCallback=contains; } return this;},disableInteractive(){this.interactive=false;return this;},
     on(event,fn){this.handlers[event]=fn;return this;},removeAllListeners(){this.handlers={};return this;},destroy(){this.destroyed=true;return this;},
     createGeometryMask(){return {destroy(){this.destroyed=true;}};},add(items){(Array.isArray(items)?items:[items]).forEach(item=>this.children.push(item));return this;},
@@ -141,6 +141,11 @@ console.log('v0.11.1 myriad detail touch validation passed.');
     const {x,y,width,height}=frame.getBounds();
     assert.ok(x>=0 && x+width<=720 && y>=1020 && y+height<=1280);
     assert.match(text.text,/空技能槽/);
+    assert.equal(frame.visible,false);
+    assert.equal(box.strokeColor,0x29283e);
+    assert.equal(box.strokeWidth,5);
+    assert.equal(box.fillColor,0x222236);
+    assert.equal(box.fillAlpha,1);
     box.handlers.pointerdown(pointer);
     assert.equal(bar.longPress,null);
   }
@@ -156,6 +161,9 @@ console.log('v0.11.1 myriad detail touch validation passed.');
     bar.update();
     const key=frames[0].texture.key;
     assert.equal(key,'skill-slot-frame-'+quality);
+    assert.equal(frames[0].visible,true);
+    assert.equal(bar.slotNodes[0].box.strokeWidth,0);
+    assert.equal(bar.slotNodes[0].box.fillAlpha,0);
     const pixels=scene.textures.cache.get(key);
     assert.deepEqual(pixels.slice(0,3),color);
     assert.ok(pixels[4]<pixels[0]);
@@ -166,6 +174,8 @@ console.log('v0.11.1 myriad detail touch validation passed.');
   scene.playerData.skills=[];
   bar.update();
   assert.equal(frames[0].texture.key,'skill-slot-frame');
+  assert.equal(frames[0].visible,false);
+  assert.equal(bar.slotNodes[0].box.strokeColor,0x29283e);
   scene.playerData.skills.push({id:'sword_wave',level:2});
   scene.skillSystem.passiveState.swordFlow={effectiveSouls:7};
   bar.update();
@@ -200,6 +210,7 @@ console.log('v0.11.1 myriad detail touch validation passed.');
   scene.playerData.skills=[];
   const restarted=new SkillBar(scene);
   assert.equal(restarted.slotNodes[0].frame.texture.key,'skill-slot-frame');
+  assert.equal(restarted.slotNodes[0].frame.visible,false);
   scene.playerData.skills.push({id:'soul_destroying_needle',level:1});
   restarted.update();
   assert.equal(restarted.slotNodes[0].frame.texture.key,'skill-slot-frame-EPIC');

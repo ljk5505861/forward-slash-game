@@ -1,22 +1,29 @@
 {
-  "reason": "相机跟随的显示插值：真实 MovementSystem、Phaser World/CameraManager/CanvasRenderer 绘制变换，三档速度/60 与 120 Hz/波动；同帧路面景物与玩家锚点、HUD 固定、攻击/刷怪/输入逻辑坐标、停步、暂停、传送、边界和重开；保留现有怪物、技能框和入口回归。",
+  "reason": "空槽托盘同色暗框、品质材质保留；顶部生命/法力/体力/等级、金币、波次与职业、Boss/修为/状态及按钮布局，长文本边界、真实版本、加载/错误提示和调试入口；回归触控、重开、模式入口和既有相机。旧 selection-ui 脚本在基线即因旧职业名称断言失败，本次用 HUD 专项覆盖其生命条边界并保留原断言含义。",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
     "package.json",
     "scripts/validate-01100-version.mjs",
-    "scripts/validate-01164-cozy-pixel-art.mjs",
+    "scripts/validate-01173-hud-layout.mjs",
     "scripts/validate-01067-myriad-detail-touch.mjs",
+    "scripts/validate-01121-start-menu.mjs",
+    "scripts/validate-selection-ui.mjs",
+    "scripts/validate-01101-ninefold-dao.mjs",
     "src/config/version.js",
+    "src/ui/Hud.js",
+    "src/ui/SkillBar.js",
     "src/scenes/GameScene.js",
-    "src/utils/smoothCameraRendering.js"
+    "src/main.js"
   ],
   "tests": [
-    "scripts/validate-01164-cozy-pixel-art.mjs",
-    "scripts/validate-01123-restart-hud.mjs",
-    "scripts/validate-01100-version.mjs",
+    "scripts/validate-01173-hud-layout.mjs",
     "scripts/validate-01067-myriad-detail-layout.mjs",
+    "scripts/validate-01123-restart-hud.mjs",
     "scripts/validate-01121-start-menu.mjs",
-    "scripts/validate-gameplay-entry.mjs"
+    "scripts/validate-gameplay-entry.mjs",
+    "scripts/validate-01101-ninefold-dao.mjs",
+    "scripts/validate-01164-cozy-pixel-art.mjs",
+    "scripts/validate-01100-version.mjs"
   ]
 }
