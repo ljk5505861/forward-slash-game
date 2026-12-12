@@ -35,6 +35,7 @@ import { GAME_VERSION_LABEL } from '../config/version.js';
 import { applyCampfireSkillUpgrade } from '../systems/CampfireReward.js';
 import { destroyEnemyStatusIndicators } from '../ui/EnemyStatusIndicators.js';
 import GameSpeedSystem from '../systems/GameSpeedSystem.js';
+import installSmoothCameraRendering from '../utils/smoothCameraRendering.js';
 
 const combatArtUrl = new URL('../assets/cozy-combat.png', import.meta.url).href;
 const pathArtUrl = new URL('../assets/blue-sky-dirt-road.png', import.meta.url).href;
@@ -73,7 +74,7 @@ export default class GameScene extends Phaser.Scene {
   endGameplayPause(){ if(this.modalPausedAt===null||!this.canEndGameplayPause()) return; if([RunStates.VICTORY,RunStates.DEFEAT].includes(this.runState)) return; this.modalPausedAt=null; this.combatSystem?.resumeKnockbacks(); this.enemyBehaviors?.resume(); }
   recoverStaleModalPause(){ if(this.modalPausedAt===null||![RunStates.RUNNING,RunStates.BOSS].includes(this.runState)) return; const realOpen=this.upgradePanel?.isOpen||this.artifactRewardPanel?.isOpen||this.resultPanel?.isOpen||this.playtestPanel?.isOpen||this.restPanel?.isOpen||this.professionPanel?.isOpen||this.playerInfoPanel?.isOpen||this.shopPanel?.isOpen; if(realOpen) return; if(this.upgradeSystem) this.upgradeSystem.panelOpen=false; this.endGameplayPause(); if(this.debugMode&&!this.flowRecoveryLogged){ this.flowRecoveryLogged=true; console.info('[FLOW_RECOVERY] cleared stale modal pause'); } }
   configureWorld(){ const width=BALANCE.stageWorldWidth||12400; this.physics.world.setBounds(0,0,width,DESIGN_HEIGHT); this.cameras.main.setBounds(0,0,width,DESIGN_HEIGHT); }
-  configurePlayerCamera(){ const camera=this.cameras.main; const anchor=this.balance.camera?.playerScreenAnchorX ?? 0.5; const offsetX=DESIGN_WIDTH*(anchor-0.5); camera.startFollow(this.player,false,1,0,offsetX,0); }
+  configurePlayerCamera(){ const camera=this.cameras.main; const anchor=this.balance.camera?.playerScreenAnchorX ?? 0.5; const offsetX=DESIGN_WIDTH*(anchor-0.5); camera.startFollow(this.player,false,1,0,offsetX,0); installSmoothCameraRendering(this); }
   configurePixelArt(){
     if(this.textures.exists('cozy-combat')) this.textures.get('cozy-combat').setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
@@ -85,13 +86,14 @@ export default class GameScene extends Phaser.Scene {
     const strips=[0,1].map(i=>this.add.image(i*PATH_STRIP_WIDTH,0,'cozy-path')
       .setOrigin(0,0).setScrollFactor(0).setDisplaySize(PATH_STRIP_WIDTH,DESIGN_HEIGHT).setDepth(0));
     const prop=this.add.image(0,BALANCE.groundTopY,'roadside-props',0).setOrigin(0.5,1).setDepth(1);
-    const sync=()=>{
+    const sync=(renderCamera=camera)=>{
+      const travel=renderCamera.scrollX;
       // Neighbouring stops are farther apart than the viewport plus sprite width.
       let visible=false;
       for(const [offset,frame,size] of ROADSIDE_STOPS){
-        const cycle=Math.ceil((camera.scrollX-size/2-offset)/ROADSIDE_PERIOD);
+        const cycle=Math.ceil((travel-size/2-offset)/ROADSIDE_PERIOD);
         const x=cycle*ROADSIDE_PERIOD+offset;
-        if(x>camera.scrollX+PATH_STRIP_WIDTH+size/2) continue;
+        if(x>travel+PATH_STRIP_WIDTH+size/2) continue;
         if(prop.x!==x){
           prop.x=x;
           prop.setFrame(frame).setDisplaySize(size,size);
@@ -101,7 +103,6 @@ export default class GameScene extends Phaser.Scene {
       }
       prop.setVisible(visible);
       // Read the camera after it follows the player, without snapping to the pixel-art grid.
-      const travel=camera.scrollX;
       const tile=Math.floor(travel/PATH_STRIP_WIDTH);
       const offset=travel-tile*PATH_STRIP_WIDTH;
       strips[0].x=0-offset;

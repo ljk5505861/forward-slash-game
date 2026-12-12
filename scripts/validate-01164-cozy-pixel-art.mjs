@@ -22,6 +22,17 @@ const {default:DisplayList}=await import('../node_modules/phaser/src/gameobjects
 const {default:EnemyBehaviorManager}=await import('../src/enemies/behaviors/EnemyBehaviorManager.js');
 const {default:StageSystem}=await import('../src/systems/StageSystem.js');
 
+await import('../src/config/gameConfig.js');
+const {default:GameScene}=await import('../src/scenes/GameScene.js');
+const {default:MovementSystem}=await import('../src/systems/MovementSystem.js');
+const {default:TargetingSystem}=await import('../src/systems/TargetingSystem.js');
+const {default:PlayerHealthBar}=await import('../src/ui/PlayerHealthBar.js');
+const {default:Camera}=await import('../node_modules/phaser/src/cameras/2d/Camera.js');
+const {default:CameraManager}=await import('../node_modules/phaser/src/cameras/2d/CameraManager.js');
+const {default:CanvasRenderer}=await import('../node_modules/phaser/src/renderer/canvas/CanvasRenderer.js');
+const {default:ImageCanvasRenderer}=await import('../node_modules/phaser/src/gameobjects/image/ImageCanvasRenderer.js');
+const {default:TransformMatrix}=await import('../node_modules/phaser/src/gameobjects/components/TransformMatrix.js');
+
 function fixture(hasArt = true) {
   const displayList=new DisplayList({sys:{events:new EventEmitter()}});
   let sortRequests=0;
@@ -462,6 +473,229 @@ assert.equal(camera.listenerCount('cameraprerender'),0);
 assert.match(sceneSource,/physics\.add\.existing\(this\.physicsGround,true\)/);
 assert.match(sceneSource,/this\.createScrollingBackdrop\(\)/,'the actual game must attach the backdrop');
 assert.doesNotMatch(readFileSync(new URL('../src/styles.css',import.meta.url),'utf8'),/cozy-meadow\.png/);
+
+// Drive production walking, the actual CameraManager / Camera follow and
+// CanvasRenderer.render + batchSprite. The context records image transforms,
+// without pretending to measure the phone's Canvas rasterization or FPS.
+function cameraWalkingScene(speed,startScroll=1320){
+  const scene=fixture();
+  scene.runMode='normal';
+  scene.balance=BALANCE;
+  scene.playerData={weaponId:'training_sword',hp:100,maxHp:100};
+  scene.targeting={nearestAhead:()=>null};
+  scene.getGameSpeed=()=>clock.speed;
+  scene.getGameplayTime=()=>clock.gameplayTimeMs;
+  scene.isGameplayPaused=()=>!!scene.paused;
+  const worldWidth=BALANCE.stageWorldWidth;
+  const world=new World({sys:{scale:{width:worldWidth,height:1280}}},{fps:60,width:worldWidth,height:1280,useTree:false});
+  scene.physics.world=world;
+  scene.physics.add.existing=node=>{node.body=new Body(world,node);world.add(node.body);};
+  scene.events.on('postupdate',()=>world.postUpdate());
+  const clock=new GameSpeedSystem(scene);
+  clock.setSpeed(speed);
+  const camera=new Camera(0,0,720,1280);
+  camera.setBounds(0,0,worldWidth,1280);
+  const manager=Object.create(CameraManager.prototype);
+  Object.assign(manager,{scene,main:camera,cameras:[camera]});
+  scene.cameras=manager;
+  scene.textures.get=()=>({setFilter(){}});
+  const allImages=[];
+  const createImage=scene.add.image;
+  scene.add.image=(x,y,key,index)=>{
+    const image=createImage(x,y,key,index);
+    const [width,height]=key==='cozy-path'?[360,640]:key==='roadside-props'?[160,160]:[48,48];
+    Object.assign(image,{width,height,displayOriginX:width/2,displayOriginY:height/2,
+      scrollFactorX:1,scrollFactorY:1,flipX:false,flipY:false,blendMode:0,renderCanvas:ImageCanvasRenderer,willRender:()=>image.visible && image.active,
+      frame:{index,canvasData:{x:0,y:0},cutWidth:width,cutHeight:height,realWidth:width,realHeight:height,x:0,y:0,
+        source:{resolution:1,scaleMode:1,image:{key,image}}}});
+    image.setOrigin=(ox,oy=ox)=>{image.displayOriginX=ox*width;image.displayOriginY=oy*height;return image;};
+    image.setScrollFactor=(v)=>{image.scrollFactorX=image.scrollFactorY=v;return image;};
+    image.setFrame=(v)=>{image.frame.index=v;return image;};
+    allImages.push(image);
+    return image;
+  };
+  GameScene.prototype.createScrollingBackdrop.call(scene);
+  const player=scene.player=createPlayer(scene,{...BALANCE.player,startX:startScroll+720*BALANCE.camera.playerScreenAnchorX},BALANCE.groundTopY);
+  player.body.setAllowGravity(false);
+  GameScene.prototype.configurePlayerCamera.call(scene);
+  scene.playerHealthBar=new PlayerHealthBar(scene);
+  const movement=new MovementSystem(scene);
+  movement.update(0);
+  const hud=scene.add.image(50,18,'hud').setScrollFactor(0);
+  const drawn=new Map();
+  const targeting=new TargetingSystem(scene), probe={active:true,hp:1,width:20,x:0};
+  let activeMatrix, renderedScroll=0, elapsed=0;
+  const context={save(){},restore(){},fillRect(){},transform(){},
+    setTransform(...matrix){activeMatrix=matrix;},
+    drawImage(source,_sx,_sy,_sw,_sh,x,y,width){
+      const [a,, , ,e]=activeMatrix;
+      drawn.set(source.image,{anchor:e,left:Math.min(e+a*x,e+a*(x+width))});
+      if(source.image===scene.player.visual) {
+        const bar=scene.playerHealthBar;
+        assert.ok(Math.abs(bar.bg.x-renderedScroll-e-(player.body.center.x-player.x))<0.02);
+        probe.x=camera.scrollX+9.75;
+        assert.equal(targeting.isEnemyFullyInsideViewport(probe,0),false);
+        assert.equal(targeting.getEnemyRightRespawnX(probe,80,0),camera.worldView.right+90);
+        assert.ok(Math.abs(camera.getWorldPoint(360,300).x-360-camera.scrollX)<0.02);
+      }
+      // The public gameplay camera must remain the actual follow result even while painting.
+      assert.ok(Math.abs(camera.scrollX-camera.clampX(player.x-720*BALANCE.camera.playerScreenAnchorX))<1e-6);
+      assert.equal(camera.worldView.x,camera.scrollX);
+    }
+  };
+  scene.sys={context};
+  const renderer={game:{scene:{customViewports:false}},drawCount:0,blendModes:['source-over'],
+    _tempMatrix1:new TransformMatrix(),_tempMatrix2:new TransformMatrix(),
+    emit(_event,_scene,renderCamera){renderedScroll=renderCamera.scrollX;},
+    render:CanvasRenderer.prototype.render,batchSprite:CanvasRenderer.prototype.batchSprite};
+  const list={getChildren:()=>allImages};
+  function tick(delta){
+    elapsed+=delta;
+    world.update(elapsed,delta);
+    const steps=world.stepsLastFrame;
+    const time=clock.advance(delta,scene.paused);
+    if(scene.paused) player.body.setVelocityX(0);else {
+      movement.update(time);
+      scene.enemyBehaviors?.update(time);
+    }
+    scene.enemies?.forEach(syncEnemyUi);
+    scene.playerHealthBar.update();
+    scene.events.emit('postupdate',elapsed,delta);
+    drawn.clear();
+    const barXs=scene.playerHealthBar.nodes.map(node=>node.x);
+    const playerX=player.visual.x;
+    const sortRequests=scene.sortRequests;
+    manager.render(renderer,list);
+    assert.equal(player.visual.x,playerX);
+    assert.deepEqual(scene.playerHealthBar.nodes.map(node=>node.x),barXs);
+    assert.equal(scene.sortRequests,sortRequests,'backdrop draw must not queue any additional depth sorts');
+    assert.ok(camera.renderList.includes(hud) && camera.renderList.includes(player.visual));
+    assert.ok(Math.abs(camera.scrollX-camera.clampX(player.x-720*BALANCE.camera.playerScreenAnchorX))<1e-6);
+    assert.equal(camera.worldView.x,camera.scrollX);
+    assert.ok(Math.abs(camera.getWorldPoint(360,300).x-360-camera.scrollX)<0.02);
+    assert.ok(Math.abs(drawn.get(hud).anchor-50)<0.02);
+    const tile=Math.floor(renderedScroll/720);
+    for(let i=0;i<2;i++){
+      const strip=allImages[i];
+      assert.ok(Math.abs(drawn.get(strip).left-((tile+i)*720-renderedScroll))<0.02);
+      assert.equal(strip.flipX,!!((tile+i)&1));
+    }
+    const prop=allImages[2];
+    if(drawn.has(prop)&&prop.visible){
+      assert.ok(Math.abs(drawn.get(prop).anchor-(prop.x-renderedScroll))<0.02);
+    }
+    return {scroll:renderedScroll,steps,playerScreen:drawn.get(player.visual).anchor,signDrawn:prop.visible&&drawn.has(prop)&&prop.x===1500};
+  }
+  return {scene,world,clock,camera,manager,tick,drawn,allImages};
+}
+const cameraSamples=[];
+for(const speed of [1,1.5,2]){
+  for(const fps of [60,120]){
+    for(const jitter of [false,true]){
+      const {scene,world,camera,manager,tick}=cameraWalkingScene(speed);
+      const deltaFor=i=>1000/fps*(jitter?[0.82,1.18,0.94,1.06][i%4]:1);
+      let previous;
+      for(let i=0;i<8;i++) previous=tick(deltaFor(i));
+      const startScroll=previous.scroll,startX=scene.player.x,velocity=scene.player.body.velocity.x;
+      let maxLogicError=0,maxRenderError=0,maxPlayerScreenError=0,previousLogic=camera.scrollX;
+      const stepCounts={};
+      let signBeforeSeam=false,signAfterSeam=false;
+      for(let i=0;i<fps;i++){
+        const delta=deltaFor(i);
+        const sample=tick(delta);
+        if(sample.signDrawn) {
+          if(sample.scroll<1440) signBeforeSeam=true;
+          else signAfterSeam=true;
+        }
+        const expected=velocity*speed*delta/1000;
+        maxLogicError=Math.max(maxLogicError,Math.abs(camera.scrollX-previousLogic-expected));
+        maxRenderError=Math.max(maxRenderError,Math.abs(sample.scroll-previous.scroll-expected));
+        maxPlayerScreenError=Math.max(maxPlayerScreenError,Math.abs(sample.playerScreen-720*BALANCE.camera.playerScreenAnchorX));
+        assert.ok(Math.abs(sample.scroll-camera.scrollX)<=velocity/60+1e-6);
+        stepCounts[sample.steps]=(stepCounts[sample.steps]||0)+1;
+        previous=sample;previousLogic=camera.scrollX;
+      }
+      assert.ok(Math.abs(scene.player.x-startX-velocity*speed)<1e-6);
+      assert.ok(Math.abs(previous.scroll-startScroll-velocity*speed)<1e-6);
+      assert.ok(signBeforeSeam && signAfterSeam,'same sign must be painted on both sides of the tile seam');
+      cameraSamples.push({speed,fps,jitter,stepCounts,maxLogicError,maxRenderError,maxPlayerScreenError});
+      scene.events.emit('shutdown');
+      assert.equal(manager.render,CameraManager.prototype.render);
+      assert.equal(scene.events.listenerCount('postupdate'),1);
+      assert.equal(camera.listenerCount('cameraprerender'),0);
+      world.destroy();
+    }
+  }
+}
+for(const sample of cameraSamples) console.log('CAMERA',JSON.stringify(sample));
+for(const sample of cameraSamples){
+  assert.ok(sample.maxRenderError<1e-6,'rendered scroll must follow elapsed render time during a continuous walk');
+  assert.ok(sample.maxPlayerScreenError<1e-3,'walking player must retain the camera screen anchor');
+}
+
+// Stopping in attack recovery leaves the camera stationary while a real
+// ordinary enemy continues approaching. Pause, resume, reset and boundary
+// clamps must also use the authoritative camera position.
+{
+  const {scene,world,clock,camera,manager,tick,drawn}=cameraWalkingScene(2);
+  const delta=1000/120;
+  for(let i=0;i<8;i++) tick(delta);
+  assert.ok(scene.player.x-camera.scrollX>0);
+  scene.enemies=[];
+  scene.targeting.isEnemyFullyInsideViewport=()=>true;
+  scene.targeting.shouldRecycleEnemyLeft=()=>false;
+  scene.enemyBehaviors=new EnemyBehaviorManager(scene);
+  scene.combatSystem={getPlayerAttackTarget:()=>scene.player,isPlayerAttackRecovering:()=>true};
+  const enemy=new StageSystem(scene).spawn('grunt',scene.player.x+500);
+  tick(delta);
+  const stopped=tick(delta).scroll;
+  const enemyBefore=enemy.x;
+  for(let i=0;i<20;i++) {
+    assert.equal(tick(delta).scroll,stopped);
+    assert.equal(camera.scrollX,stopped);
+  }
+  assert.ok(enemy.x<enemyBefore);
+  assert.ok(Math.abs(drawn.get(enemy.visual).anchor-(enemy.visual.x-stopped))<1e-3);
+  scene.combatSystem.isPlayerAttackRecovering=()=>false;
+  for(let i=0;i<8;i++) tick(delta);
+  scene.paused=true;
+  clock.advance(0,true);
+  const paused=tick(delta).scroll;
+  for(let i=0;i<8;i++) assert.equal(tick(delta).scroll,paused);
+  assert.equal(paused,camera.scrollX);
+  scene.paused=false;
+  clock.advance(0,false);
+  for(let i=0;i<8;i++) tick(delta);
+  scene.player.body.reset(scene.player.x+250,scene.player.y);
+  assert.equal(tick(delta).scroll,camera.scrollX);
+  clock.setSpeed(1.5);
+  assert.equal(tick(delta).scroll,camera.scrollX);
+  enemy.destroy();
+  scene.events.emit('shutdown');
+  assert.equal(manager.render,CameraManager.prototype.render);
+  // The same manager can be configured again without retaining a prior wrapper.
+  GameScene.prototype.configurePlayerCamera.call(scene);
+  assert.equal(scene.events.listenerCount('postupdate'),2);
+  scene.events.emit('shutdown');
+  assert.equal(manager.render,CameraManager.prototype.render);
+  assert.equal(scene.events.listenerCount('postupdate'),1);
+  world.destroy();
+}
+for(const startScroll of [-70,BALANCE.stageWorldWidth-730]){
+  const {scene,world,camera,tick}=cameraWalkingScene(2,startScroll);
+  let previous=-Infinity;
+  for(let i=0;i<24;i++){
+    const sample=tick(1000/60);
+    assert.ok(sample.scroll>=previous && sample.scroll>=0 && sample.scroll<=BALANCE.stageWorldWidth-720);
+    previous=sample.scroll;
+  }
+  if(startScroll>0){
+    assert.equal(previous,BALANCE.stageWorldWidth-720);
+    for(let i=0;i<12;i++) assert.equal(tick(1000/60).scroll,previous);
+  }
+  scene.events.emit('shutdown');
+  world.destroy();
+}
 
 const fallback=fixture(false);
 assert.equal(createPlayer(fallback,BALANCE.player,BALANCE.groundTopY).fillAlpha,1);
