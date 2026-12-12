@@ -39,8 +39,9 @@ export default function createPlayer(scene, cfg, groundTopY) {
   const syncVisual = () => {
     if (!visual.active || !player.active) return;
     visual.setPosition(player.x, player.y).setAlpha(player.alpha)
-      .setVisible(player.visible).setRotation(player.rotation).setDepth(player.depth + 1)
+      .setVisible(player.visible).setRotation(player.rotation)
       .setScale(scale * player.scaleX, scale * player.scaleY);
+    if (visual.depth !== player.depth + 1) visual.setDepth(player.depth + 1);
   };
   const cleanup = () => {
     scene.events.off('postupdate', syncVisual);

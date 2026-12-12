@@ -1,23 +1,22 @@
 {
-  "reason": "无云底图与景物同步，验证倍速过缝、品质材质缓存、空槽、替换、详情触控和重开。",
+  "reason": "消除玩家和敌人贴图同深度的重复排序：真实 Phaser DisplayList、物理 1×/2× 与 60/120 Hz 帧节奏、深度改变、外观状态和清理；同时验证滚动、技能框缓存、重开、模式入口和版本。",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
     "package.json",
     "scripts/validate-01100-version.mjs",
-    "src/config/version.js",
-    "src/scenes/GameScene.js",
-    "src/assets/blue-sky-dirt-road.png",
     "scripts/validate-01164-cozy-pixel-art.mjs",
-    "src/ui/SkillBar.js",
-    "scripts/validate-01067-myriad-detail-layout.mjs",
-    "scripts/validate-01067-myriad-detail-touch.mjs"
+    "scripts/validate-01067-myriad-detail-touch.mjs",
+    "src/config/version.js",
+    "src/entities/createEnemy.js",
+    "src/entities/createPlayer.js"
   ],
   "tests": [
     "scripts/validate-01164-cozy-pixel-art.mjs",
     "scripts/validate-01123-restart-hud.mjs",
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01067-myriad-detail-layout.mjs",
-    "scripts/validate-01121-start-menu.mjs"
+    "scripts/validate-01121-start-menu.mjs",
+    "scripts/validate-gameplay-entry.mjs"
   ]
 }
