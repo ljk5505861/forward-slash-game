@@ -38,6 +38,7 @@ import GameSpeedSystem from '../systems/GameSpeedSystem.js';
 
 const combatArtUrl = new URL('../assets/cozy-combat.png', import.meta.url).href;
 const pathArtUrl = new URL('../assets/blue-sky-dirt-road.png', import.meta.url).href;
+const slotFrameUrl = new URL('../assets/skill-slot-frame.png', import.meta.url).href;
 const propsArtUrl = new URL('../assets/roadside-props.png', import.meta.url).href;
 const PATH_STRIP_WIDTH = 720;
 const ROADSIDE_PERIOD = 7600;
@@ -49,6 +50,7 @@ const updateDebugStatus = (message) => window.updateGameDebugStatus?.(message);
 export default class GameScene extends Phaser.Scene {
   constructor(){ super('GameScene'); this.initStage='尚未开始'; }
   preload(){
+    if(!this.textures.exists('skill-slot-frame')) this.load.image('skill-slot-frame',slotFrameUrl);
     if(!this.textures.exists('cozy-combat')) this.load.spritesheet('cozy-combat',combatArtUrl,{frameWidth:48,frameHeight:48});
     if(!this.textures.exists('roadside-props')) this.load.spritesheet('roadside-props',propsArtUrl,{frameWidth:160,frameHeight:160});
     if(!this.textures.exists('cozy-path')) this.load.image('cozy-path',pathArtUrl);

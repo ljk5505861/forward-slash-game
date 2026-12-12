@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { GAME_VERSION } from '../src/config/version.js';
 
-assert.equal(GAME_VERSION,'0.11.49');
+assert.equal(GAME_VERSION,'0.11.68');
 globalThis.window??={};
 const canvasContext={fillRect(){},drawImage(){},getImageData(){return {data:new Uint8ClampedArray([0,0,0,255])};},putImageData(){},createImageData(){return {data:new Uint8ClampedArray(4)};},clearRect(){}};
 globalThis.document??={documentElement:{style:{}},createElement:()=>({getContext:()=>canvasContext,style:{}})};
@@ -14,7 +14,7 @@ const { default: SkillBar } = await import('../src/ui/SkillBar.js');
 
 function node(type,x=0,y=0,text=''){
   return {type,x,y,text,width:120,height:40,children:[],handlers:{},depth:0,destroyed:false,interactive:false,originX:0.5,originY:0.5,
-    setOrigin(x=0.5,y=x){this.originX=x; this.originY=y; return this;},setScrollFactor(){return this;},setDepth(v){this.depth=v;return this;},setStrokeStyle(){return this;},setFillStyle(){return this;},setVisible(v){this.visible=v;return this;},setMask(v){this.mask=v;return this;},setText(v){this.text=v;return this;},
+    setAlpha(v){this.alpha=v;return this;},setDisplaySize(w,h){this.width=w;this.height=h;return this;},setOrigin(x=0.5,y=x){this.originX=x; this.originY=y; return this;},setScrollFactor(){return this;},setDepth(v){this.depth=v;return this;},setStrokeStyle(){return this;},setFillStyle(){return this;},setVisible(v){this.visible=v;return this;},setMask(v){this.mask=v;return this;},setText(v){this.text=v;return this;},
     setInteractive(shape,contains){this.interactive=true; if(shape?.useHandCursor){ this.hitArea={x:0,y:0,width:this.width,height:this.height}; this.hitAreaCallback=(area,localX,localY)=>localX>=area.x&&localY>=area.y&&localX<=area.x+area.width&&localY<=area.y+area.height; } else { this.hitArea=shape; this.hitAreaCallback=contains; } return this;},disableInteractive(){this.interactive=false;return this;},
     on(event,fn){this.handlers[event]=fn;return this;},removeAllListeners(){this.handlers={};return this;},destroy(){this.destroyed=true;return this;},
     createGeometryMask(){return {destroy(){this.destroyed=true;}};},add(items){(Array.isArray(items)?items:[items]).forEach(item=>this.children.push(item));return this;},
@@ -27,7 +27,7 @@ function makeScene({changeCount=1,getData=true}={}){
   const scene={playerData:{skills:[{id:'myriad_afterimage',level:1},{id:'fireball',level:1}],hp:100,myriadAfterimageSkillId:'normal_attack',myriadAfterimageChangeCount:changeCount},
     getGameplayTime:()=>1000, player:{x:10,y:20}, time:{delayedCall(){return {remove(){}};}}, upgradeSystem:null,
     beginGameplayPause(){calls.pause+=1;}, resumeModalFlow(){calls.resume+=1; this.runState='RUNNING';}, floatText(){},
-    add:{rectangle:(x,y,w,h)=>{const n=node('rect',x,y); n.width=w; n.height=h; return n;}, text:textNode, container:(x,y)=>node('container',x,y)},
+    add:{image:(x,y,key)=>node(key,x,y),rectangle:(x,y,w,h)=>{const n=node('rect',x,y); n.width=w; n.height=h; return n;}, text:textNode, container:(x,y)=>node('container',x,y)},
     upgradePanel:{last:null,show(config){calls.show+=1; this.last=config;},hide(){this.last=null;}}
   };
   scene.skillSystem={cooldowns:new Map(),passiveState:{},getData(id){return getData&&scene.playerData.skills.some(skill=>skill.id===id)?{}:null;},getLevel(id){return scene.playerData.skills.find(skill=>skill.id===id)?.level||0;},scene};
@@ -111,3 +111,50 @@ assert.equal(firstBg.destroyed,true,'closing detail destroys old button nodes');
 assert.ok(bar.detail.copyButton.bg.handlers.pointerdown,'reopened detail has exactly one active button handler');
 
 console.log('v0.11.1 myriad detail touch validation passed.');
+
+{
+  const {scene}=makeScene();
+  scene.playerData.skills=[];
+  const bar=new SkillBar(scene);
+  const frames=bar.nodes.filter(n=>n.type==='skill-slot-frame');
+  assert.equal(frames.length,6);
+  assert.equal(scene.playerData.skills.length,0);
+  const pointer={id:1};
+  for(const [i,{box,text}] of bar.slotNodes.entries()){
+    const frame=frames[i];
+    assert.deepEqual(frame.getBounds(),box.getBounds());
+    assert.ok(frame.depth<text.depth && !frame.interactive && box.interactive);
+    const {x,y,width,height}=frame.getBounds();
+    assert.ok(x>=0 && x+width<=720 && y>=1020 && y+height<=1280);
+    assert.match(text.text,/空技能槽/);
+    box.handlers.pointerdown(pointer);
+    assert.equal(bar.longPress,null);
+  }
+  scene.playerData.skills.push({id:'sword_wave',level:2});
+  scene.skillSystem.passiveState.swordFlow={effectiveSouls:7};
+  bar.update();
+  const {box,text,soulBadge}=bar.slotNodes[0];
+  assert.match(text.text,/Lv.2/);
+  assert.equal(text.alpha,1);
+  assert.equal(soulBadge.text,'魂 7');
+  box.handlers.pointerdown(pointer);
+  assert.ok(bar.longPress);
+  box.handlers.pointerup(pointer);
+  assert.equal(bar.longPress,null);
+  let replaced;
+  scene.upgradeSystem={pendingReplacement:true,confirmReplacement:i=>{replaced=i;}};
+  bar.update();
+  box.handlers.pointerup(pointer);
+  assert.equal(replaced,0);
+  scene.upgradeSystem=null;
+  scene.playerData.skills=[{id:'fireball',level:1}];
+  scene.professionSystem={summonContract:()=> 'fireball'};
+  bar.update();
+  assert.equal(bar.slotNodes[0].contractBadge.text,'契');
+  assert.equal(soulBadge.visible,false);
+  box.handlers.pointerdown(pointer);
+  bar.destroy();
+  assert.equal(bar.longPress,null);
+  assert.ok(frames.every(frame=>frame.destroyed));
+  assert.deepEqual(box.handlers,{});
+}

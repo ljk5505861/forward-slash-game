@@ -17,25 +17,29 @@ const DETAIL_COPY_BUTTON_HEIGHT = 116;
 const DETAIL_COPY_BUTTON_WIDTH = 660;
 const SKILL_SLOT_COUNT = 6;
 const COLUMNS = 3;
-const SLOT_W = 196;
-const SLOT_H = 88;
-const SLOT_GAP_X = 224;
-const SLOT_GAP_Y = 94;
+const SLOT_W = 224;
+const SLOT_H = 110;
+const SLOT_GAP_X = 236;
+const SLOT_GAP_Y = 122;
 const SOUL_BADGE_SKILLS = new Set(['sword_wave','sword_tomb']);
 
 export default class SkillBar {
   constructor(scene) { this.scene = scene; this.nodes = []; this.slotNodes = []; this.longPress = null; this.detail = null; this.destroyed = false; this.create(); }
 
   create() {
-    const centerY = DESIGN_HEIGHT - 118;
-    const bg = this.scene.add.rectangle(DESIGN_WIDTH / 2, centerY, DESIGN_WIDTH - 28, 218, 0x10172a, 0.84).setStrokeStyle(3, 0x40598f, 0.95).setScrollFactor(0).setDepth(2100);
-    const title = this.scene.add.text(DESIGN_WIDTH / 2, centerY - 98, '', { fontFamily: 'Arial', fontSize: '17px', color: '#cfe0ff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setScrollFactor(0).setDepth(2102);
+    const trayTop = 986;
+    const bg = this.scene.add.rectangle(0, trayTop, DESIGN_WIDTH, DESIGN_HEIGHT - trayTop, 0x29283e)
+      .setOrigin(0, 0).setScrollFactor(0).setDepth(2100);
+    const title = this.scene.add.text(DESIGN_WIDTH / 2, trayTop + 20, '', { fontFamily: 'Arial', fontSize: '17px', color: '#ffe1ac', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setScrollFactor(0).setDepth(2102);
     this.nodes.push(bg, title); this.title = title;
     for (let i = 0; i < SKILL_SLOT_COUNT; i += 1) {
       const column = i % COLUMNS, row = Math.floor(i / COLUMNS);
-      const x = DESIGN_WIDTH / 2 + (column - 1) * SLOT_GAP_X, y = centerY - 42 + row * SLOT_GAP_Y;
-      const box = this.scene.add.rectangle(x, y, SLOT_W, SLOT_H, 0x1f3158, 0.96).setStrokeStyle(3, 0x89a8e8, 1).setScrollFactor(0).setDepth(2101);
-      const text = this.scene.add.text(x, y, '', { fontFamily: 'Arial', fontSize: '17px', color: '#ffffff', align: 'center', stroke: '#000', strokeThickness: 3, wordWrap: { width: SLOT_W - 14 } }).setOrigin(0.5).setScrollFactor(0).setDepth(2102);
+      const x = DESIGN_WIDTH / 2 + (column - 1) * SLOT_GAP_X, y = trayTop + 40 + SLOT_H / 2 + row * SLOT_GAP_Y;
+      const frame = this.scene.add.image(x, y, 'skill-slot-frame')
+        .setDisplaySize(SLOT_W, SLOT_H).setScrollFactor(0).setDepth(2101);
+      const box = this.scene.add.rectangle(x, y, SLOT_W, SLOT_H, 0, 0)
+        .setScrollFactor(0).setDepth(2102);
+      const text = this.scene.add.text(x, y, '', { fontFamily: 'Arial', fontSize: '17px', color: '#ffffff', align: 'center', stroke: '#000', strokeThickness: 3, wordWrap: { width: SLOT_W - 26 } }).setOrigin(0.5).setScrollFactor(0).setDepth(2102);
       const soulBadge = this.scene.add.text(x + SLOT_W / 2 - 8, y - SLOT_H / 2 + 6, '', { fontFamily:'Arial', fontSize:'15px', color:'#ffd166', stroke:'#000', strokeThickness:4 }).setOrigin(1,0).setScrollFactor(0).setDepth(2103).setVisible(false);
       const contractBadge = this.scene.add.text(x - SLOT_W / 2 + 8, y - SLOT_H / 2 + 6, '', { fontFamily:'Arial', fontSize:'18px', color:'#86efac', stroke:'#000', strokeThickness:4 }).setOrigin(0,0).setScrollFactor(0).setDepth(2103).setVisible(false);
       const slotIndex = i;
@@ -46,7 +50,7 @@ export default class SkillBar {
         .on('pointerupoutside', (pointer) => this.cancelLongPress(pointer))
         .on('pointercancel', (pointer) => this.cancelLongPress(pointer))
         .on('pointerout', (pointer) => this.cancelLongPress(pointer));
-      this.slotNodes.push({ box, text, soulBadge, contractBadge }); this.nodes.push(box, text, soulBadge, contractBadge);
+      this.slotNodes.push({ box, text, soulBadge, contractBadge }); this.nodes.push(frame, box, text, soulBadge, contractBadge);
     }
     this.update();
   }
@@ -132,6 +136,25 @@ export default class SkillBar {
   hideDetail(){ if(!this.detail) return; const detail=this.detail; this.detail=null; [detail.overlay,detail.panel,detail.close,detail.bodyText].forEach(n=>n?.removeAllListeners?.()); detail.mask?.destroy?.(); detail.nodes.forEach(n=>n?.destroy?.()); }
 
   update() { const skills = this.scene.playerData.skills; const replacing = !!this.scene.upgradeSystem?.pendingReplacement; const soulCount=Math.floor(Number(this.scene.skillSystem?.passiveState?.swordFlow?.effectiveSouls)||0); const contractSkillId=this.scene.professionSystem?.summonContract?.()||null; this.title.setText(replacing ? '请选择要替换的技能' : `技能槽 ${Math.min(skills.length, SKILL_SLOT_COUNT)}/${SKILL_SLOT_COUNT}`);
-    this.slotNodes.forEach(({ box, text, soulBadge, contractBadge }, index) => { const skillData = skills[index]; if (!skillData) { text.setText('空技能槽'); soulBadge.setText('').setVisible(false); contractBadge.setText('').setVisible(false); box.setFillStyle(0x1f3158, 0.96); box.setStrokeStyle(replacing ? 5 : 3, replacing ? 0xffd166 : 0x89a8e8, 1); return; } const cfg = SKILLS[skillData.id]; const rarity = getRarity(cfg?.rarity); box.setFillStyle(0x1f3158, 0.96); box.setStrokeStyle(replacing ? 5 : 4, replacing ? 0xffd166 : rarity.color, 1); const state = getSkillBarStateText(this.scene, skillData, cfg); const mantra=skillData.id===MANTRA_HEAVENLY_BOOK_ID?(this.scene.playerData.mantraHeavenlyBookMode||'未选'):''; text.setText(`${rarity.name} ${cfg?.name || skillData.id}${mantra?`·${mantra}`:''}\nLv.${skillData.level}\u3000${state}`); const showSouls=SOUL_BADGE_SKILLS.has(skillData.id); soulBadge.setText(showSouls?`魂 ${soulCount}`:'').setVisible(showSouls); const showContract=skillData.id===contractSkillId; contractBadge.setText(showContract?'契':'').setVisible(showContract); }); }
+    this.slotNodes.forEach(({ box, text, soulBadge, contractBadge }, index) => {
+      const skillData = skills[index];
+      const cfg = skillData && SKILLS[skillData.id];
+      const rarity = skillData && getRarity(cfg?.rarity);
+      box.setStrokeStyle(replacing ? 5 : 3, replacing ? 0xffd166 : rarity?.color, replacing || skillData ? 1 : 0);
+      const showSouls = SOUL_BADGE_SKILLS.has(skillData?.id);
+      const showContract = !!skillData && skillData.id === contractSkillId;
+      soulBadge.setText(showSouls ? `魂 ${soulCount}` : '').setVisible(showSouls);
+      contractBadge.setText(showContract? '契' : '').setVisible(showContract);
+      text.y = box.y + (showSouls || showContract ? 10 : 0);
+      text.setAlpha(skillData ? 1 : 0.55);
+      if (!skillData) {
+        text.setText('·  空技能槽  ·');
+        return;
+      }
+      const state = getSkillBarStateText(this.scene, skillData, cfg);
+      const mantra = skillData.id === MANTRA_HEAVENLY_BOOK_ID ? (this.scene.playerData.mantraHeavenlyBookMode || '未选') : '';
+      text.setText(`${rarity.name} ${cfg?.name || skillData.id}${mantra ? `·${mantra}` : ''}\nLv.${skillData.level}\u3000${state}`);
+    });
+  }
   destroy() { this.destroyed = true; this.cancelLongPress(); this.hideDetail(); this.nodes.forEach((node) => { node.removeAllListeners?.(); node.destroy?.(); }); this.nodes = []; this.slotNodes = []; }
 }
