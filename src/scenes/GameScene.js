@@ -37,8 +37,12 @@ import { destroyEnemyStatusIndicators } from '../ui/EnemyStatusIndicators.js';
 import GameSpeedSystem from '../systems/GameSpeedSystem.js';
 
 const combatArtUrl = new URL('../assets/cozy-combat.png', import.meta.url).href;
-const pathArtUrl = new URL('../assets/cozy-meadow.png', import.meta.url).href;
-const PATH_STRIP_WIDTH = 1152;
+const pathArtUrl = new URL('../assets/blue-sky-dirt-road.png', import.meta.url).href;
+const propsArtUrl = new URL('../assets/roadside-props.png', import.meta.url).href;
+const PATH_STRIP_WIDTH = 720;
+const ROADSIDE_PERIOD = 7600;
+// World x, atlas frame, display size of the transparent 160px cell.
+const ROADSIDE_STOPS = [[490,0,38],[1500,2,62],[3020,1,140],[4520,3,57],[5550,4,64],[6720,5,55]];
 const PATH_SCROLL_FACTOR = 0.72;
 const updateDebugStatus = (message) => window.updateGameDebugStatus?.(message);
 
@@ -46,6 +50,7 @@ export default class GameScene extends Phaser.Scene {
   constructor(){ super('GameScene'); this.initStage='尚未开始'; }
   preload(){
     if(!this.textures.exists('cozy-combat')) this.load.spritesheet('cozy-combat',combatArtUrl,{frameWidth:48,frameHeight:48});
+    if(!this.textures.exists('roadside-props')) this.load.spritesheet('roadside-props',propsArtUrl,{frameWidth:160,frameHeight:160});
     if(!this.textures.exists('cozy-path')) this.load.image('cozy-path',pathArtUrl);
   }
   clearRunUiReferences(){
@@ -78,7 +83,22 @@ export default class GameScene extends Phaser.Scene {
     this.textures.get('cozy-path').setFilter(Phaser.Textures.FilterMode.NEAREST);
     const strips=[0,1].map(i=>this.add.image(i*PATH_STRIP_WIDTH,0,'cozy-path')
       .setOrigin(0,0).setScrollFactor(0).setDisplaySize(PATH_STRIP_WIDTH,DESIGN_HEIGHT).setDepth(0));
+    const prop=this.add.image(0,BALANCE.groundTopY,'roadside-props',0).setOrigin(0.5,1).setDepth(1);
     const sync=()=>{
+      // Neighbouring stops are farther apart than the viewport plus sprite width.
+      let visible=false;
+      for(const [offset,frame,size] of ROADSIDE_STOPS){
+        const cycle=Math.ceil((camera.scrollX-size/2-offset)/ROADSIDE_PERIOD);
+        const x=cycle*ROADSIDE_PERIOD+offset;
+        if(x>camera.scrollX+PATH_STRIP_WIDTH+size/2) continue;
+        if(prop.x!==x){
+          prop.x=x;
+          prop.setFrame(frame).setDisplaySize(size,size);
+        }
+        visible=true;
+        break;
+      }
+      prop.setVisible(visible);
       // Read the camera after it follows the player, without snapping to the pixel-art grid.
       const travel=camera.scrollX*PATH_SCROLL_FACTOR;
       const tile=Math.floor(travel/PATH_STRIP_WIDTH);

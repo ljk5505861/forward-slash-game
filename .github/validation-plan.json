@@ -1,5 +1,5 @@
 {
-  "reason": "接入用户选定的 C 暖色山路。恢复每帧按实际镜头位置滚动，不按四像素取整；复用两张镜像背景并保留清晰像素边。验证移动帧增量、单次/跨边界覆盖和重开监听清理，另跑人物贴图、重开 HUD、版本及构建。",
+  "reason": "蓝天土路与世界坐标路边景物，验证沿途变化、留白、镜像连续滚动、角色贴图和重开。",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
@@ -7,10 +7,10 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01164-cozy-pixel-art.mjs",
     "src/assets/cozy-meadow.png",
-    "src/config/gameConfig.js",
     "src/config/version.js",
     "src/scenes/GameScene.js",
-    "src/styles.css"
+    "src/assets/blue-sky-dirt-road.png",
+    "src/assets/roadside-props.png"
   ],
   "tests": [
     "scripts/validate-01164-cozy-pixel-art.mjs",

@@ -50,8 +50,8 @@ function fixture(hasArt = true) {
   return scene;
 }
 
-for (const [name,w,h,kind] of [['combat',192,192,6],['meadow',288,320,2]]) {
-  const bytes=readFileSync(new URL(`../src/assets/cozy-${name}.png`,import.meta.url));
+for (const [name,w,h,kind] of [['cozy-combat',192,192,6],['blue-sky-dirt-road',360,640,2],['roadside-props',480,320,6]]) {
+  const bytes=readFileSync(new URL(`../src/assets/${name}.png`,import.meta.url));
   assert.equal(bytes.toString('ascii',12,16),'IHDR');
   assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20),bytes[25]],[w,h,kind]);
 }
@@ -100,9 +100,9 @@ const sceneSource=readFileSync(new URL('../src/scenes/GameScene.js',import.meta.
 const begin=sceneSource.indexOf('  createScrollingBackdrop(){');
 const end=sceneSource.indexOf('  createGround(){',begin);
 assert.ok(begin>=0 && end>begin,'battle must create a moving background');
-const BackdropHarness=vm.runInNewContext(`(class {${sceneSource.slice(begin,end)}})`,{
+const BackdropHarness=vm.runInNewContext(`${sceneSource.slice(sceneSource.indexOf('const PATH_STRIP_WIDTH'),sceneSource.indexOf('const updateDebugStatus'))}(class {${sceneSource.slice(begin,end)}})`,{
   Phaser:{Textures:{FilterMode:{NEAREST:1}},Cameras:{Scene2D:{Events:{PRE_RENDER:'cameraprerender'}}},Scenes:{Events:{SHUTDOWN:'shutdown'}}},
-  DESIGN_HEIGHT:1280, PATH_STRIP_WIDTH:1152, PATH_SCROLL_FACTOR:0.72,
+  DESIGN_HEIGHT:1280, BALANCE,
 });
 const camera=new EventEmitter();
 camera.scrollX=0;
@@ -112,31 +112,45 @@ const sprites=[];
 const scene=new BackdropHarness();
 const events=new EventEmitter();
 const add={image(x,y,key){
-  const sprite={x,y,key,flipX:false,setOrigin(){return this;},setDepth(){return this;},setScrollFactor(v){this.scrollFactor=v;return this;},
+  const sprite={x,y,key,flipX:false,setFrame(f){this.frame=f;return this;},setVisible(v){this.visible=v;return this;},setOrigin(){return this;},setDepth(){return this;},setScrollFactor(v){this.scrollFactor=v;return this;},
     setDisplaySize(w,h){this.width=w;this.height=h;return this;},setFlipX(f){this.flipX=f;return this;}};
   sprites.push(sprite);
   return sprite;
 }};
 Object.assign(scene,{events,cameras:{main:camera},add,textures:{exists:()=>true,get:()=>({setFilter(v){filter=v;}})}});
 scene.createScrollingBackdrop();
-assert.equal(sprites.length,2);
+assert.equal(sprites.length,3);
 assert.equal(filter,1,'background sampling must preserve pixel edges');
-assert.deepEqual(sprites.map(s=>[s.key,s.scrollFactor,s.width,s.height,s.flipX]),
-  [['cozy-path',0,1152,1280,false],['cozy-path',0,1152,1280,true]]);
+assert.deepEqual(sprites.slice(0,2).map(s=>[s.key,s.scrollFactor,s.width,s.height,s.flipX]),
+  [['cozy-path',0,720,1280,false],['cozy-path',0,720,1280,true]]);
 for(let frame=0;frame<60;frame++){
   const x=sprites[0].x;
   camera.scrollX+=BALANCE.player.speedX*0.7/60;
   camera.emit('cameraprerender',camera);
   assert.ok(Math.abs((x-sprites[0].x)-1.554)<1e-8,'movement must not skip frames then jump four pixels');
 }
-for (const x of [1599.5,1600,3199.5,3200]) {
+for (const x of [999.5,1000,1999.5,2000]) {
   camera.scrollX=x;
   camera.emit('cameraprerender',camera);
-  assert.equal(sprites[1].x-sprites[0].x,1152);
-  assert.ok(sprites[0].x<=0 && sprites[1].x+1152>=720,'two strips must cover the viewport across seams');
-  assert.equal(sprites[0].flipX,x>=1600&&x<3200,'mirrored edges must meet at tile transitions');
+  assert.equal(sprites[1].x-sprites[0].x,720);
+  assert.ok(sprites[0].x<=0 && sprites[1].x+720>=720,'two strips must cover the viewport across seams');
+  assert.equal(sprites[0].flipX,x>=1000&&x<2000,'mirrored edges must meet at tile transitions');
   assert.notEqual(sprites[0].flipX,sprites[1].flipX);
 }
+const prop=sprites[2];
+for(const [scroll,frame,worldX] of [[0,0,490],[700,null],[1100,2,1500],[2150,null],[2600,1,3020],[4200,3,4520],[5110,4,5550],[6340,5,6720],[7200,null],[7600,0,8090]]){
+  camera.scrollX=scroll;
+  camera.emit('cameraprerender',camera);
+  assert.equal(prop.visible,frame!==null);
+  if(frame!==null) assert.deepEqual([prop.frame,prop.x],[frame,worldX]);
+}
+assert.equal(sprites.length,3);
+events.emit('shutdown');
+assert.equal(camera.listenerCount('cameraprerender'),0);
+camera.scrollX=0;
+scene.createScrollingBackdrop();
+assert.deepEqual([sprites[5].frame,sprites[5].x],[0,490]);
+assert.equal(camera.listenerCount('cameraprerender'),1);
 events.emit('shutdown');
 assert.equal(camera.listenerCount('cameraprerender'),0);
 assert.match(sceneSource,/physics\.add\.existing\(this\.physicsGround,true\)/);
