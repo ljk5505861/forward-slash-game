@@ -112,7 +112,7 @@ const sprites=[];
 const scene=new BackdropHarness();
 const events=new EventEmitter();
 const add={image(x,y,key){
-  const sprite={x,y,key,flipX:false,setFrame(f){this.frame=f;return this;},setVisible(v){this.visible=v;return this;},setOrigin(){return this;},setDepth(){return this;},setScrollFactor(v){this.scrollFactor=v;return this;},
+  const sprite={x,y,key,scrollFactor:1,flipX:false,setFrame(f){this.frame=f;return this;},setVisible(v){this.visible=v;return this;},setOrigin(){return this;},setDepth(){return this;},setScrollFactor(v){this.scrollFactor=v;return this;},
     setDisplaySize(w,h){this.width=w;this.height=h;return this;},setFlipX(f){this.flipX=f;return this;}};
   sprites.push(sprite);
   return sprite;
@@ -127,17 +127,31 @@ for(let frame=0;frame<60;frame++){
   const x=sprites[0].x;
   camera.scrollX+=BALANCE.player.speedX*0.7/60;
   camera.emit('cameraprerender',camera);
-  assert.ok(Math.abs((x-sprites[0].x)-1.554)<1e-8,'movement must not skip frames then jump four pixels');
+  assert.ok(Math.abs((x-sprites[0].x)-BALANCE.player.speedX*0.7/60)<1e-8,'movement must not skip frames then jump four pixels');
 }
-for (const x of [999.5,1000,1999.5,2000]) {
+for (const x of [719.5,720,1439.5,1440]) {
   camera.scrollX=x;
   camera.emit('cameraprerender',camera);
   assert.equal(sprites[1].x-sprites[0].x,720);
   assert.ok(sprites[0].x<=0 && sprites[1].x+720>=720,'two strips must cover the viewport across seams');
-  assert.equal(sprites[0].flipX,x>=1000&&x<2000,'mirrored edges must meet at tile transitions');
+  assert.equal(sprites[0].flipX,x>=720&&x<1440,'mirrored edges must meet at tile transitions');
   assert.notEqual(sprites[0].flipX,sprites[1].flipX);
 }
 const prop=sprites[2];
+const screenX=sprite=>sprite.x-camera.scrollX*sprite.scrollFactor;
+for(const speed of [1,2]){
+  // Track the same strip edge as it switches from the second sprite to the first.
+  let previous;
+  for(let frame=-3;frame<=3;frame++){
+    camera.scrollX=1440+frame*speed*BALANCE.player.speedX*0.7/60;
+    camera.emit('cameraprerender',camera);
+    assert.ok(prop.visible && prop.x===1500);
+    const road=screenX(sprites[frame<0?1:0]);
+    const sign=screenX(prop);
+    if(previous) assert.ok(Math.abs((road-previous.road)-(sign-previous.sign))<1e-8);
+    previous={road,sign};
+  }
+}
 for(const [scroll,frame,worldX] of [[0,0,490],[700,null],[1100,2,1500],[2150,null],[2600,1,3020],[4200,3,4520],[5110,4,5550],[6340,5,6720],[7200,null],[7600,0,8090]]){
   camera.scrollX=scroll;
   camera.emit('cameraprerender',camera);
