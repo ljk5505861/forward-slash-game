@@ -26,8 +26,9 @@ function attachEnemyVisual(scene, enemy, config) {
     if (!visual.active) return;
     visual.setPosition(enemy.x, enemy.y).setAlpha(enemy.alpha)
       .setVisible(enemy.active && enemy.visible).setRotation(enemy.rotation)
-      .setDepth(enemy.depth + 0.5).setScale(scale * enemy.scaleX, scale * enemy.scaleY)
+      .setScale(scale * enemy.scaleX, scale * enemy.scaleY)
       .setFlipX(scene.player?.x > enemy.x);
+    if (visual.depth !== enemy.depth + 0.5) visual.setDepth(enemy.depth + 0.5);
     // Preserve legacy charge/rage colors as a backdrop instead of hiding them.
     enemy.isFilled = enemy.fillColor !== enemy.baseColor;
     enemy.isStroked = enemy.isFilled;

@@ -6,15 +6,34 @@ import createPlayer from '../src/entities/createPlayer.js';
 import createEnemy from '../src/entities/createEnemy.js';
 import { BALANCE } from '../src/config/balance.js';
 import { ENEMIES } from '../src/config/enemies.js';
+import GameSpeedSystem from '../src/systems/GameSpeedSystem.js';
+import World from '../node_modules/phaser/src/physics/arcade/World.js';
+import Body from '../node_modules/phaser/src/physics/arcade/Body.js';
+
+// Phaser's depth component imports device detection; only the DOM is stubbed.
+globalThis.window??={};
+const canvasContext={fillRect(){},drawImage(){},getImageData(){return {data:new Uint8ClampedArray([0,0,0,255])};},putImageData(){},createImageData(){return {data:new Uint8ClampedArray(4)};},clearRect(){}};
+globalThis.document??={documentElement:{style:{}},createElement:()=>({getContext:()=>canvasContext,style:{}})};
+globalThis.HTMLCanvasElement??=class {};
+globalThis.Image??=class { set src(_value){ setTimeout(()=>this.onload?.(),0); } };
+const {default:Depth}=await import('../node_modules/phaser/src/gameobjects/components/Depth.js');
+const {default:DisplayList}=await import('../node_modules/phaser/src/gameobjects/DisplayList.js');
 
 function fixture(hasArt = true) {
+  const displayList=new DisplayList({sys:{events:new EventEmitter()}});
+  let sortRequests=0;
+  const queueDepthSort=displayList.queueDepthSort.bind(displayList);
+  displayList.queueDepthSort=()=>{ sortRequests++; queueDepthSort(); };
   class Node extends EventEmitter {
     constructor(x,y,width,height,fillColor,fillAlpha = 1){
       super();
       Object.assign(this,{x,y,width,height,fillColor,fillAlpha,scaleX:1,scaleY:1,
-        active:true,visible:true,rotation:0,alpha:1,isFilled:true});
+        active:true,visible:true,rotation:0,alpha:1,isFilled:true,
+        angle:0,displayOriginX:width/2,displayOriginY:height/2});
+      this.displayList=displayList;
+      displayList.list.push(this);
     }
-    setDepth(v){ this.depth=v; return this; }
+    setDepth(v){ return Depth.setDepth.call(this,v); }
     setDisplaySize(w,h){ return this.setScale(w/this.width,h/this.height); }
     setScale(x,y=x){ this.scaleX=x; this.scaleY=y; return this; }
     setOrigin(x,y){ this.originX=x; this.originY=y; return this; }
@@ -30,7 +49,10 @@ function fixture(hasArt = true) {
     add(){ return this; }
     destroy(){ this.active=false; this.emit('destroy'); }
   }
+  Node.prototype._depth=Depth._depth;
+  Object.defineProperty(Node.prototype,'depth',Depth.depth);
   const scene={
+    displayList, get sortRequests(){ return sortRequests; },
     events:new EventEmitter(), textures:{exists:()=>hasArt},
     add:{
       rectangle:(...args)=>new Node(...args),
@@ -93,6 +115,89 @@ for (const mode of ['normal','test']) {
   scene.events.emit('shutdown');
   assert.equal(player.visual.active,false);
   assert.equal(scene.events.listenerCount('postupdate'),0);
+}
+
+// Run the normal scene ordering with real Phaser physics and the real depth
+// setter/DisplayList. Render between frames just as Systems.render does.
+for (const [speed,renderFps] of [[1,60],[2,60],[1,120],[2,120]]) {
+  const scene=fixture();
+  scene.runMode='normal';
+  scene.events.setMaxListeners(0);
+  const world=new World({sys:{scale:{width:10000,height:1280}}},{fps:60,width:10000,height:1280,useTree:false});
+  scene.physics.world=world;
+  scene.physics.add.existing=node=>{ node.body=new Body(world,node); world.add(node.body); };
+  scene.events.on('postupdate',()=>world.postUpdate());
+  const clock=new GameSpeedSystem(scene);
+  clock.setSpeed(speed);
+  const player=scene.player=createPlayer(scene,BALANCE.player,BALANCE.groundTopY);
+  player.body.setVelocityX(80);
+  player.body.setAllowGravity(false);
+  const enemies=Array.from({length:10},(_,i)=>createEnemy(scene,ENEMIES.grunt,600+i*200,BALANCE.groundTopY));
+  for(const enemy of enemies) enemy.body.setVelocityX(-97);
+  const actors=[player,...enemies];
+  const startXs=actors.map(actor=>actor.x);
+  const requests=scene.sortRequests;
+  scene.displayList.depthSort();
+  const delta=1000/renderFps;
+  let sortFrames=0, movingFrames=0;
+  for(let frame=0;frame<renderFps;frame++){
+    const previousX=enemies[0].x;
+    clock.advance(delta);
+    world.update(frame*delta,delta);
+    scene.events.emit('postupdate');
+    for(const actor of actors){
+      assert.equal(actor.visual.x,actor.x,'sprite must follow the committed physics position');
+      assert.equal(actor.visual.y,actor.y);
+    }
+    if(scene.displayList.sortChildrenFlag) sortFrames++;
+    if(enemies[0].x!==previousX) movingFrames++;
+    scene.displayList.depthSort();
+  }
+  assert.equal(scene.sortRequests-requests,0,`stable sprites at ${speed}× / ${renderFps} Hz must not queue depth sorts`);
+  assert.equal(sortFrames,0);
+  assert.equal(movingFrames,Math.min(renderFps,60*speed));
+  assert.ok(Math.abs(player.x-startXs[0]-80*speed)<1e-6);
+  assert.ok(Math.abs(enemies[0].x-startXs[1]+97*speed)<1e-6);
+
+  const enemy=enemies[0];
+  enemy.setDepth(25);
+  player.setDepth(26);
+  scene.displayList.depthSort();
+  const beforeChange=scene.sortRequests;
+  scene.events.emit('postupdate');
+  assert.equal(scene.sortRequests,beforeChange+2,'changed depths still queue a sort');
+  assert.equal(enemy.visual.depth,25.5);
+  assert.equal(player.visual.depth,27);
+  assert.ok(scene.displayList.sortChildrenFlag);
+  scene.displayList.depthSort();
+  assert.ok(scene.displayList.list.indexOf(enemy.visual)<scene.displayList.list.indexOf(player.visual));
+  enemy.isDefeated=true;
+  enemy.alpha=0.25;
+  enemy.rotation=0.4;
+  enemy.scaleX=0.8;
+  enemy.setFillStyle(0xff3b1f);
+  scene.events.emit('postupdate');
+  assert.equal(enemy.visual.visible,true); // death fade remains visible while active
+  assert.equal(enemy.visual.alpha,0.25);
+  assert.equal(enemy.visual.rotation,0.4);
+  assert.equal(enemy.isFilled,true);
+  enemy.visible=false;
+  scene.events.emit('postupdate');
+  assert.equal(enemy.visual.visible,false);
+  enemy.visible=true;
+  enemy.setFillStyle(enemy.baseColor);
+  enemy.x=player.x-10;
+  scene.events.emit('postupdate');
+  assert.equal(enemy.visual.visible,true);
+  assert.equal(enemy.visual.flipX,true);
+  assert.equal(enemy.isFilled,false);
+  assert.equal(scene.sortRequests,beforeChange+2);
+  for(const enemy of enemies) enemy.destroy();
+  scene.events.emit('shutdown');
+  assert.equal(scene.events.listenerCount('postupdate'),1); // only the physics listener
+  assert.ok(actors.every(actor=>!actor.visual.active));
+  world.destroy();
+  console.log(`PASS moving actors at ${speed}× / ${renderFps} Hz: ${movingFrames} moving frames, ${sortFrames} redundant full-list sorts`);
 }
 
 // Drive the scene’s actual camera-render listener at normal walking speed, not a copy of its arithmetic.
