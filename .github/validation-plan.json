@@ -1,5 +1,5 @@
 {
-  "reason": "普通怪 1.5×/2× 连续行走显示插值：实际 Phaser 固定步进、60/120 Hz 规则和不规则帧间隔、生产普通模式生成与移动、贴图/UI 对齐、真实碰撞及动作停步/冻结/击退/冲锋/重开；保留滚动、技能框和入口回归。",
+  "reason": "相机跟随的显示插值：真实 MovementSystem、Phaser World/CameraManager/CanvasRenderer 绘制变换，三档速度/60 与 120 Hz/波动；同帧路面景物与玩家锚点、HUD 固定、攻击/刷怪/输入逻辑坐标、停步、暂停、传送、边界和重开；保留现有怪物、技能框和入口回归。",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
@@ -8,7 +8,8 @@
     "scripts/validate-01164-cozy-pixel-art.mjs",
     "scripts/validate-01067-myriad-detail-touch.mjs",
     "src/config/version.js",
-    "src/entities/createEnemy.js"
+    "src/scenes/GameScene.js",
+    "src/utils/smoothCameraRendering.js"
   ],
   "tests": [
     "scripts/validate-01164-cozy-pixel-art.mjs",
