@@ -1,27 +1,23 @@
 {
-  "reason": "v0.11.63 新增4件唯一持有经济道具：招灾战旗160金币，后续波次总怪量+20%（含精英及Boss前怪潮，小数跨波累计，Boss本体保持原流程）；贪欲血印64，击杀金币含赏金+25%且受伤+10%；鎏金存钱罐60，下次新店起携带金币10%利息、每店最多30；行商金卡70，新刷商品九折含技能、锁定原价。6个运行文件涉及商品、交易、战斗、刷怪、图标和版本。加怪会触及在场上限，队列需保留等待而非丢掉敌人，此直接相关修复适用于两种模式。新01163覆盖四件效果、真实交易/伤害/金币/队列、唯一持有/出售/重置/模式及利息去重和折扣锁价；执行现有01162经济、01124商店、01158属性商品、01128整局节点与波数、01100版本，以及build/diff。保留原职业流程，不跑无关全量或浏览器套件。",
+  "reason": "轻松极简像素美术：预加载并替换战场底图、主角和敌人立绘，保留碰撞、数值、玩法和既有攻击预警；检查像素图尺寸、全部敌人映射、两种模式的同步和清理、重开、击退、刷怪、版本及构建。",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
     "package.json",
     "scripts/validate-01100-version.mjs",
-    "scripts/validate-01124-growth-shop.mjs",
-    "scripts/validate-01128-three-wave-growth.mjs",
-    "scripts/validate-01158-attribute-shop.mjs",
-    "scripts/validate-01163-economy-builds.mjs",
-    "src/config/shopItems.js",
+    "scripts/validate-01164-cozy-pixel-art.mjs",
+    "src/assets/cozy-combat.png",
+    "src/assets/cozy-meadow.png",
     "src/config/version.js",
-    "src/systems/CombatSystem.js",
-    "src/systems/ShopSystem.js",
-    "src/systems/StageSystem.js",
-    "src/ui/shopIcons.js"
+    "src/entities/createEnemy.js",
+    "src/entities/createPlayer.js",
+    "src/scenes/GameScene.js"
   ],
   "tests": [
-    "scripts/validate-01163-economy-builds.mjs",
-    "scripts/validate-01162-economy-shop.mjs",
-    "scripts/validate-01124-growth-shop.mjs",
-    "scripts/validate-01158-attribute-shop.mjs",
-    "scripts/validate-01128-three-wave-growth.mjs",
+    "scripts/validate-01164-cozy-pixel-art.mjs",
+    "scripts/validate-01123-restart-hud.mjs",
+    "scripts/validate-01153-knockback-flight.mjs",
+    "scripts/validate-enemy-population.mjs",
     "scripts/validate-01100-version.mjs"
   ]
 }

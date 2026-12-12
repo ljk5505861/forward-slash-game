@@ -36,17 +36,23 @@ import { applyCampfireSkillUpgrade } from '../systems/CampfireReward.js';
 import { destroyEnemyStatusIndicators } from '../ui/EnemyStatusIndicators.js';
 import GameSpeedSystem from '../systems/GameSpeedSystem.js';
 
+const combatArtUrl = new URL('../assets/cozy-combat.png', import.meta.url).href;
+const meadowArtUrl = new URL('../assets/cozy-meadow.png', import.meta.url).href;
 const updateDebugStatus = (message) => window.updateGameDebugStatus?.(message);
 
 export default class GameScene extends Phaser.Scene {
   constructor(){ super('GameScene'); this.initStage='尚未开始'; }
+  preload(){
+    if(!this.textures.exists('cozy-combat')) this.load.spritesheet('cozy-combat',combatArtUrl,{frameWidth:48,frameHeight:48});
+    if(!this.textures.exists('cozy-meadow')) this.load.image('cozy-meadow',meadowArtUrl);
+  }
   clearRunUiReferences(){
     // Phaser reuses this scene instance. Skill constructors can refresh UI before
     // the new HUD exists, so never leave previous-run UI reachable here.
     for(const key of ['hud','skillBar','playerHealthBar','playerInfoPanel','upgradePanel','artifactRewardPanel','resultPanel','restPanel','professionPanel','shopPanel','playtestPanel','debugOverlay','startMenu']) this[key]=null;
   }
   create(){ try { this.clearRunUiReferences(); this.balance=BALANCE; this.queryParams=new URLSearchParams(window.location.search); this.debugMode=this.queryParams.get('debug')==='1'; this.debugTest=this.queryParams.get('test')||''; this.runState=RunStates.STARTING; this.playerData=createPlayerRuntime(); this.enemies=[]; this.killCount=0; this.restCompleted=false; this.claimingProfession=false;  this.currentTarget=null; this.pendingArtifactReward=null; this.pendingShop=null; this.delayedUpgradeUnlockAt=0; this.modalPausedAt=null; this.eventBus=new EventBus(); this.gameSpeed=new GameSpeedSystem(this); this.configureWorld(); this.createBackground(); this.createGround(); this.player=createPlayer(this,BALANCE.player,BALANCE.groundTopY); this.physics.add.collider(this.player,this.physicsGround); this.configurePlayerCamera(); this.targeting=new TargetingSystem(this); this.movementSystem=new MovementSystem(this); this.professionSystem=new ProfessionSystem(this); this.combatSystem=new CombatSystem(this); this.skillSystem=new SkillSystem(this); this.artifactSystem=new ArtifactSystem(this); this.statusEffects=new StatusEffectSystem(this); this.flyingSwords=new FlyingSwordSystem(this); this.afterimages=new AfterimageSystem(this); this.enemyBehaviors=new EnemyBehaviorManager(this); this.runStats=new RunStatsSystem(this); this.shopSystem=new ShopSystem(this); this.upgradeSystem=new UpgradeSystem(this); this.stageSystem=new StageSystem(this); this.hud=new Hud(this); this.playerHealthBar=new PlayerHealthBar(this); this.skillBar=new SkillBar(this); this.upgradePanel=new UpgradePanel(this); this.artifactRewardPanel=new ArtifactRewardPanel(this); this.resultPanel=new ResultPanel(this); this.restPanel=new RestPanel(this); this.professionPanel=new ProfessionPanel(this); this.playerInfoPanel=new PlayerInfoPanel(this); this.shopPanel=new ShopPanel(this); if(this.debugMode) this.playtestPanel=new PlaytestPanel(this); this.createTitle(); this.createRestartButton(); this.createPlayerInfoButton(); this.createDebugOverlay(); this.artifactSystem.load(); this.showStartMenu(); this.hud.update(); this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.cleanupRun()); updateDebugStatus(GAME_VERSION_LABEL); if(this.debugMode&&this.debugTest==='profession-flow') this.time.delayedCall(80,()=>this.runDebugProfessionFlowTest()); } catch(e){ this.showInitError(e); throw e; } }
-  update(_time,delta){ const paused=this.isGameplayPaused(); const time=this.gameSpeed.advance(delta,paused); if(!paused){ this.movementSystem.update(time); this.combatSystem.update(time); this.skillSystem.update(time); this.artifactSystem.update(time); this.statusEffects.update(time); this.flyingSwords.update(time); this.afterimages.update(time); this.stageSystem.update(time); this.syncAttachedVisuals(); } else this.player?.body?.setVelocityX(0); this.recoverStaleModalPause?.(); this.hud?.update(); this.playerHealthBar?.update(); this.skillBar?.update(); this.playtestPanel?.update(); this.playerInfoPanel?.update(time); this.updateDebugOverlay(); }
+  update(_time,delta){ this.updateMeadow(); const paused=this.isGameplayPaused(); const time=this.gameSpeed.advance(delta,paused); if(!paused){ this.movementSystem.update(time); this.combatSystem.update(time); this.skillSystem.update(time); this.artifactSystem.update(time); this.statusEffects.update(time); this.flyingSwords.update(time); this.afterimages.update(time); this.stageSystem.update(time); this.syncAttachedVisuals(); } else this.player?.body?.setVelocityX(0); this.recoverStaleModalPause?.(); this.hud?.update(); this.playerHealthBar?.update(); this.skillBar?.update(); this.playtestPanel?.update(); this.playerInfoPanel?.update(time); this.updateDebugOverlay(); }
   syncAttachedVisuals(){ this.afterimages?.syncAttachedVisuals?.(); this.skillSystem?.syncAttachedVisuals?.(); this.flyingSwords?.syncAttachedVisuals?.(); }
   hasBlockingModal(){ return !ACTIVE_STATES.has(this.runState)||this.upgradePanel?.isOpen||this.artifactRewardPanel?.isOpen||this.resultPanel?.isOpen||this.playtestPanel?.isOpen||this.restPanel?.isOpen||this.professionPanel?.isOpen||this.playerInfoPanel?.isOpen||this.shopPanel?.isOpen||!!this.upgradeSystem?.panelOpen; }
   isGameplayPaused(){ return this.hasBlockingModal(); }
@@ -60,8 +66,28 @@ export default class GameScene extends Phaser.Scene {
   recoverStaleModalPause(){ if(this.modalPausedAt===null||![RunStates.RUNNING,RunStates.BOSS].includes(this.runState)) return; const realOpen=this.upgradePanel?.isOpen||this.artifactRewardPanel?.isOpen||this.resultPanel?.isOpen||this.playtestPanel?.isOpen||this.restPanel?.isOpen||this.professionPanel?.isOpen||this.playerInfoPanel?.isOpen||this.shopPanel?.isOpen; if(realOpen) return; if(this.upgradeSystem) this.upgradeSystem.panelOpen=false; this.endGameplayPause(); if(this.debugMode&&!this.flowRecoveryLogged){ this.flowRecoveryLogged=true; console.info('[FLOW_RECOVERY] cleared stale modal pause'); } }
   configureWorld(){ const width=BALANCE.stageWorldWidth||12400; this.physics.world.setBounds(0,0,width,DESIGN_HEIGHT); this.cameras.main.setBounds(0,0,width,DESIGN_HEIGHT); }
   configurePlayerCamera(){ const camera=this.cameras.main; const anchor=this.balance.camera?.playerScreenAnchorX ?? 0.5; const offsetX=DESIGN_WIDTH*(anchor-0.5); camera.startFollow(this.player,false,1,0,offsetX,0); }
-  createBackground(){ this.cameras.main.setBackgroundColor('#202638'); for(let x=300;x<(BALANCE.stageWorldWidth||12400);x+=420){ this.add.rectangle(x,BALANCE.groundTopY-92,12,185,0x2f3547,0.75).setDepth(5); } }
-  createGround(){ const w=BALANCE.stageWorldWidth||12400; this.add.rectangle(w/2,BALANCE.groundTopY+BALANCE.groundHeight/2,w,BALANCE.groundHeight,0x253522,1).setDepth(10); this.physicsGround=this.add.rectangle(w/2,BALANCE.groundTopY+BALANCE.groundHeight/2,w,BALANCE.groundHeight,0x000000,0); this.physics.add.existing(this.physicsGround,true); }
+  createBackground(){
+    this.cameras.main.setBackgroundColor('#9bd9ea');
+    this.meadow=null;
+    if(this.textures.exists('cozy-combat')) this.textures.get('cozy-combat').setFilter(Phaser.Textures.FilterMode.NEAREST);
+    if(!this.textures.exists('cozy-meadow')) return;
+    this.textures.get('cozy-meadow').setFilter(Phaser.Textures.FilterMode.NEAREST);
+    // Two image strips avoid redrawing a full-screen TileSprite canvas as the camera scrolls.
+    this.meadow=[0,1].map(i=>this.add.image(i*1536,0,'cozy-meadow')
+      .setOrigin(0,0).setScrollFactor(0).setDisplaySize(1536,DESIGN_HEIGHT).setDepth(0));
+  }
+  updateMeadow(){
+    if(!this.meadow) return;
+    const offset=(Math.floor(this.cameras.main.scrollX*0.72/4)*4)%1536;
+    this.meadow[0].x=0-offset;
+    this.meadow[1].x=1536-offset;
+  }
+  createGround(){
+    const w=BALANCE.stageWorldWidth||12400;
+    if(!this.meadow) this.add.rectangle(w/2,BALANCE.groundTopY+BALANCE.groundHeight/2,w,BALANCE.groundHeight,0xa36e50,1).setDepth(10);
+    this.physicsGround=this.add.rectangle(w/2,BALANCE.groundTopY+BALANCE.groundHeight/2,w,BALANCE.groundHeight,0x000000,0);
+    this.physics.add.existing(this.physicsGround,true);
+  }
   createTitle(){ this.add.text(DESIGN_WIDTH/2,28,'自动战斗肉鸽',{fontFamily:'Arial',fontSize:'24px',color:'#e9efff',stroke:'#000',strokeThickness:5}).setOrigin(0.5,0).setScrollFactor(0).setDepth(1000); }
   createRestartButton(){ this.restartButton=this.add.text(DESIGN_WIDTH-22,28,'重新开始',{fontFamily:'Arial',fontSize:'24px',color:'#fff',backgroundColor:'#333',padding:{left:12,right:12,top:8,bottom:8}}).setOrigin(1,0).setScrollFactor(0).setInteractive({useHandCursor:true}).setDepth(2000); this.restartButton.on('pointerdown',()=>this.scene.restart()); }
   createPlayerInfoButton(){ this.playerInfoButton=this.add.text(DESIGN_WIDTH-172,28,'角色',{fontFamily:'Arial',fontSize:'24px',color:'#fff',backgroundColor:'#24415f',padding:{left:16,right:16,top:8,bottom:8}}).setOrigin(1,0).setScrollFactor(0).setInteractive({useHandCursor:true}).setDepth(4250); this.playerInfoButton.on('pointerdown',()=>this.openPlayerInfoPanel()); }
