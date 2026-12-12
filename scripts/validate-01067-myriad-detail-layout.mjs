@@ -5,7 +5,7 @@ const { default: SkillBar } = await import('../src/ui/SkillBar.js');
 
 function node(type,x=0,y=0,text=''){
   return {type,x,y,text,width:120,height:40,children:[],handlers:{},depth:0,destroyed:false,interactive:false,originX:0.5,originY:0.5,
-    setOrigin(x=0.5,y=x){this.originX=x; this.originY=y; return this;},setScrollFactor(){return this;},setDepth(v){this.depth=v;return this;},setStrokeStyle(){return this;},setFillStyle(){return this;},setVisible(v){this.visible=v;return this;},setMask(v){this.mask=v;return this;},setText(v){this.text=v;return this;},
+    setAlpha(v){this.alpha=v;return this;},setDisplaySize(w,h){this.width=w;this.height=h;return this;},setOrigin(x=0.5,y=x){this.originX=x; this.originY=y; return this;},setScrollFactor(){return this;},setDepth(v){this.depth=v;return this;},setStrokeStyle(){return this;},setFillStyle(){return this;},setVisible(v){this.visible=v;return this;},setMask(v){this.mask=v;return this;},setText(v){this.text=v;return this;},
     setInteractive(shape,contains){this.interactive=true; this.hitArea=shape; this.hitAreaCallback=contains; return this;},disableInteractive(){this.interactive=false;return this;},
     on(event,fn){this.handlers[event]=fn;return this;},removeAllListeners(){this.handlers={};return this;},destroy(){this.destroyed=true;return this;},
     createGeometryMask(){return {destroy(){this.destroyed=true;}};},add(items){(Array.isArray(items)?items:[items]).forEach(item=>this.children.push(item));return this;},
@@ -19,7 +19,7 @@ const scene={
   getGameplayTime:()=>1000,
   time:{delayedCall(){return {remove(){}};}},
   upgradeSystem:null,
-  add:{
+  add:{image:(x,y,key)=>node(key,x,y),
     rectangle:(x,y,w,h)=>{const n=node('rect',x,y); n.width=w; n.height=h; return n;},
     text:textNode,
     container:(x,y)=>node('container',x,y)

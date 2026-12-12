@@ -1,20 +1,23 @@
 {
-  "reason": "蓝天土路与世界坐标路边景物，验证沿途变化、留白、镜像连续滚动、角色贴图和重开。",
+  "reason": "新版土路、技能托盘和木框，验证滚动景物、空槽与技能显示、详情触控、替换和重开。",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
     "package.json",
     "scripts/validate-01100-version.mjs",
-    "scripts/validate-01164-cozy-pixel-art.mjs",
-    "src/assets/cozy-meadow.png",
     "src/config/version.js",
     "src/scenes/GameScene.js",
     "src/assets/blue-sky-dirt-road.png",
-    "src/assets/roadside-props.png"
+    "src/assets/skill-slot-frame.png",
+    "src/ui/SkillBar.js",
+    "scripts/validate-01067-myriad-detail-layout.mjs",
+    "scripts/validate-01067-myriad-detail-touch.mjs"
   ],
   "tests": [
     "scripts/validate-01164-cozy-pixel-art.mjs",
     "scripts/validate-01123-restart-hud.mjs",
-    "scripts/validate-01100-version.mjs"
+    "scripts/validate-01100-version.mjs",
+    "scripts/validate-01067-myriad-detail-layout.mjs",
+    "scripts/validate-01121-start-menu.mjs"
   ]
 }
