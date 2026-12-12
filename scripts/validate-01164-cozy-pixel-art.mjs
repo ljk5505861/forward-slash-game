@@ -10,6 +10,7 @@ import GameSpeedSystem from '../src/systems/GameSpeedSystem.js';
 import { applyEnemyCold } from '../src/systems/EnemyColdControl.js';
 import World from '../node_modules/phaser/src/physics/arcade/World.js';
 import Body from '../node_modules/phaser/src/physics/arcade/Body.js';
+import StaticBody from '../node_modules/phaser/src/physics/arcade/StaticBody.js';
 
 // Phaser's depth component imports device detection; only the DOM is stubbed.
 globalThis.window??={};
@@ -487,9 +488,15 @@ function cameraWalkingScene(speed,startScroll=1320){
   scene.getGameplayTime=()=>clock.gameplayTimeMs;
   scene.isGameplayPaused=()=>!!scene.paused;
   const worldWidth=BALANCE.stageWorldWidth;
-  const world=new World({sys:{scale:{width:worldWidth,height:1280}}},{fps:60,width:worldWidth,height:1280,useTree:false});
+  const world=new World({sys:{scale:{width:worldWidth,height:1280}}},{fps:60,width:worldWidth,height:1280,useTree:false,gravity:{y:1800}});
   scene.physics.world=world;
-  scene.physics.add.existing=node=>{node.body=new Body(world,node);world.add(node.body);};
+  scene.physics.add.existing=(node,isStatic)=>{
+    if(isStatic){
+      Object.assign(node,{displayWidth:node.width,displayHeight:node.height,originX:0.5,originY:0.5});
+      node.body=new StaticBody(world,node);
+    } else node.body=new Body(world,node);
+    world.add(node.body);
+  };
   scene.events.on('postupdate',()=>world.postUpdate());
   const clock=new GameSpeedSystem(scene);
   clock.setSpeed(speed);
@@ -515,8 +522,9 @@ function cameraWalkingScene(speed,startScroll=1320){
     return image;
   };
   GameScene.prototype.createScrollingBackdrop.call(scene);
+  GameScene.prototype.createGround.call(scene);
   const player=scene.player=createPlayer(scene,{...BALANCE.player,startX:startScroll+720*BALANCE.camera.playerScreenAnchorX},BALANCE.groundTopY);
-  player.body.setAllowGravity(false);
+  world.addCollider(player,scene.physicsGround);
   GameScene.prototype.configurePlayerCamera.call(scene);
   scene.playerHealthBar=new PlayerHealthBar(scene);
   const movement=new MovementSystem(scene);
@@ -553,6 +561,7 @@ function cameraWalkingScene(speed,startScroll=1320){
     elapsed+=delta;
     world.update(elapsed,delta);
     const steps=world.stepsLastFrame;
+    if(steps) assert.equal(player.body.velocity.y,0,'the production ground collision must hold the player at walking height');
     const time=clock.advance(delta,scene.paused);
     if(scene.paused) player.body.setVelocityX(0);else {
       movement.update(time);
