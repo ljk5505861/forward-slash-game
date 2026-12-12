@@ -1,23 +1,20 @@
 {
-  "reason": "轻松极简像素美术：预加载并替换战场底图、主角和敌人立绘，保留碰撞、数值、玩法和既有攻击预警；检查像素图尺寸、全部敌人映射、两种模式的同步和清理、重开、击退、刷怪、版本及构建。",
+  "reason": "修复草地背景移动时的四像素跳格，换成新生图的远山、草地、遗迹并使用画布 CSS 静态层。保留镜头、碰撞、角色贴图和战斗。验证移动帧不再更新背景、图集和背景尺寸、人物同步、重开 HUD、版本及构建。",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
     "package.json",
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01164-cozy-pixel-art.mjs",
-    "src/assets/cozy-combat.png",
     "src/assets/cozy-meadow.png",
+    "src/config/gameConfig.js",
     "src/config/version.js",
-    "src/entities/createEnemy.js",
-    "src/entities/createPlayer.js",
-    "src/scenes/GameScene.js"
+    "src/scenes/GameScene.js",
+    "src/styles.css"
   ],
   "tests": [
     "scripts/validate-01164-cozy-pixel-art.mjs",
     "scripts/validate-01123-restart-hud.mjs",
-    "scripts/validate-01153-knockback-flight.mjs",
-    "scripts/validate-enemy-population.mjs",
     "scripts/validate-01100-version.mjs"
   ]
 }

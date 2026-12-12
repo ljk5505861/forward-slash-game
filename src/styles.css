@@ -29,6 +29,12 @@ body {
   box-sizing: border-box;
 }
 
-canvas {
+#game-container canvas {
   display: block;
+  /* Keep the meadow behind the transparent canvas, not in the walking frame loop. */
+  background-color: #9bd9ea;
+  background-image: url('./assets/cozy-meadow.png');
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
 }
