@@ -50,7 +50,7 @@ function fixture(hasArt = true) {
   return scene;
 }
 
-for (const [name,w,h,kind] of [['combat',192,192,6],['meadow',384,320,2]]) {
+for (const [name,w,h,kind] of [['combat',192,192,6],['meadow',180,320,2]]) {
   const bytes=readFileSync(new URL(`../src/assets/cozy-${name}.png`,import.meta.url));
   assert.equal(bytes.toString('ascii',12,16),'IHDR');
   assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20),bytes[25]],[w,h,kind]);
@@ -95,21 +95,34 @@ for (const mode of ['normal','test']) {
   assert.equal(scene.events.listenerCount('postupdate'),0);
 }
 
-// Run the actual scrolling method at both sides of a texture wrap.
+// Walk the gameplay update path while the camera moves at normal speed.
+// The scene must no longer quantize the camera position to animate the meadow.
 const sceneSource=readFileSync(new URL('../src/scenes/GameScene.js',import.meta.url),'utf8');
-const start=sceneSource.indexOf('  updateMeadow(){');
-const end=sceneSource.indexOf('  createGround(){',start);
-const MeadowHarness=vm.runInNewContext(`(class {${sceneSource.slice(start,end)}})`);
-const meadow=new MeadowHarness();
-meadow.cameras={main:{scrollX:2130}};
-meadow.meadow=[{x:0},{x:1536}];
-meadow.updateMeadow();
-assert.deepEqual(meadow.meadow.map(image=>image.x),[-1532,4]);
-meadow.cameras.main.scrollX=2134;
-meadow.updateMeadow();
-assert.deepEqual(meadow.meadow.map(image=>image.x),[0,1536]);
+const updateStart=sceneSource.indexOf('  update(_time,delta){');
+const updateEnd=sceneSource.indexOf('  syncAttachedVisuals(){',updateStart);
+const CameraHarness=vm.runInNewContext(`(class {${sceneSource.slice(updateStart,updateEnd)}})`);
+const scene=new CameraHarness();
+const noop=()=>{};
+Object.assign(scene,{
+  isGameplayPaused:()=>false, gameSpeed:{advance:()=>0}, movementSystem:{update:noop},
+  combatSystem:{update:noop},skillSystem:{update:noop},artifactSystem:{update:noop},
+  statusEffects:{update:noop},flyingSwords:{update:noop},afterimages:{update:noop},
+  stageSystem:{update:noop},syncAttachedVisuals:noop,updateDebugOverlay:noop,
+});
+scene.updateMeadow=()=>assert.fail('mobile movement must not reposition or redraw the backdrop');
+let scrollX=0;
+scene.cameras={main:{get scrollX(){return scrollX;}}};
+for(let frame=0;frame<60;frame++){
+  scrollX+=BALANCE.player.speedX*0.7/60;
+  scene.update(frame*1000/60,1000/60);
+}
+const config=readFileSync(new URL('../src/config/gameConfig.js',import.meta.url),'utf8');
+const styles=readFileSync(new URL('../src/styles.css',import.meta.url),'utf8');
+assert.match(config,/transparent:\s*true/,'the game canvas must show its CSS background');
+assert.match(styles,/#game-container canvas\s*\{[^}]+background-image:\s*url\(['"]?\.\/assets\/cozy-meadow\.png/s);
+assert.match(sceneSource,/physics\.add\.existing\(this\.physicsGround,true\)/,'visual background change must retain the static floor collider');
 
 const fallback=fixture(false);
 assert.equal(createPlayer(fallback,BALANCE.player,BALANCE.groundTopY).fillAlpha,1);
 assert.equal(createEnemy(fallback,ENEMIES.grunt,500,BALANCE.groundTopY).isFilled,true);
-console.log('PASS 01164: all 26 enemy profiles, both modes, sprite sync/telegraphs/cleanup and fallback');
+console.log('PASS 01164: all 26 enemy profiles, both modes, sprite sync/telegraphs/cleanup, fixed backdrop and fallback');
