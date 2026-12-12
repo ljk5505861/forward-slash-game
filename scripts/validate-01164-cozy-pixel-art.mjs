@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import createPlayer from '../src/entities/createPlayer.js';
 import createEnemy from '../src/entities/createEnemy.js';
 import { BALANCE } from '../src/config/balance.js';
@@ -93,6 +94,20 @@ for (const mode of ['normal','test']) {
   assert.equal(player.visual.active,false);
   assert.equal(scene.events.listenerCount('postupdate'),0);
 }
+
+// Run the actual scrolling method at both sides of a texture wrap.
+const sceneSource=readFileSync(new URL('../src/scenes/GameScene.js',import.meta.url),'utf8');
+const start=sceneSource.indexOf('  updateMeadow(){');
+const end=sceneSource.indexOf('  createGround(){',start);
+const MeadowHarness=vm.runInNewContext(`(class {${sceneSource.slice(start,end)}})`);
+const meadow=new MeadowHarness();
+meadow.cameras={main:{scrollX:2130}};
+meadow.meadow=[{x:0},{x:1536}];
+meadow.updateMeadow();
+assert.deepEqual(meadow.meadow.map(image=>image.x),[-1532,4]);
+meadow.cameras.main.scrollX=2134;
+meadow.updateMeadow();
+assert.deepEqual(meadow.meadow.map(image=>image.x),[0,1536]);
 
 const fallback=fixture(false);
 assert.equal(createPlayer(fallback,BALANCE.player,BALANCE.groundTopY).fillAlpha,1);
