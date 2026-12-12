@@ -23,6 +23,31 @@ const SLOT_GAP_X = 236;
 const SLOT_GAP_Y = 122;
 const SOUL_BADGE_SKILLS = new Set(['sword_wave','sword_tomb']);
 
+function getSlotFrame(textures, rarity) {
+  const key = `skill-slot-frame-${rarity.id}`;
+  if (textures.exists(key)) return key;
+
+  const source = textures.get('skill-slot-frame').getSourceImage();
+  const texture = textures.createCanvas(key, source.width, source.height);
+  const ctx = texture.getContext();
+  ctx.drawImage(source, 0, 0);
+  const pixels = ctx.getImageData(0, 0, source.width, source.height);
+  const data = pixels.data;
+  const rgb = [rarity.color >> 16, (rarity.color >> 8) & 255, rarity.color & 255];
+  for (let i = 0; i < data.length; i += 4) {
+    // Only the warm metal and wood have more red than blue. Keep the cool inset intact.
+    if (data[i] <= data[i + 2]) continue;
+    const shade = data[i] / 200;
+    for (let channel = 0; channel < 3; channel++) {
+      const base = rgb[channel];
+      data[i + channel] = shade <= 1 ? base * shade : base + (255 - base) * (shade - 1);
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  texture.refresh();
+  return key;
+}
+
 export default class SkillBar {
   constructor(scene) { this.scene = scene; this.nodes = []; this.slotNodes = []; this.longPress = null; this.detail = null; this.destroyed = false; this.create(); }
 
@@ -50,7 +75,7 @@ export default class SkillBar {
         .on('pointerupoutside', (pointer) => this.cancelLongPress(pointer))
         .on('pointercancel', (pointer) => this.cancelLongPress(pointer))
         .on('pointerout', (pointer) => this.cancelLongPress(pointer));
-      this.slotNodes.push({ box, text, soulBadge, contractBadge }); this.nodes.push(frame, box, text, soulBadge, contractBadge);
+      this.slotNodes.push({ frame, box, text, soulBadge, contractBadge }); this.nodes.push(frame, box, text, soulBadge, contractBadge);
     }
     this.update();
   }
@@ -136,11 +161,13 @@ export default class SkillBar {
   hideDetail(){ if(!this.detail) return; const detail=this.detail; this.detail=null; [detail.overlay,detail.panel,detail.close,detail.bodyText].forEach(n=>n?.removeAllListeners?.()); detail.mask?.destroy?.(); detail.nodes.forEach(n=>n?.destroy?.()); }
 
   update() { const skills = this.scene.playerData.skills; const replacing = !!this.scene.upgradeSystem?.pendingReplacement; const soulCount=Math.floor(Number(this.scene.skillSystem?.passiveState?.swordFlow?.effectiveSouls)||0); const contractSkillId=this.scene.professionSystem?.summonContract?.()||null; this.title.setText(replacing ? '请选择要替换的技能' : `技能槽 ${Math.min(skills.length, SKILL_SLOT_COUNT)}/${SKILL_SLOT_COUNT}`);
-    this.slotNodes.forEach(({ box, text, soulBadge, contractBadge }, index) => {
+    this.slotNodes.forEach(({ frame, box, text, soulBadge, contractBadge }, index) => {
       const skillData = skills[index];
       const cfg = skillData && SKILLS[skillData.id];
       const rarity = skillData && getRarity(cfg?.rarity);
-      box.setStrokeStyle(replacing ? 5 : 3, replacing ? 0xffd166 : rarity?.color, replacing || skillData ? 1 : 0);
+      const frameKey = rarity ? getSlotFrame(this.scene.textures, rarity) : 'skill-slot-frame';
+      if (frame.texture.key !== frameKey) frame.setTexture(frameKey);
+      box.setFillStyle(0xffe4ac, replacing ? 0.13 : 0);
       const showSouls = SOUL_BADGE_SKILLS.has(skillData?.id);
       const showContract = !!skillData && skillData.id === contractSkillId;
       soulBadge.setText(showSouls ? `魂 ${soulCount}` : '').setVisible(showSouls);

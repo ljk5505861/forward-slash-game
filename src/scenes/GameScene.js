@@ -44,7 +44,6 @@ const PATH_STRIP_WIDTH = 720;
 const ROADSIDE_PERIOD = 7600;
 // World x, atlas frame, display size of the transparent 160px cell.
 const ROADSIDE_STOPS = [[490,0,38],[1500,2,62],[3020,1,140],[4520,3,57],[5550,4,64],[6720,5,55]];
-const PATH_SCROLL_FACTOR = 0.72;
 const updateDebugStatus = (message) => window.updateGameDebugStatus?.(message);
 
 export default class GameScene extends Phaser.Scene {
@@ -102,7 +101,7 @@ export default class GameScene extends Phaser.Scene {
       }
       prop.setVisible(visible);
       // Read the camera after it follows the player, without snapping to the pixel-art grid.
-      const travel=camera.scrollX*PATH_SCROLL_FACTOR;
+      const travel=camera.scrollX;
       const tile=Math.floor(travel/PATH_STRIP_WIDTH);
       const offset=travel-tile*PATH_STRIP_WIDTH;
       strips[0].x=0-offset;
