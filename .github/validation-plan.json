@@ -1,5 +1,5 @@
 {
-  "reason": "消除玩家和敌人贴图同深度的重复排序：真实 Phaser DisplayList、物理 1×/2× 与 60/120 Hz 帧节奏、深度改变、外观状态和清理；同时验证滚动、技能框缓存、重开、模式入口和版本。",
+  "reason": "普通怪 1.5×/2× 连续行走显示插值：实际 Phaser 固定步进、60/120 Hz 规则和不规则帧间隔、生产普通模式生成与移动、贴图/UI 对齐、真实碰撞及动作停步/冻结/击退/冲锋/重开；保留滚动、技能框和入口回归。",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
@@ -8,8 +8,7 @@
     "scripts/validate-01164-cozy-pixel-art.mjs",
     "scripts/validate-01067-myriad-detail-touch.mjs",
     "src/config/version.js",
-    "src/entities/createEnemy.js",
-    "src/entities/createPlayer.js"
+    "src/entities/createEnemy.js"
   ],
   "tests": [
     "scripts/validate-01164-cozy-pixel-art.mjs",

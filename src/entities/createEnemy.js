@@ -22,9 +22,45 @@ function attachEnemyVisual(scene, enemy, config) {
     .setOrigin(0.5, 1 - config.height / 2 / size);
   enemy.visual = visual;
   const scale = visual.scaleX;
-  const syncVisual = () => {
+  let lastX=enemy.x, lastY=enemy.y, lastVelocity=0, lastSpeed=1, lastRemainder=0;
+  const syncVisual = (_time, delta) => {
     if (!visual.active) return;
-    visual.setPosition(enemy.x, enemy.y).setAlpha(enemy.alpha)
+    const world=scene.physics?.world, body=enemy.body;
+    const speed=scene.getGameSpeed?.() ?? 1;
+    const velocity=body?.velocity?.x || 0;
+    const behavior=speed>1 && config.kind==='normal' ? scene.enemyBehaviors?.items?.get(enemy) : null;
+    const walking=config.kind==='normal' && speed>1 && world?.fixedStep && !world.isPaused
+      && !scene.isGameplayPaused?.() && enemy.active && enemy.visible && !enemy.isDefeated
+      && enemy.fillColor===enemy.baseColor && enemy.alpha===1 && enemy.rotation===0
+      && enemy.scaleX===1 && enemy.scaleY===1 && body?.enable && body.moves
+      && velocity!==0 && body.velocity.y===0 && !body.blocked.left && !body.blocked.right
+      && !enemy.isKnockbackActive && !enemy.gravityPull && !enemy.gravityReversalState
+      && !enemy.isCharging && !enemy.isDashing && !enemy.isCasting
+      && (!behavior?.state || behavior.state==='idle') && !behavior?.target && Number.isFinite(delta);
+    let x=enemy.x;
+    if (walking && lastSpeed===speed && lastVelocity===velocity && lastY===enemy.y) {
+      // Phaser 4.1 World keeps the unconsumed real time in _elapsed.
+      // Interpolate one fixed step behind the committed body, in display space only.
+      const stepMs=1000/world.fps*world.timeScale;
+      const stepDistance=velocity/world.fps;
+      const steps=Math.round((lastRemainder+delta-world._elapsed)/stepMs);
+      const expected=stepDistance*steps;
+      // A reset, collider, changed velocity or direct position write must snap.
+      if (steps>=0 && Math.abs(enemy.x-lastX-expected)<1e-6
+        && Math.abs(body.position.x-body.prevFrame.x-expected)<1e-6) {
+        const fraction=Math.max(0,Math.min(1,world._elapsed/stepMs));
+        const interpolated=enemy.x-stepDistance*(1-fraction);
+        // Starting or resuming a walk must never move the art backwards.
+        x=velocity>0?Math.max(visual.x,interpolated):Math.min(visual.x,interpolated);
+      }
+    }
+    if (config.kind==='normal' && enemy.active && !enemy.isDefeated && (speed>1 || lastSpeed>1)) {
+      positionEnemyUi(enemy,x);
+      enemy.statusIndicatorContainer?.setPosition(x-enemy.width/2,enemyTop(enemy)-ENEMY_UI_LAYOUT.statusRowOffsetY);
+    }
+    lastX=enemy.x; lastY=enemy.y; lastVelocity=walking?velocity:0;
+    lastSpeed=speed; lastRemainder=world?._elapsed ?? 0;
+    visual.setPosition(x, enemy.y).setAlpha(enemy.alpha)
       .setVisible(enemy.active && enemy.visible).setRotation(enemy.rotation)
       .setScale(scale * enemy.scaleX, scale * enemy.scaleY)
       .setFlipX(scene.player?.x > enemy.x);
@@ -95,4 +131,17 @@ export default function createEnemy(scene, config, x, groundTopY) {
   attachEnemyVisual(scene, enemy, config);
   return enemy;
 }
-export function syncEnemyUi(enemy) { if (!enemy?.active) return; const w = enemy.width; const top=enemyTop(enemy); enemy.hpBarBg?.setPosition(enemy.x, top-ENEMY_UI_LAYOUT.hpBarOffsetY); enemy.hpBar?.setPosition(enemy.x - w / 2, top-ENEMY_UI_LAYOUT.hpBarOffsetY).setDisplaySize(w * Math.max(0, enemy.hp / enemy.maxHp), 8); enemy.nameText?.setPosition(enemy.x, top-ENEMY_UI_LAYOUT.nameOffsetY); enemy.levelText?.setPosition(enemy.x, top-ENEMY_UI_LAYOUT.levelOffsetY); const status=enemy.scene?.statusEffects; updateEnemyStatusIndicators(enemy, status?.getStackCount?.(enemy,'BURN')||0, status?.getStackCount?.(enemy,'POISON')||0); }
+function positionEnemyUi(enemy,x) {
+  const top=enemyTop(enemy);
+  enemy.hpBarBg?.setPosition(x,top-ENEMY_UI_LAYOUT.hpBarOffsetY);
+  enemy.hpBar?.setPosition(x-enemy.width/2,top-ENEMY_UI_LAYOUT.hpBarOffsetY);
+  enemy.nameText?.setPosition(x,top-ENEMY_UI_LAYOUT.nameOffsetY);
+  enemy.levelText?.setPosition(x,top-ENEMY_UI_LAYOUT.levelOffsetY);
+}
+export function syncEnemyUi(enemy) {
+  if (!enemy?.active) return;
+  positionEnemyUi(enemy,enemy.x);
+  enemy.hpBar?.setDisplaySize(enemy.width * Math.max(0,enemy.hp/enemy.maxHp),8);
+  const status=enemy.scene?.statusEffects;
+  updateEnemyStatusIndicators(enemy,status?.getStackCount?.(enemy,'BURN')||0,status?.getStackCount?.(enemy,'POISON')||0);
+}
