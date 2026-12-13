@@ -17,7 +17,7 @@ const currentEntity=(scene,target,entity)=>{
   if(!valid(target)||!entity)return false;
   if(target.type==='player')return scene.player===entity;
   if(target.type==='poison_king')return scene.poisonKingRuntime?.get?.()===entity;
-  if(target.type==='spirit_bird')return scene.spiritBirdRuntime?.getAttackTarget?.()===entity;
+  if(target.type==='spirit_bird')return (scene.spiritBirdRuntime?.getAll?.()||[scene.spiritBirdRuntime?.getAttackTarget?.()]).includes(entity);
   if(target.type==='spiritWolf')return scene.skillSystem?.passiveState?.spiritWolves?.wolves?.includes(entity);
   if(target.type==='mantraAlly')return scene.skillSystem?.passiveState?.mantraHeavenlyBook?.absorb?.ally===entity;
   return false;

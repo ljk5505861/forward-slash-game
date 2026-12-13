@@ -1,3 +1,5 @@
+import { relicSkillData } from '../../systems/relicSkillData.js';
+import { hasRelic } from '../../config/artifacts.js';
 import { SKILLS } from '../../config/skills.js';
 import { TAGS } from '../../config/tags.js';
 import { BALANCE } from '../../config/balance.js';
@@ -48,7 +50,7 @@ export const NEUTRON_STAR_VALUES = N;
 export const WHITE_DWARF_VALUES = W;
 
 const now = scene => scene.getGameplayTime?.() ?? scene.now ?? 0;
-const levelData = (system, id, level) => SKILLS[id].levels[level - 1];
+const levelData = (system, id, level) => relicSkillData(system.scene,id,SKILLS[id].levels[level - 1]);
 const isAlive = enemy => enemy && enemy.active !== false && !enemy.isDefeated && (enemy.hp ?? 1) > 0;
 const visibleEnemies = scene => (scene.targeting?.all?.() || scene.enemies || [])
   .filter(enemy => isAlive(enemy) && scene.targeting?.isEnemyFullyInsideViewport?.(enemy) !== false);
@@ -260,6 +262,7 @@ function ensureNeutronRuntime(system) {
 
 function beginNeutronRoundCooldown(runtime, data, time) {
   runtime.phase = 'cooldown';
+  runtime.repeatedSweep=false;
   runtime.nextAt = time + data.roundCooldownMs;
   runtime.firstTarget = null;
   runtime.pulseHits.clear();
@@ -357,6 +360,7 @@ function updateSweep(system, runtime, data, time) {
   if (time < sweep.endAt) return;
   destroyTracked(runtime, sweep.beam);
   runtime.sweep = null;
+  if(hasRelic(system.scene,'long_day_mirror')&&!runtime.repeatedSweep){ runtime.repeatedSweep=true; prepareSweep(system.scene,runtime,data,time); runtime.phase='warning'; runtime.nextAt=time+data.sweepWarningMs; return; }
   beginNeutronRoundCooldown(runtime, data, time);
 }
 
@@ -542,8 +546,9 @@ function destroyWhiteDwarfVisual(visual) {
 }
 
 function syncWhiteDwarfVisualCount(scene, runtime, data) {
-  while (runtime.visuals.length > data.guardCharges) destroyWhiteDwarfVisual(runtime.visuals.pop());
-  while (runtime.visuals.length < data.guardCharges) {
+  const count=data.guardCharges+(hasRelic(scene,'twin_star_clasp')?1:0);
+  while (runtime.visuals.length > count) destroyWhiteDwarfVisual(runtime.visuals.pop());
+  while (runtime.visuals.length < count) {
     const glow = scene.add?.circle?.(scene.player.x, scene.player.y, data.whiteDwarfGlowRadius, 0x7dd3fc, .22);
     glow?.setDepth?.(11);
     const core = scene.add?.circle?.(scene.player.x, scene.player.y, data.whiteDwarfVisualRadius, 0xe0f2fe, .95);
@@ -560,7 +565,7 @@ function positionWhiteDwarfs(system, data, runtime, time) {
     const angle = runtime.angle + index * TWO_PI / Math.max(1, runtime.visuals.length);
     const x = scene.player.x + Math.cos(angle) * data.orbitRadius;
     const y = scene.player.y + Math.sin(angle) * data.orbitRadius;
-    const charge = runtime.charges[index] || {};
+    const charge = runtime.charges[index] || {readyAt:0};
     const ready = charge.readyAt <= time;
     const flashing = time < Math.max(charge.flashUntil || 0, visual.crushFlashUntil || 0);
     const readyPulse = 1 + Math.sin(time / 260 + index) * .045;
@@ -600,6 +605,7 @@ function deactivateWhiteDwarf(system, runtime) {
   runtime.charges = [];
   runtime.active = false;
   runtime.guardUntil = 0;
+  runtime.relicLapRemaining=0;
   runtime.contactReadyAtByEnemy?.clear?.();
   syncWhiteDwarfReduction(system);
 }
@@ -846,6 +852,7 @@ function updateWhiteDwarf(system) {
   const elapsed = Math.max(0, time - runtime.last);
   runtime.last = time;
   runtime.angle += elapsed / Math.max(1, data.orbitPeriodMs) * TWO_PI;
+  if(runtime.relicLapRemaining>0){ const step=Math.min(runtime.relicLapRemaining,elapsed/250*TWO_PI); runtime.relicLapRemaining-=step; runtime.angle+=step; }
   positionWhiteDwarfs(system, data, runtime, time);
   whiteDwarfContactEnemy(system, data, runtime, time);
 }

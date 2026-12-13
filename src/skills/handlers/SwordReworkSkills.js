@@ -1,3 +1,4 @@
+import { hasRelic } from '../../config/artifacts.js';
 import { CombatEvents } from '../../core/CombatEvents.js';
 import { SKILLS } from '../../config/skills.js';
 import { TAGS } from '../../config/tags.js';
@@ -60,8 +61,8 @@ export const SwordSheathSkill = {
     const updater=()=>{
       const s=system.scene, st=getSwordFlowState(system), data=system.getData('sword_sheath'), level=system.getLevel('sword_sheath');
       if(!data||level<=0){ st.sheath?.container?.destroy?.(); st.sheath=null; return; }
-      const now=s.getGameplayTime(), anchor=sheathAnchor(s.player);
-      if(!st.sheath){ const container=s.add.container(anchor.x,anchor.y).setDepth(18).setRotation(0); const view=s.add.rectangle(0,0,30,54,0x2a3558,0.82).setStrokeStyle(3,0x9deaff,0.8); const charge=s.add.rectangle(0,0,16,32,0x9deaff,0.15); container.add([view,charge]); st.sheath={ readyAt:now+data.warmupMs, pending:[], container, view, charge, chargeReady:false }; }
+      const now=s.getGameplayTime(), anchor=sheathAnchor(s.player); const volley=data.volley+(hasRelic(s,'double_edge_talisman')?1:0); const interval=data.warmupMs*(hasRelic(s,'ringing_sword_bell')?.5:1);
+      if(!st.sheath){ const container=s.add.container(anchor.x,anchor.y).setDepth(18).setRotation(0); const view=s.add.rectangle(0,0,30,54,0x2a3558,0.82).setStrokeStyle(3,0x9deaff,0.8); const charge=s.add.rectangle(0,0,16,32,0x9deaff,0.15); container.add([view,charge]); st.sheath={ readyAt:now+interval, pending:[], container, view, charge, chargeReady:false }; }
       const sh=st.sheath;
       syncSwordAttachedVisuals(system);
       const chargeReady=now>=sh.readyAt;
@@ -69,8 +70,8 @@ export const SwordSheathSkill = {
       sh.pending=sh.pending.filter(item=>{ if(now<item.at) return true; spawnSheathProjectile(system,st,data,{x:anchor.x,y:anchor.y},anchor.dir); return false; });
       if(now<sh.readyAt || sh.pending.length) return;
       spawnSheathProjectile(system,st,data,{x:anchor.x,y:anchor.y},anchor.dir);
-      if(data.volley>=2) sh.pending.push({ at:now+(data.secondDelayMs||200) });
-      sh.readyAt=now+data.warmupMs+(data.volley>=2?(data.secondDelayMs||200):0);
+      for(let i=1;i<volley;i++) sh.pending.push({at:now+i*(data.secondDelayMs||200)});
+      sh.readyAt=now+interval+(volley-1)*(data.secondDelayMs||200);
     };
     system.passiveUpdaters.push(updater);
     updater();
