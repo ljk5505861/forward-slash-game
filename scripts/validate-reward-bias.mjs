@@ -8,16 +8,13 @@ import { mergeTags } from '../src/utils/tagUtils.js';
 
 const ctx = (skills=[], artifacts=[], professionId=null) => getBuildBiasContext({ skills, artifacts, professionId, config:REWARD_BIAS });
 const weight = (tags, context, baseWeight=1) => calculateBuildBiasWeight({ tags, context, baseWeight }).weight;
-const artifactTags = (id) => mergeTags(ARTIFACTS[id].tags, ARTIFACTS[id].supportedTags, ARTIFACTS[id].affectedTags, ARTIFACTS[id].synergyTags);
 const artifactSystemFor = ({ skills = [], artifacts = [], debugMode = false } = {}) => new ArtifactSystem({ playerData:{ skills, artifacts }, debugMode });
 
 assert.equal(weight(SKILLS.fireball.tags, ctx([])), 1, 'empty build keeps base weight');
 assert.ok(weight(SKILLS.fireball.tags, ctx([{ id:'fireball' }])) > weight(SKILLS.lightning.tags, ctx([{ id:'fireball' }])), 'fire build raises fire skill');
-assert.ok(weight(artifactTags('flame_heart'), ctx([{ id:'fireball' }])) > weight(artifactTags('thunder_orb'), ctx([{ id:'fireball' }])), 'fire build raises fire artifact');
 const poisonCtx = ctx([{ id:'poison_cloud' }, { id:'parasite_lantern' }]);
 assert.ok(weight(SKILLS.poison_cloud.tags, poisonCtx) > weight(SKILLS.sword_wave.tags, poisonCtx), 'poison/dot build raises poison skill');
-assert.ok(weight(artifactTags('venom_sac'), poisonCtx) > weight(artifactTags('blood_jade'), poisonCtx), 'poison/dot build raises poison artifact');
-const attackCtx = ctx([{ id:'shadow_fist' }, { id:'mirror_march' }], [{ id:'battle_mark' }]);
+const attackCtx = ctx([{ id:'shadow_fist' }, { id:'mirror_march' }], [{ id:'double_edge_talisman' }]);
 assert.ok(weight(SKILLS.shadow_fist.tags, attackCtx) > weight(SKILLS.fireball.tags, attackCtx), 'normal attack build raises normalAttack rewards');
 assert.ok(weight(SKILLS.spirit_wolves.tags, ctx([{ id:'shadow_fist' }], [], 'summoner')) > 1, 'summoner direction can add small reward weight');
 const duplicate = calculateBuildBiasWeight({ tags:['poison','poison','dot'], context:poisonCtx, baseWeight:1 }).weight;
@@ -25,8 +22,8 @@ const deduped = calculateBuildBiasWeight({ tags:['poison','dot'], context:poison
 assert.equal(duplicate, deduped, 'duplicate related tags are deduped');
 const skillCandidates = Object.values(SKILLS).filter(skill => ![{ id:'fireball', level:skill.maxLevel }].some(own => own.id === skill.id && own.level >= skill.maxLevel));
 assert.ok(!skillCandidates.some(s=>s.id==='fireball'), 'max level skill excluded by legality filter');
-const artifactCandidates = Object.values(ARTIFACTS).filter(a => ![{ id:'blood_jade', level:2 }].some(own => own.id === a.id));
-assert.ok(!artifactCandidates.some(a=>a.id==='blood_jade'), 'owned artifact excluded by legality filter regardless of legacy level');
+const artifactCandidates = Object.values(ARTIFACTS).filter(a => ![{ id:'wolf_fang', level:2 }].some(own => own.id === a.id));
+assert.ok(!artifactCandidates.some(a=>a.id==='wolf_fang'), 'owned artifact excluded by legality filter regardless of legacy level');
 const picked = createWeightedCandidates([{id:'a',weight:1},{id:'a2',weight:1, skillId:'a'},{id:'b',weight:1},{id:'c',weight:1}], { count:3, random:()=>0, uniqueKey:o=>o.skillId||o.id });
 assert.equal(new Set(picked.map(o=>o.skillId||o.id)).size, picked.length, 'three-choice picks are unique');
 assert.equal(createWeightedCandidates([{id:'a',weight:1}], { count:3 }).length, 1, 'short candidates do not throw');
@@ -34,21 +31,20 @@ assert.equal(createWeightedCandidates([{id:'a',weight:NaN},{id:'b',weight:Infini
 assert.doesNotThrow(()=>ctx([], [], null), 'missing profession is safe');
 assert.doesNotThrow(()=>ctx(null, null, null), 'empty skills/artifacts are safe');
 
-const freshFirst = artifactSystemFor({ artifacts:[{ id:'blood_jade', level:1 }] }).rollRewardOptions(3);
+const freshFirst = artifactSystemFor({ artifacts:[{ id:'wolf_fang', level:1 }] }).rollRewardOptions(3);
 assert.equal(freshFirst.length, 3, 'artifact rewards fill to three when enough fresh artifacts exist');
 assert.ok(freshFirst.every(option => option.type === 'new'), 'fresh artifacts are preferred over upgrades when fresh count is enough');
-const ownedExceptTwo = Object.keys(ARTIFACTS).filter(id => !['thunder_orb','gale_feather'].includes(id)).map(id => ({ id, level:id === 'blood_jade' ? 1 : 2 }));
+const ownedExceptTwo = Object.keys(ARTIFACTS).filter(id => !['twin_egg','split_fire_stone'].includes(id)).map(id => ({ id, level:id === 'wolf_fang' ? 1 : 2 }));
 const fallbackAfterFreshShortage = artifactSystemFor({ skills:[{ id:'fireball' }, { id:'poison_cloud' }, { id:'spinning_blade' }], artifacts:ownedExceptTwo }).rollRewardOptions(3);
 assert.equal(fallbackAfterFreshShortage.filter(option => option.type === 'new').length, 2, 'all available fresh artifacts are picked first when fewer than three exist');
 assert.ok(fallbackAfterFreshShortage.some(option => option.type === 'fallback'), 'fallback fills after fresh artifacts are short');
 assert.ok(!fallbackAfterFreshShortage.some(option => option.type === 'upgrade'), 'artifact upgrades are never generated');
 const allArtifactsCapped = Object.keys(ARTIFACTS).map(id => ({ id, level:2 }));
-const legacyOwned = artifactSystemFor({ artifacts:[{ id:'flame_heart', level:2 }], skills:[{ id:'fireball' }] }).rollRewardOptions(3);
-assert.ok(!legacyOwned.some(option => option.artifactId === 'flame_heart'), 'legacy { id, level } data is treated as already owned');
+const legacyOwned = artifactSystemFor({ artifacts:[{ id:'ignition_oil', level:2 }], skills:[{ id:'fireball' }] }).rollRewardOptions(3);
+assert.ok(!legacyOwned.some(option => option.artifactId === 'ignition_oil'), 'legacy { id, level } data is treated as already owned');
 const fallbackAfterPoolsEmpty = artifactSystemFor({ skills:[{ id:'fireball' }, { id:'poison_cloud' }, { id:'spinning_blade' }], artifacts:allArtifactsCapped }).rollRewardOptions(3);
 assert.equal(fallbackAfterPoolsEmpty.length, 3, 'fallback fills when fresh and upgrade pools are empty');
 assert.ok(fallbackAfterPoolsEmpty.every(option => option.type === 'fallback'), 'fallback appears only after artifact pools are exhausted');
-assert.ok(weight(artifactTags('flame_heart'), ctx([{ id:'fireball' }])) > weight(artifactTags('blood_jade'), ctx([{ id:'fireball' }])), 'fresh pool members still receive build bias internally');
 const attrPool = ['attack_15','hp_20','as_10'].map(id => ({ id, weight:1 }));
 const attrPicked = createWeightedCandidates(attrPool, { count:3, random:()=>0, uniqueKey:o=>o.id });
 assert.deepEqual(attrPicked.map(option => option.id), ['attack_15','hp_20','as_10'], 'repeated random index still fills unique attributes without early break');

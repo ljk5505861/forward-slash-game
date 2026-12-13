@@ -1,3 +1,4 @@
+import { hasRelic } from '../config/artifacts.js';
 import { TAGS } from '../config/tags.js';
 import { CombatEvents } from '../core/CombatEvents.js';
 import { updateEnemyStatusIndicators } from '../ui/EnemyStatusIndicators.js';
@@ -37,7 +38,7 @@ export default class StatusEffectSystem {
     this.effects.forEach(e=>{
       if(e.expiresAt>pausedAt) e.expiresAt+=pausedDuration;
       if(e.nextTickAt&&e.nextTickAt>pausedAt){
-        e.nextTickAt+=pausedDuration;
+        e.nextTickAt+=pausedDuration; if(Number.isFinite(e.relicLastTickAt)) e.relicLastTickAt+=pausedDuration;
       }
     });
   }
@@ -56,9 +57,10 @@ export default class StatusEffectSystem {
 
   add(type,target,options={}){
     const isPlayerTarget=target===this.scene.playerData;
+    if(!isPlayerTarget&&type===StatusEffects.BURN&&options.sourceOwner==='player'&&hasRelic(this.scene,'ignition_oil')) options={...options,stacks:Math.max(2,options.stacks||1)};
     const playerAppliedDebuff=!isPlayerTarget&&options.isDebuff===true&&['player','summon'].includes(options.sourceOwner);
     if(playerAppliedDebuff) options={...options,playerApplied:true,durationMs:this.scene.professionSystem?.debuffDuration?.(options.durationMs??1000,target,options)??options.durationMs};
-    if(type===StatusEffects.SHIELD&&isPlayerTarget&&options.shieldKind==='ordinary'){const gained=this.scene.professionSystem?.shieldGain?.(options.remainingValue??options.value??0,{ordinary:true})??(options.remainingValue??options.value??0);options={...options,value:gained,remainingValue:gained};}
+    if(type===StatusEffects.SHIELD&&isPlayerTarget&&options.shieldKind==='ordinary'&&!options.shieldGainApplied){const gained=this.scene.professionSystem?.shieldGain?.(options.remainingValue??options.value??0,{ordinary:true})??(options.remainingValue??options.value??0);options={...options,value:gained,remainingValue:gained};}
     const {
       sourceId='',
       durationMs=1000,
@@ -233,6 +235,8 @@ export default class StatusEffectSystem {
         return;
       }
       if(e.intervalMs){
+        const interval=e.type===StatusEffects.POISON&&['player','summon'].includes(e.sourceOwner)&&hasRelic(this.scene,'poison_nail')?Math.min(500,e.intervalMs):e.intervalMs;
+        if(interval<e.intervalMs) e.nextTickAt=Math.min(e.nextTickAt,(e.relicLastTickAt??(e.nextTickAt-e.intervalMs))+interval);
         while(
           time>=e.nextTickAt
           && time<e.expiresAt
@@ -279,7 +283,7 @@ export default class StatusEffectSystem {
             actualDamage,
             killed:e.target.hp<=0
           });
-          e.nextTickAt+=e.intervalMs;
+          e.relicLastTickAt=e.nextTickAt; e.nextTickAt+=interval;
         }
       }
       if(
@@ -624,6 +628,7 @@ export default class StatusEffectSystem {
     delete copy.target;
     delete copy.expiresAt;
     delete copy.nextTickAt;
+    delete copy.relicLastTickAt;
     this.removeEffect(effect,'transferred');
     return this.add(effect.type,newTarget,copy);
   }

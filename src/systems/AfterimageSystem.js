@@ -1,3 +1,4 @@
+import { hasRelic } from '../config/artifacts.js';
 import { CombatEvents } from '../core/CombatEvents.js';
 
 const DEFAULTS = Object.freeze({ durationMs:5000, attackRatio:0.35, attackSpeedBonus:0, visible:true });
@@ -7,6 +8,7 @@ export default class AfterimageSystem {
 
   createAfterimage(options={}){
     const config={ ...DEFAULTS, ...options };
+    if(config.ownerSkillId!=='phantom_step'&&hasRelic(this.scene,'lingering_shadow_silk')) config.durationMs*=2;
     const afterimage={ id:this.nextId++, ownerSkillId:config.ownerSkillId||'', createdAt:this.scene.getGameplayTime(), expiresAt:config.durationMs?this.scene.getGameplayTime()+config.durationMs:0, attackRatio:config.attackRatio, attackSpeedBonus:config.attackSpeedBonus, inheritedSkills:[...(config.inheritedSkills||[])], view:null };
     if(config.visible!==false){ afterimage.view=this.scene.add.rectangle(this.scene.player.x-20,this.scene.player.y-52,34,76,config.color??0x7777ff,0.24).setStrokeStyle(2,0xb9c5ff,0.35).setDepth(95); }
     this.afterimages.push(afterimage);
@@ -15,6 +17,14 @@ export default class AfterimageSystem {
     return afterimage;
   }
 
+  relicFirstAttack(afterimage,amount){
+    if(!afterimage||!this.getById(afterimage.id)||afterimage.relicSwordUsed||!hasRelic(this.scene,'borrowed_shadow_sword')) return;
+    afterimage.relicSwordUsed=true;
+    const s=this.scene,x=afterimage.view?.x??s.player.x,y=afterimage.view?.y??s.player.y-52;
+    const wave=s.add?.rectangle?.(x+100,y,200,12,0xa5d8ff,.6)?.setDepth?.(149);
+    if(wave) s.tweens?.add?.({targets:wave,alpha:0,duration:180,onComplete:()=>wave.destroy?.()});
+    (s.targeting?.all?.()||[]).filter(e=>s.targeting.valid(e)&&e.x>=x&&e.x-x<=200&&Math.abs((e.y-45)-y)<=45).forEach(e=>s.combatSystem.damageEnemy(e,Math.max(1,Math.round(amount)),{source:'skill',skillId:afterimage.ownerSkillId,damageKind:'relicShadowSword',tags:['physical','shadow'],allowLifeSteal:false,noKnockback:true,noSwordTrigger:true,noInstantStep:true,noHeavenSplit:true,noDeathExplosion:true,noPoisonSpread:true,afterimage:true,fromAfterimage:true,canTriggerArtifacts:false}));
+  }
   getAll(){ return [...this.afterimages]; }
   getById(id){ return this.afterimages.find(a=>a.id===id)||null; }
 

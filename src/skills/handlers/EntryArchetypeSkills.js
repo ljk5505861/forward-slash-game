@@ -1,3 +1,4 @@
+import { hasRelic } from '../../config/artifacts.js';
 import { SKILLS } from '../../config/skills.js';
 import { TAGS } from '../../config/tags.js';
 import { CombatEvents } from '../../core/CombatEvents.js';
@@ -274,7 +275,7 @@ export const EntryPoisonNeedleSkill={
 
 export const EntrySwordSkill={
   bind(system){
-    const state={ readyAt:0, chain:null };
+    const states=new Map();
     const hitTarget=(target,stats)=>{
       const s=system.scene;
       if(!target||!s.targeting.valid(target)) return false;
@@ -284,11 +285,14 @@ export const EntrySwordSkill={
     };
     return passiveUpdater(system,'sword_wave',(data,level)=>{
       const s=system.scene;
-      if(!data||level<=0){ s.flyingSwords?.getAll().filter(x=>x.ownerSkillId==='sword_wave').forEach(x=>s.flyingSwords.removeSword(x.id,'skillRemoved')); state.chain=null; return; }
+      if(!data||level<=0){ s.flyingSwords?.getAll().filter(x=>x.ownerSkillId==='sword_wave').forEach(x=>s.flyingSwords.removeSword(x.id,'skillRemoved')); states.clear(); return; }
       const owned=s.flyingSwords?.getAll().filter(x=>x.ownerSkillId==='sword_wave')||[];
-      while(owned.length<1) owned.push(s.flyingSwords.createSword({ownerSkillId:'sword_wave',type:'imperial',damageScale:1,color:0xb8f7ff}));
-      while(owned.length>1){ const removed=owned.pop(); s.flyingSwords.removeSword(removed.id,'singleMainSword'); }
-      const sword=owned[0], now=s.getGameplayTime(), stats=mainSwordStats(system,data);
+      const count=hasRelic(s,'flying_sword_case')?4:1;
+      while(owned.length<count) owned.push(s.flyingSwords.createSword({ownerSkillId:'sword_wave',type:'imperial',damageScale:1,color:0xb8f7ff}));
+      while(owned.length>count){ const removed=owned.pop(); s.flyingSwords.removeSword(removed.id,'singleMainSword'); states.delete(removed.id); }
+      const now=s.getGameplayTime(), stats=mainSwordStats(system,data);
+      if(hasRelic(s,'ringing_sword_bell')) stats.intervalMs/=2;
+      owned.forEach(sword=>{ if(!states.has(sword.id)) states.set(sword.id,{readyAt:0,chain:null}); const state=states.get(sword.id);
       if(sword){ sword.flightSpeed=stats.speed; sword.bodyScale=stats.bodySize; sword.glowScale=stats.glowSize; s.flyingSwords.applySwordVisualScale?.(sword.id,stats.bodySize,stats.glowSize); }
       if(state.chain){
         const chain=state.chain;
@@ -317,6 +321,7 @@ export const EntrySwordSkill={
       const target=s.targeting.nearestAhead(760); if(!target) return;
       s.flyingSwords.markAttack(sword.id,target,{skillId:'sword_wave'});
       sword.attackEndsAt=now+Math.max(90,Math.round(170/stats.speed)); state.readyAt=now+stats.intervalMs;
+      });
     });
   }
 };

@@ -104,7 +104,7 @@ function attackFromAfterimage(system,state,afterimage,data){
     source:'skill',damageKind:'phantomStepAfterimage',skillId:'phantom_step',tags:['shadow','physical',TAGS.NORMAL_ATTACK,TAGS.BUILD_AFTERIMAGE],
     afterimage:true,allowLifeSteal:false,noKnockback:true,noInstantStep:true,noSwordTrigger:true,fromAfterimage:true,...roll.meta
   });
-  if(damaged) gainPhantomStack(scene,state,data);
+  if(damaged){ gainPhantomStack(scene,state,data); scene.afterimages?.relicFirstAttack?.(afterimage,roll.amount); }
   const x=afterimage.view?.x??scene.player.x,y=afterimage.view?.y??scene.player.y-52;
   const slash=scene.add.rectangle(x+18,y,46,6,0xa9a3ff,0.58).setDepth(148); slash.rotation=-0.35;
   scene.tweens.add({targets:slash,x:targetX,y:targetY-45,alpha:0,duration:140,onComplete:()=>slash.destroy()});

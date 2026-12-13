@@ -1,3 +1,4 @@
+import { hasRelic } from '../../config/artifacts.js';
 import { StatusEffects } from '../../systems/StatusEffectSystem.js';
 import { TAGS } from '../../config/tags.js';
 
@@ -96,7 +97,12 @@ export function sheathInheritedStats(system){
 }
 export function applyElementalSouls(system, target, stats, sourceId, weakened=false){
   const s=system.scene, level=swordTombLevel(system);
-  if(level<6 || !target) return;
+  if(!target||s.targeting?.valid?.(target)===false) return;
+  if(hasRelic(s,'poison_sword_tassel')&&['sword_wave','sword_sheath'].includes(sourceId)&&s.statusEffects?.getStackCount(target,StatusEffects.POISON)>0){
+    const poison=system.getData('poison_cloud')||{};
+    s.statusEffects.add(StatusEffects.POISON,target,{durationMs:poison.poisonMs||4200,intervalMs:poison.poisonIntervalMs||700,value:poison.poisonDamage||6,stacks:2,maxStacks:15,sourceId:'poison_sword_tassel',sourceOwner:'player',sourceSkillId:sourceId,isDebuff:true,debuffCategory:'damage'});
+  }
+  if(level<6) return;
   const fire=stats?.fireSoul||0, poison=stats?.poisonSoul||0;
   const scale=weakened?0.55:1;
   if(fire>0) s.statusEffects.add(StatusEffects.BURN,target,{ durationMs:2600, intervalMs:650, value:Math.max(2,Math.round((3+fire)*scale)), stacks:1, maxStacks:5, sourceId:`${sourceId}_fire`, isDebuff:true,debuffCategory:'damage',sourceOwner:'player',sourceSkillId:sourceId, tags:[TAGS.FIRE,TAGS.DOT] });

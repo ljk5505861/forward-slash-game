@@ -1,3 +1,4 @@
+import { hasRelic } from '../../config/artifacts.js';
 import { SKILLS } from '../../config/skills.js';
 import { TAGS } from '../../config/tags.js';
 import { CombatEvents } from '../../core/CombatEvents.js';
@@ -204,6 +205,7 @@ export const ParasiticGuSkill={
       }
       gu.energy-=data.splitEnergy;
       spawn({energy:0});
+      if(hasRelic(scene,'gu_shell')&&choose()) spawn({energy:0});
       return true;
     };
     const applyAttackPoison=(host,data)=>{

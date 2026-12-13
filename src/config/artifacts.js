@@ -1,25 +1,51 @@
-import { CombatEvents } from '../core/CombatEvents.js';
-import { TAGS } from './tags.js';
-
 export const ARTIFACT_CATEGORIES = Object.freeze({
-  growth: { id:'growth', name:'通用成长型' },
-  mechanic: { id:'mechanic', name:'独立机制型' },
-  synergy: { id:'synergy', name:'技能联动型' },
+  single:{id:'single',name:'单流派'},
+  cross:{id:'cross',name:'跨流派'},
+  pairing:{id:'pairing',name:'搭配型'}
 });
 
-export const ARTIFACTS = {
-  thunder_orb: { id:'thunder_orb', name:'雷鸣珠', category:'growth', description:'暴击率 +5%；暴击时额外召唤落雷', levelText:{1:'暴击率 +5%；暴击时额外召唤落雷',2:'暴击率 +8%；暴击时额外召唤落雷'}, listenEvent:CombatEvents.PLAYER_CRIT, internalCooldownMs:1200, statBonusByLevel:{1:{ critChance:0.05 },2:{ critChance:0.08 }}, tags:[TAGS.LIGHTNING,TAGS.CRITICAL], affectedTags:[TAGS.CRITICAL] },
-  blood_jade: { id:'blood_jade', name:'血玉', category:'mechanic', description:'击杀回复生命，满血时转化为护盾', levelText:{1:'击杀回复 6/12/18 生命，满血时转化为护盾',2:'击杀回复 8/16/24 生命，满血时转化为护盾'}, listenEvent:CombatEvents.ENEMY_KILLED, internalCooldownMs:300, tags:[TAGS.HEALING,TAGS.SHIELD,TAGS.BUILD_DEFENSE] },
-  battle_mark: { id:'battle_mark', name:'战意印', category:'mechanic', description:'普攻与飞剑积累战意；满层时由重击或飞剑引爆额外伤害', levelText:{1:'普攻与飞剑积累战意，5层时由重击或飞剑引爆',2:'普攻与飞剑积累战意，4层时由重击或飞剑引爆'}, listenEvent:CombatEvents.PLAYER_HIT, extraListenEvents:[CombatEvents.SWORD_ATTACKED], internalCooldownMs:0, tags:['physical',TAGS.BUILD_STRENGTH,TAGS.BUILD_SWORD], supportedTags:[TAGS.NORMAL_ATTACK,TAGS.HEAVY_HIT,TAGS.SUMMON] },
-  whetstone: { id:'whetstone', name:'磨锋石', category:'growth', description:'获得时攻击力 +15%', levelText:{1:'攻击力 +15%',2:'攻击力 +23%'}, statBonusByLevel:{1:{ attackMultiplier:1.15 },2:{ attackMultiplier:1.23 }}, tags:['attack',TAGS.BUILD_STRENGTH], supportedTags:[TAGS.NORMAL_ATTACK,TAGS.HEAVY_HIT] },
-  gale_feather: { id:'gale_feather', name:'疾风羽', category:'growth', description:'获得时攻击速度 +12%', levelText:{1:'攻击速度 +12%',2:'攻击速度 +18%'}, statBonusByLevel:{1:{ attackSpeedMultiplier:0.12 },2:{ attackSpeedMultiplier:0.18 }}, tags:['speed',TAGS.BUILD_AFTERIMAGE,TAGS.BUILD_STRENGTH] },
-  black_iron_talisman: { id:'black_iron_talisman', name:'玄铁护符', category:'growth', description:'最大生命 +25；当前生命 +25；防御 +1', levelText:{1:'最大生命 +25\n当前生命 +25\n防御 +1',2:'最大生命额外 +15\n防御额外 +1'}, instantByLevel:{1:{ maxHp:25, heal:25, defense:1 },2:{ maxHp:15, heal:15, defense:1 }}, tags:['survival',TAGS.SHIELD,TAGS.BUILD_DEFENSE] },
-  rejuvenation_jade: { id:'rejuvenation_jade', name:'回春佩', category:'mechanic', description:'每击杀5个敌人恢复8点生命；满血时转化为护盾', levelText:{1:'每5次击杀恢复8点生命，满血时转化为护盾',2:'每5次击杀恢复12点生命，满血时转化为护盾'}, listenEvent:CombatEvents.ENEMY_KILLED, internalCooldownMs:0, tags:[TAGS.HEALING,TAGS.SHIELD,TAGS.BUILD_DEFENSE] },
-  heart_guard_mirror: { id:'heart_guard_mirror', name:'护心镜', category:'mechanic', description:'进入精英或Boss战时获得20点护盾', levelText:{1:'进入精英或Boss战时获得20点护盾',2:'进入精英或Boss战时获得30点护盾'}, listenEvent:CombatEvents.BOSS_SPAWNED, extraListenEvents:[CombatEvents.ELITE_SPAWNED], internalCooldownMs:0, tags:[TAGS.SHIELD,TAGS.BUILD_DEFENSE] },
-  army_breaker_token: { id:'army_breaker_token', name:'破军令', category:'mechanic', description:'生命高于80%时，普通攻击与主动技能伤害 +18%', levelText:{1:'生命高于80%时，普通攻击与主动技能伤害 +18%',2:'生命高于80%时，普通攻击与主动技能伤害 +25%'}, tags:['damage',TAGS.BUILD_STRENGTH,TAGS.BUILD_FIRE,TAGS.BUILD_POISON_SUMMON], supportedTags:[TAGS.NORMAL_ATTACK,TAGS.ACTIVE_SKILL] },
-  flame_heart: { id:'flame_heart', name:'炎心', category:'synergy', requiredSkillId:'fireball', description:'强化火焰流：灼烧达到5层燃爆时提高火焰伤害', levelText:{1:'灼烧达到5层燃爆时提高火焰伤害',2:'灼烧达到5层燃爆时进一步提高火焰伤害'}, listenEvent:CombatEvents.STATUS_STACK_CHANGED, internalCooldownMs:250, tags:[TAGS.FIRE,TAGS.DOT,TAGS.BUILD_FIRE], affectedTags:[TAGS.FIRE,TAGS.DOT], synergyTags:[TAGS.BUILD_FIRE] },
-  venom_sac: { id:'venom_sac', name:'毒囊', category:'synergy', requiredSkillId:'poison_cloud', description:'毒针施加中毒时，额外增加1层、延长1.2秒，并提高3层上限', levelText:{1:'中毒额外 +1层；持续 +1.2秒；层数上限 +3',2:'中毒额外 +1层；持续时间和层数上限进一步提高'}, listenEvent:CombatEvents.STATUS_APPLIED, internalCooldownMs:250, tags:[TAGS.POISON,TAGS.DOT,TAGS.BUILD_POISON_SUMMON], affectedTags:[TAGS.POISON,TAGS.DOT], synergyTags:[TAGS.BUILD_POISON_SUMMON] },
-  wind_wheel: { id:'wind_wheel', name:'震岳轮', category:'synergy', requiredSkillId:'spinning_blade', description:'重击命中时，对目标附近敌人造成35%震荡伤害', levelText:{1:'重击命中时，对附近敌人造成35%震荡伤害',2:'重击震荡范围与伤害进一步提高'}, listenEvent:CombatEvents.PLAYER_HEAVY_HIT, internalCooldownMs:80, tags:['physical',TAGS.HEAVY_HIT,TAGS.BUILD_STRENGTH], affectedTags:[TAGS.MELEE,TAGS.HEAVY_HIT], synergyTags:[TAGS.BUILD_STRENGTH] },
-};
-
-export const getArtifactLevelText = (id, level=1) => ARTIFACTS[id]?.levelText?.[level] || ARTIFACTS[id]?.description || '';
+const entries = [
+  ["wolf_fang", "狼王牙", "召唤灵狼数量增加3只", "single"],
+  ["twin_egg", "双生卵", "召唤灵鸟时多召唤1只", "single"],
+  ["split_fire_stone", "裂火石", "火种每次分裂多2颗", "single"],
+  ["ignition_oil", "引火油", "玩家施加灼烧每次至少叠2层", "single"],
+  ["double_edge_talisman", "双锋符", "剑匣每轮额外释放1道剑气", "single"],
+  ["flying_sword_case", "飞剑匣", "御剑术可同时操纵的飞剑数量增加3把", "single"],
+  ["gu_shell", "蛊母壳", "寄生蛊每次分裂多1只", "single"],
+  ["poison_nail", "百毒钉", "中毒伤害每秒结算至少2次", "single"],
+  ["giant_bone_pendant", "巨骨坠", "力量体魄每点力量提供的最大生命翻倍", "single"],
+  ["shockwave_belt", "回罡拳带", "裂空劲冲击波宽度翻倍", "single"],
+  ["reverse_spike_plate", "逆刺甲片", "反甲伤害同时打中玩家身边的所有敌人", "single"],
+  ["double_shield_clasp", "双层盾扣", "每次正常守护盾被打碎时补半个盾", "single"],
+  ["twin_shadow_marrow", "双影髓", "幻影步每次闪避生成至少2个残影", "single"],
+  ["lingering_shadow_silk", "留影纱", "残影存在时间翻倍", "single"],
+  ["everlight_core", "常明雷芯", "青雷附魔不会中断", "single"],
+  ["thunder_bell", "雷响铃", "雷印爆炸时存活的主目标再承受一次雷爆伤害", "single"],
+  ["bipolar_pendant", "双极坠", "离开黑洞后，其重力减速再持续2秒", "single"],
+  ["falling_star_iron", "坠星铁", "重力技能的吸引范围翻倍", "single"],
+  ["twin_star_clasp", "双星扣", "环绕白矮星增加1颗", "single"],
+  ["long_day_mirror", "长昼镜", "中子星横扫脉冲沿原方向再扫一次", "single"],
+  ["refraction_prism", "折光棱", "镭射眼伤害结算频率翻倍", "single"],
+  ["cold_breath_pouch", "寒息囊", "冰冻吐息距离与范围翻倍", "single"],
+  ["spirit_jade", "聚灵玉", "九转大道所有修为获取翻倍", "single"],
+  ["double_palm_talisman", "并掌符", "弥天大手印在同一位置拍两次", "single"],
+  ["spare_armor_plate", "备用甲片", "动力装甲反应装甲增加2层", "single"],
+  ["long_burn_cell", "长燃电芯", "过载持续时间翻倍", "single"],
+  ["flame_wolf_fang", "炎狼牙", "灵狼攻击额外施加1层灼烧", "cross"],
+  ["poison_sword_tassel", "淬毒剑穗", "飞剑命中已中毒敌人时额外叠2层毒", "cross"],
+  ["ignition_star_core", "引火星核", "火种命中黑洞范围内敌人时多分裂2颗", "cross"],
+  ["borrowed_shadow_sword", "借影剑符", "每个残影首次攻击向前补斩一道剑气", "cross"],
+  ["blood_thorn_clasp", "血棘扣", "血炼可从反甲伤害吸血", "cross"],
+  ["star_shield_clasp", "星盾扣", "守护盾破碎时白矮星快速额外旋转一圈", "cross"],
+  ["thunder_palm_seal", "雷纹掌印", "弥天大手印主掌命中时各叠1层雷印", "cross"],
+  ["photon_cell", "光子电芯", "过载期间释放镭射眼的冷却时间减半", "cross"],
+  ["split_claw_ring", "裂爪环", "每只灵狼攻击时额外咬附近另一个敌人", "pairing"],
+  ["lasting_fire_core", "续火芯", "火种分裂代数上限增加1代", "pairing"],
+  ["ringing_sword_bell", "鸣剑铃", "飞剑攻击间隔减半", "pairing"],
+  ["wind_chaser_belt", "追风带", "残影自身攻击间隔减半", "pairing"],
+  ["star_tide_wheel", "星潮轮", "中子星每轮脉冲冷却减半", "pairing"],
+  ["parallel_cannon_core", "并联炮芯", "过载普攻追加的能量炮数量增加1发", "pairing"],
+];
+export const ARTIFACTS = Object.freeze(Object.fromEntries(entries.map(([id,name,description,category])=>[id,{id,name,description,category}])));
+export const getArtifactLevelText = id => ARTIFACTS[id]?.description || '';
+export const hasRelic = (scene,id) => !!scene?.playerData?.artifacts?.some(a=>(typeof a==='string'?a:a?.id)===id);

@@ -87,8 +87,8 @@ function fixture(mode){
   const loads=[];
   const scene={textures:{exists:()=>false},load:{atlas:(...args)=>loads.push(args),image(){},spritesheet(){}}};
   GameScene.prototype.preload.call(scene);
-  assert.equal(loads.length,1);assert.equal(loads[0][0],'skill-icons');
-  assert.match(loads[0][1],/skill-icons\.png$/);assert.match(loads[0][2],/skill-icons\.json$/);
+  assert.equal(loads.length,2);const skillLoad=loads.find(load=>load[0]==='skill-icons');assert.ok(skillLoad);
+  assert.match(skillLoad[1],/skill-icons\.png$/);assert.match(skillLoad[2],/skill-icons\.json$/);
 }
 for(const mode of ['normal','test']){
   const scene=fixture(mode), upgrade=new UpgradeSystem(scene),panel=new UpgradePanel(scene);

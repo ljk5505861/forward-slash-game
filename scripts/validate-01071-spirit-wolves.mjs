@@ -14,7 +14,7 @@ const { SKILLS } = await import('../src/config/skills.js');
 const { SPIRIT_WOLVES_ID, inheritRatioForLevel, basePlayerStats } = await import('../src/skills/handlers/SpiritWolvesSkill.js');
 
 const PLAYER_IMAGE_SHA='64ff69eeac2842999789317e5d1ce0687016943dfaa211c4f24308d294c17135';
-const CREATE_PLAYER_SHA='70cdcbe0ede9a8a1eb366820d904977aff61f90d46a71b40b2436cda58c8a103';
+const CREATE_PLAYER_SHA='9da92b6f5f41ccedc0ac4a05961d95f9fd3207a934b8a845517d0d0e46df8a0e';
 const sha=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 function node(x=0,y=0,r=0){ return {x,y,radius:r,active:true,scale:1,alpha:1,setStrokeStyle(){return this},setDepth(){return this},setOrigin(){return this},setScale(v){this.scale=v;return this},setPosition(x,y){this.x=x;this.y=y;return this},destroy(){this.active=false}}; }
 function makeBus(){ return {handlers:{},emit(n,p){ (this.handlers[n]||[]).forEach(fn=>fn(p)); },on(n,fn){(this.handlers[n]??=[]).push(fn); return()=>this.handlers[n]=this.handlers[n].filter(x=>x!==fn);}}; }
@@ -27,7 +27,7 @@ function makeSystemWithSkill(level=1){ return addSkillToScene(makeScene(),level)
 function makeRealSystemWithSkill(level=1){ return addSkillToScene(makeRealScene(),level); }
 function update(sys,s,time){ s.setTime(time); sys.update(time); }
 
-assert.equal(GAME_VERSION,'0.11.49');
+assert.equal(GAME_VERSION,'0.11.75');
 assert.equal(Object.keys(SKILLS).length,50);
 assert.ok(SKILLS.spirit_wolves);
 assert.equal(SKILLS.spirit_wolves.requiredSkillId,undefined);
@@ -93,7 +93,7 @@ assert.deepEqual(basePlayerStats(realPlayer),{attack:realPlayer.baseAttack,maxHp
   const s=makeRealScene(); s.player.x=150; const wolf={type:'spiritWolf',x:130,y:100,hp:50,maxHp:50,active:true,lastMeta:null,isAlive(){return this.hp>0;},takeDamage(amount,meta){this.lastMeta=meta;this.hp=Math.max(0,this.hp-amount);}}; s.skillSystem={passiveState:{spiritWolves:{wolves:[wolf]}},beforePlayerDamage:()=>null,beforePlayerHpDamage:()=>null}; const healer={active:true,isDefeated:false,isBoss:false,behavior:'healer',x:100,y:100,hp:100,maxHp:100,damage:10,speed:40,attackRange:100,preferredRange:80,attackIntervalMs:2200,body:{setVelocityX(v){this.velocityX=v;}},setFillStyle(){}}; s.enemies=[healer]; const manager=new EnemyBehaviorManager(s); manager.attach(healer); manager.update(0); assert.equal(wolf.hp,50,'healer fallback ignores a spirit wolf behind the player'); assert.equal(s.playerData.hp,s.playerData.maxHp-7,'healer fallback attacks player when all wolves are behind'); manager.destroy();
 }
 {
-  const s=makeScene(); s.playerData.artifacts=[{id:'blood_jade'}]; s.playerData.hp=s.playerData.maxHp-20; const artifacts=new ArtifactSystem(s); artifacts.load(); s.eventBus.emit(CombatEvents.ENEMY_KILLED,{enemy:enemy(),canTriggerArtifacts:false,source:'skill',skillId:SPIRIT_WOLVES_ID}); assert.equal(s.calls.healed,0,'suppressed summon kill does not trigger artifact'); s.eventBus.emit(CombatEvents.ENEMY_KILLED,{enemy:enemy(),canTriggerArtifacts:true,source:'attack'}); assert.equal(s.calls.healed,6,'ordinary eligible kill still triggers artifact'); artifacts.cleanup();
+  const s=makeScene(); s.playerData.artifacts=[{id:'blood_jade'}]; s.playerData.hp=s.playerData.maxHp-20; const artifacts=new ArtifactSystem(s); artifacts.load(); s.eventBus.emit(CombatEvents.ENEMY_KILLED,{enemy:enemy(),canTriggerArtifacts:false,source:'skill',skillId:SPIRIT_WOLVES_ID}); assert.equal(s.calls.healed,0,'suppressed summon kill does not trigger artifact'); s.eventBus.emit(CombatEvents.ENEMY_KILLED,{enemy:enemy(),canTriggerArtifacts:true,source:'attack'}); assert.equal(s.calls.healed,0,'retired blood jade cannot trigger on an eligible kill'); assert.equal(s.playerData.artifacts.length,0,'retired artifact removed on load'); artifacts.cleanup();
 }
 {
   const {s,sys,state}=makeSystemWithSkill(1); update(sys,s,0); const w=state().wolves[0]; const start=w.x; update(sys,s,1000); assert.ok(w.x>start,'no enemies: wolf moves right'); const ahead=w.x; s.player.x=50; update(sys,s,1050); assert.ok(w.x>=ahead,'wolf does not move left back to the player'); s.player.x=100; s.cameras.main.worldView.right=360; for(let t=1100;t<=3500;t+=50) update(sys,s,t); assert.ok(w.x<=312,'wolf clamps to right camera margin instead of leaving screen'); assert.ok(w.x<=s.player.x+260+1||w.x===312,'wolf does not run infinitely beyond lead target');
