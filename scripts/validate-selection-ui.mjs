@@ -81,7 +81,7 @@ assert.doesNotMatch(playerHealthBarSource,/\bPhaser\b/);
 
 const makeNode=()=>({
   width:0, height:0, displayWidth:0, displayHeight:0, visible:true, text:'', x:0, y:0,
-  setOrigin(){ return this; }, setScrollFactor(){ return this; }, setDepth(){ return this; }, setStrokeStyle(){ return this; },
+  setOrigin(){ return this; }, setScrollFactor(){ return this; }, setDepth(){ return this; }, setStrokeStyle(){ return this; }, setScale(){ return this; },
   setDisplaySize(w,h){ this.displayWidth=w; this.displayHeight=h; return this; },
   setText(text){ this.text=text; return this; }, setPosition(x,y){ this.x=x; this.y=y; return this; },
   setVisible(v){ this.visible=v; return this; }, destroy(){ this.destroyed=true; return this; }
@@ -99,10 +99,10 @@ const assertWidthInRange=(node,max,label)=>assert.ok(node.displayWidth>=0&&node.
 const hudScene=makeScene();
 const hud=new Hud(hudScene);
 assert.doesNotThrow(()=>hud.update());
-assertWidthInRange(hud.hpFill,210,'hud hp full');
-hudScene.playerData.hp=0; assert.doesNotThrow(()=>hud.update()); assertWidthInRange(hud.hpFill,210,'hud hp zero');
-hudScene.playerData.hp=180; hudScene.playerData.maxHp=120; assert.doesNotThrow(()=>hud.update()); assertWidthInRange(hud.hpFill,210,'hud hp over max'); assert.equal(hud.hpFill.displayWidth,210);
-hudScene.playerData.maxHp=0; assert.doesNotThrow(()=>hud.update()); assertWidthInRange(hud.hpFill,210,'hud max hp zero'); assert.equal(hud.hpFill.displayWidth,0);
+assertWidthInRange(hud.hpFill,hud.hpBg.width,'hud hp full');
+hudScene.playerData.hp=0; assert.doesNotThrow(()=>hud.update()); assertWidthInRange(hud.hpFill,hud.hpBg.width,'hud hp zero');
+hudScene.playerData.hp=180; hudScene.playerData.maxHp=120; assert.doesNotThrow(()=>hud.update()); assertWidthInRange(hud.hpFill,hud.hpBg.width,'hud hp over max'); assert.equal(hud.hpFill.displayWidth,hud.hpBg.width);
+hudScene.playerData.maxHp=0; assert.doesNotThrow(()=>hud.update()); assertWidthInRange(hud.hpFill,hud.hpBg.width,'hud max hp zero'); assert.equal(hud.hpFill.displayWidth,0);
 const healthScene=makeScene();
 const playerHealthBar=new PlayerHealthBar(healthScene);
 assert.doesNotThrow(()=>playerHealthBar.update());

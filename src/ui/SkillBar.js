@@ -16,6 +16,7 @@ const MYRIAD_DETAIL_BODY_VISIBLE_HEIGHT = 300;
 const DETAIL_COPY_BUTTON_HEIGHT = 116;
 const DETAIL_COPY_BUTTON_WIDTH = 660;
 const SKILL_SLOT_COUNT = 6;
+const TRAY_COLOR = 0x29283e;
 const COLUMNS = 3;
 const SLOT_W = 224;
 const SLOT_H = 110;
@@ -53,7 +54,7 @@ export default class SkillBar {
 
   create() {
     const trayTop = 986;
-    const bg = this.scene.add.rectangle(0, trayTop, DESIGN_WIDTH, DESIGN_HEIGHT - trayTop, 0x29283e)
+    const bg = this.scene.add.rectangle(0, trayTop, DESIGN_WIDTH, DESIGN_HEIGHT - trayTop, TRAY_COLOR)
       .setOrigin(0, 0).setScrollFactor(0).setDepth(2100);
     const title = this.scene.add.text(DESIGN_WIDTH / 2, trayTop + 20, '', { fontFamily: 'Arial', fontSize: '17px', color: '#ffe1ac', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setScrollFactor(0).setDepth(2102);
     this.nodes.push(bg, title); this.title = title;
@@ -167,13 +168,15 @@ export default class SkillBar {
       const rarity = skillData && getRarity(cfg?.rarity);
       const frameKey = rarity ? getSlotFrame(this.scene.textures, rarity) : 'skill-slot-frame';
       if (frame.texture.key !== frameKey) frame.setTexture(frameKey);
-      box.setFillStyle(0xffe4ac, replacing ? 0.13 : 0);
+      frame.setVisible(!!skillData);
+      box.setFillStyle(replacing ? 0xffe4ac : 0x222236, replacing ? 0.13 : skillData ? 0 : 1);
+      box.setStrokeStyle(skillData ? 0 : 5, TRAY_COLOR, 1);
       const showSouls = SOUL_BADGE_SKILLS.has(skillData?.id);
       const showContract = !!skillData && skillData.id === contractSkillId;
       soulBadge.setText(showSouls ? `魂 ${soulCount}` : '').setVisible(showSouls);
       contractBadge.setText(showContract? '契' : '').setVisible(showContract);
       text.y = box.y + (showSouls || showContract ? 10 : 0);
-      text.setAlpha(skillData ? 1 : 0.55);
+      text.setAlpha(skillData ? 1 : 0.7);
       if (!skillData) {
         text.setText('·  空技能槽  ·');
         return;

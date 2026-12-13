@@ -10,6 +10,8 @@ installPostRenderTextDestroy(Phaser);
 
 const preventGesture = (event) => event.preventDefault();
 
+const debugStatusRequested = new URLSearchParams(window.location.search).get('debug') === '1';
+
 const createDebugStatusBar = () => {
   const existingBar = document.getElementById('debug-status-bar');
   const bar = existingBar || document.createElement('div');
@@ -17,17 +19,19 @@ const createDebugStatusBar = () => {
   bar.id = 'debug-status-bar';
   bar.style.position = 'fixed';
   bar.style.top = '0';
-  bar.style.left = '0';
+  bar.style.left = '50%';
+  bar.style.transform = 'translateX(-50%)';
   bar.style.zIndex = '100000';
-  bar.style.padding = '8px 12px';
-  bar.style.background = 'rgba(0, 150, 60, 0.92)';
+  bar.style.padding = '4px 8px';
+  bar.style.background = 'rgba(41, 40, 62, 0.95)';
   bar.style.color = '#ffffff';
   bar.style.fontFamily = 'Arial, sans-serif';
-  bar.style.fontSize = '16px';
+  bar.style.fontSize = '12px';
   bar.style.fontWeight = 'bold';
   bar.style.lineHeight = '1.2';
   bar.style.pointerEvents = 'none';
-  bar.textContent = GAME_VERSION_LABEL;
+  bar.textContent = `加载中 · ${GAME_VERSION_LABEL}`;
+  bar.hidden = false;
 
   if (!existingBar) {
     document.body.prepend(bar);
@@ -40,6 +44,7 @@ const debugStatusBar = createDebugStatusBar();
 
 const updateDebugStatus = (message) => {
   debugStatusBar.textContent = message;
+  debugStatusBar.hidden = !debugStatusRequested && message === GAME_VERSION_LABEL;
 };
 
 window.updateGameDebugStatus = updateDebugStatus;
@@ -134,10 +139,9 @@ document.addEventListener(
 window.addEventListener('contextmenu', preventGesture);
 
 const game = new Phaser.Game(gameConfig);
-updateDebugStatus(GAME_VERSION_LABEL);
 
 const gameScene = game.scene.getScene('GameScene');
 if (gameScene) {
-  gameScene.events.once(Phaser.Scenes.Events.START, () => updateDebugStatus(GAME_VERSION_LABEL));
+  gameScene.events.once(Phaser.Scenes.Events.START, () => updateDebugStatus(`加载中 · ${GAME_VERSION_LABEL}`));
   gameScene.events.once(Phaser.Scenes.Events.CREATE, () => updateDebugStatus(GAME_VERSION_LABEL));
 }
