@@ -6,6 +6,7 @@ import { getSummonCreatureContract } from '../config/summonCreatureContracts.js'
 import { getSkillDetailData } from './skillDetailContent.js';
 import { MYRIAD_AFTERIMAGE_SKILL_ID, getMyriadAfterimageDetailState, openMyriadAfterimageSelection } from '../skills/handlers/AfterimageUltimateSkills.js';
 import { getSkillBarStateText } from './skillBarState.js';
+import { addSkillIcon } from './skillIcons.js';
 import { MANTRA_HEAVENLY_BOOK_ID, openMantraHeavenlyBookSelection } from '../skills/handlers/MantraHeavenlyBookSkill.js';
 
 export const SKILL_DETAIL_LONG_PRESS_MS = 450;
@@ -65,7 +66,8 @@ export default class SkillBar {
         .setDisplaySize(SLOT_W, SLOT_H).setScrollFactor(0).setDepth(2101);
       const box = this.scene.add.rectangle(x, y, SLOT_W, SLOT_H, 0, 0)
         .setScrollFactor(0).setDepth(2102);
-      const text = this.scene.add.text(x, y, '', { fontFamily: 'Arial', fontSize: '17px', color: '#ffffff', align: 'center', stroke: '#000', strokeThickness: 3, wordWrap: { width: SLOT_W - 26 } }).setOrigin(0.5).setScrollFactor(0).setDepth(2102);
+      const icon = addSkillIcon(this.scene,x-72,y,'normal_attack',56).setScrollFactor(0).setDepth(2102).setVisible(false);
+      const text = this.scene.add.text(x, y, '', { fontFamily: 'Arial', fontSize: '17px', color: '#ffffff', align: 'center', stroke: '#000', strokeThickness: 3, wordWrap: { width: 142 } }).setOrigin(0.5).setScrollFactor(0).setDepth(2102);
       const soulBadge = this.scene.add.text(x + SLOT_W / 2 - 8, y - SLOT_H / 2 + 6, '', { fontFamily:'Arial', fontSize:'15px', color:'#ffd166', stroke:'#000', strokeThickness:4 }).setOrigin(1,0).setScrollFactor(0).setDepth(2103).setVisible(false);
       const contractBadge = this.scene.add.text(x - SLOT_W / 2 + 8, y - SLOT_H / 2 + 6, '', { fontFamily:'Arial', fontSize:'18px', color:'#86efac', stroke:'#000', strokeThickness:4 }).setOrigin(0,0).setScrollFactor(0).setDepth(2103).setVisible(false);
       const slotIndex = i;
@@ -76,7 +78,7 @@ export default class SkillBar {
         .on('pointerupoutside', (pointer) => this.cancelLongPress(pointer))
         .on('pointercancel', (pointer) => this.cancelLongPress(pointer))
         .on('pointerout', (pointer) => this.cancelLongPress(pointer));
-      this.slotNodes.push({ frame, box, text, soulBadge, contractBadge }); this.nodes.push(frame, box, text, soulBadge, contractBadge);
+      this.slotNodes.push({ frame, box, icon, text, soulBadge, contractBadge }); this.nodes.push(frame, box, icon, text, soulBadge, contractBadge);
     }
     this.update();
   }
@@ -162,20 +164,23 @@ export default class SkillBar {
   hideDetail(){ if(!this.detail) return; const detail=this.detail; this.detail=null; [detail.overlay,detail.panel,detail.close,detail.bodyText].forEach(n=>n?.removeAllListeners?.()); detail.mask?.destroy?.(); detail.nodes.forEach(n=>n?.destroy?.()); }
 
   update() { const skills = this.scene.playerData.skills; const replacing = !!this.scene.upgradeSystem?.pendingReplacement; const soulCount=Math.floor(Number(this.scene.skillSystem?.passiveState?.swordFlow?.effectiveSouls)||0); const contractSkillId=this.scene.professionSystem?.summonContract?.()||null; this.title.setText(replacing ? '请选择要替换的技能' : `技能槽 ${Math.min(skills.length, SKILL_SLOT_COUNT)}/${SKILL_SLOT_COUNT}`);
-    this.slotNodes.forEach(({ frame, box, text, soulBadge, contractBadge }, index) => {
+    this.slotNodes.forEach(({ frame, box, icon, text, soulBadge, contractBadge }, index) => {
       const skillData = skills[index];
       const cfg = skillData && SKILLS[skillData.id];
       const rarity = skillData && getRarity(cfg?.rarity);
       const frameKey = rarity ? getSlotFrame(this.scene.textures, rarity) : 'skill-slot-frame';
       if (frame.texture.key !== frameKey) frame.setTexture(frameKey);
       frame.setVisible(!!skillData);
+      icon.setVisible(!!skillData);
+      if(skillData && icon.frame.name!==skillData.id) icon.setFrame(skillData.id);
       box.setFillStyle(replacing ? 0xffe4ac : 0x222236, replacing ? 0.13 : skillData ? 0 : 1);
       box.setStrokeStyle(skillData ? 0 : 5, TRAY_COLOR, 1);
       const showSouls = SOUL_BADGE_SKILLS.has(skillData?.id);
       const showContract = !!skillData && skillData.id === contractSkillId;
       soulBadge.setText(showSouls ? `魂 ${soulCount}` : '').setVisible(showSouls);
       contractBadge.setText(showContract? '契' : '').setVisible(showContract);
-      text.y = box.y + (showSouls || showContract ? 10 : 0);
+      text.x = box.x + (skillData ? 32 : 0);
+      text.y = icon.y = box.y + (showSouls || showContract ? 10 : 0);
       text.setAlpha(skillData ? 1 : 0.7);
       if (!skillData) {
         text.setText('·  空技能槽  ·');

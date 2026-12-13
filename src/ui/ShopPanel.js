@@ -3,6 +3,7 @@ import { SKILLS } from '../config/skills.js';
 import { getRarity } from '../config/rarities.js';
 import { formatSkillSelectionOption } from './selectionFormatters.js';
 import { drawShopIcon } from './shopIcons.js';
+import { addSkillIcon } from './skillIcons.js';
 import { makeInteractive } from './interactive.js';
 
 const DEPTH=4400;
@@ -73,7 +74,7 @@ export default class ShopPanel {
     makeInteractive(hit).on('pointerdown',()=>{this.selectedId=item.id;this.expanded=false;this.detailPage=0;this.notice='';this.render();});
     if(item.kind==='skill') {
       this.add(this.scene.add.rectangle(x,389,72,72,0x15283e,0).setStrokeStyle(2,rarity.color,0.85));
-      this.text(x,389,item.icon,{fontSize:'38px',color:rarity.uiColor},[0.5,0.5]).setAlpha(bought?0.3:1);
+      this.add(addSkillIcon(this.scene,x,389,item.skillId,64)).setAlpha(bought?0.3:1);
     } else this.add(drawShopIcon(this.scene,x,389,item.icon,item.color,76)).setAlpha(bought?0.3:1);
     this.text(x,454,item.name,{fontSize:'22px',color:bought?MUTED:rarity.uiColor,align:'center',wordWrap:{width:152}},[0.5,0]);
     this.text(x,508,bought?'已售出':item.price+' 金币',{fontSize:'23px',color:bought?MUTED:'#ffda80'},[0.5,0.5]);

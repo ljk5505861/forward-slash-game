@@ -42,7 +42,7 @@ function fixture(mode='normal'){
     cameras:{main:{worldView:{right:720,x:0,width:720},width:720,scrollX:0}},
     events:{on(){},once(){},off(){}},hud:{update(){},setStage(){},setStatus(){}},skillBar:{update(){}},floatText(){},
     eventBus:{on(e,fn){emitter.on(e,fn);return ()=>emitter.off(e,fn);},emit(e,p){emitter.emit(e,p);}},
-    add:{rectangle:node,text:(x,y,t)=>Object.assign(node(x,y),{text:t}),graphics:node,container:node},
+    add:{image:(x,y)=>node(x,y),rectangle:node,text:(x,y,t)=>Object.assign(node(x,y),{text:t}),graphics:node,container:node},
     physics:{add:{existing(){}}},tweens:{add(){return {stop(){},remove(){}};}},enemyBehaviors:{attach(){},destroyEnemy(){}},
     shopPanel:{show(){}},beginGameplayPause(){this.paused=true;},onShopClosed(){this.paused=false;}});
   s.playerData.gold=100000;s.playerData.critChance=0;

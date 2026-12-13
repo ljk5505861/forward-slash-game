@@ -155,7 +155,7 @@ function node(kind,args){
   const proxy=new Proxy(target,{get(o,k){if(k in o)return o[k];return ()=>proxy;}});return proxy;
 }
 const panelSource=fs.readFileSync(new URL('../src/ui/ShopPanel.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace('export default class','class')+'\nShopPanel;';
-const ShopPanel=vm.runInNewContext(panelSource,{DESIGN_WIDTH:720,DESIGN_HEIGHT:1280,SKILLS,getRarity,formatSkillSelectionOption,drawShopIcon,makeInteractive:n=>n});
+const ShopPanel=vm.runInNewContext(panelSource,{DESIGN_WIDTH:720,DESIGN_HEIGHT:1280,SKILLS,getRarity,formatSkillSelectionOption,drawShopIcon,addSkillIcon:(scene,x,y,id)=>node('image',[x,y,id]),makeInteractive:n=>n});
 {
   const s=harness();s.add=Object.fromEntries(['text','rectangle','graphics'].map(kind=>[kind,(...args)=>node(kind,args)]));
   const panel=s.shopPanel=new ShopPanel(s);

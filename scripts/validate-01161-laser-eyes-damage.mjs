@@ -44,7 +44,7 @@ function fixture(mode='normal',level=1,kind='normal'){
     eventBus:new Bus(),events:{on(){},once(){},off(){}},hud:{update(){}},skillBar:{update(){}},
     artifactSystem:{highHpDamageMultiplier:()=>1},professionSystem:{getDamageMultiplier:()=>1,onActiveSkillCast(){},onDirectHit(){}},
     statusEffects:{has:()=>false,getEffects:()=>[],clearTarget(){}},floatText(){},awardGold(){},
-    add:{graphics:()=>node(),circle:()=>node(),rectangle:()=>node(),text:(x,y,t)=>{const n=node(x,y,t);texts.push(n);return n;}},
+    add:{image:()=>node(),graphics:()=>node(),circle:()=>node(),rectangle:()=>node(),text:(x,y,t)=>{const n=node(x,y,t);texts.push(n);return n;}},
     tweens:{add:()=>node(),killTweensOf(){}},time:{},
     shopSystem:{syncSkillOffer(){},purchased:new Set(),canBuy:()=>true},
     finishRun(){this.paused=true;this.combatSystem.reset();this.skillSystem.reset();}};
