@@ -1,2 +1,2 @@
-export const GAME_VERSION = '0.11.75';
+export const GAME_VERSION = '0.11.76';
 export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;

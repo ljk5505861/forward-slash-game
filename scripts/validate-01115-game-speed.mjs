@@ -12,7 +12,7 @@ import StageSystem from '../src/systems/StageSystem.js';
 import { SpiritWolvesSkill } from '../src/skills/handlers/SpiritWolvesSkill.js';
 
 const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));
-assert.equal(GAME_VERSION,'0.11.59'); assert.equal(pkg.version,'0.11.59');
+assert.equal(GAME_VERSION,'0.11.76'); assert.equal(pkg.version,'0.11.76');
 assert.deepEqual(GAME_SPEEDS,[1,1.5,2]); assert.equal(DEFAULT_GAME_SPEED,1);
 assert.deepEqual(GAME_SPEEDS.map(nextGameSpeed),[1.5,2,1]);
 for(const invalid of [0,-1,1.25,3,NaN,null,undefined]) assert.equal(normalizeGameSpeed(invalid),1);
@@ -45,7 +45,7 @@ let now=0,dotTicks=0; const dotTarget={active:true,isDefeated:false,hp:100}; con
 let wolfNow=0,wolfHits=0; const wolfTarget={active:true,isDefeated:false,hp:100,x:80,y:0}; const wolfSystem={passiveState:{},passiveUpdaters:[],cooldowns:new Map(),scene:{player:{x:0,y:0},playerData:{hp:100,baseAttack:20,baseMaxHp:100,baseDefense:0},getGameplayTime:()=>wolfNow,professionSystem:{summonCount:()=>1,applyEntitySummonStats(){},summonActionInterval:(_id,v)=>v,getGeneralDamageMultiplier:()=>1},targeting:{valid:e=>!!e?.active,all:()=>[wolfTarget]},combatSystem:{damageEnemy(){wolfHits+=1;return true;}},cameras:{main:{worldView:{left:0,right:720}}},events:{once(){},off(){}},add:{},tweens:{}}}; SpiritWolvesSkill.cast(wolfSystem,null,null,1,{}); const unbind=SpiritWolvesSkill.bind(wolfSystem); wolfNow=100; wolfSystem.passiveUpdaters[0](); wolfNow=1000; wolfSystem.passiveUpdaters[0](); assert.equal(wolfHits,2); unbind();
 
 // Production StageSystem queue timing.
-const stage=new StageSystem({}); const spawned=[]; stage.spawn=(id)=>spawned.push(id); stage.waveQueue=[{at:100,id:'grunt'},{at:250,id:'archer'}]; stage.waveState='spawning'; stage.drainWaveQueue(99); assert.deepEqual(spawned,[]); stage.drainWaveQueue(250); assert.deepEqual(spawned,['grunt','archer']);
+const stage=new StageSystem({enemies:[],balance:{enemyPopulation:{hardCap:20}}}); const spawned=[]; stage.spawn=(id)=>spawned.push(id); stage.waveQueue=[{at:100,id:'grunt'},{at:250,id:'archer'}]; stage.waveState='spawning'; stage.drainWaveQueue(99); assert.deepEqual(spawned,[]); stage.drainWaveQueue(250); assert.deepEqual(spawned,['grunt','archer']);
 
 // Actual Phaser Clock delayedCall observes the public timeScale used by production combat timers.
 const events={once(){},on(){},off(){}}; const phaserClock=new Clock({sys:{events,game:{loop:{time:0}}}}); let delayed=0; phaserClock.delayedCall(1000,()=>{delayed+=1;}); phaserClock.preUpdate(); phaserClock.timeScale=2; phaserClock.update(499,499); assert.equal(delayed,0); phaserClock.update(500,1); assert.equal(delayed,1);

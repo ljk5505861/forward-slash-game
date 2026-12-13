@@ -62,7 +62,7 @@ function node(kind,x=0,y=0,w=0,h=0,text='',style={}){
     setTexture(k){this.texture.key=k;return this;},setFrame(id){this.frame.name=id;return this;},
     setDisplaySize(w,h){this.displayWidth=w;this.displayHeight=h;return this;},setOrigin(){return this;},
     setDepth(v){this.depth=v;return this;},setScrollFactor(v){this.scroll=v;return this;},setAlpha(v){this.alpha=v;return this;},
-    setVisible(v){this.visible=v;return this;},setText(v){this.text=v;return this;},setMask(){return this;},setInteractive(){this.interactive=true;return this;},disableInteractive(){this.interactive=false;return this;},
+    setVisible(v){this.visible=v;return this;},setScale(){return this;},setText(v){this.text=v;return this;},setMask(){return this;},setInteractive(){this.interactive=true;return this;},disableInteractive(){this.interactive=false;return this;},
     setFillStyle(c,a){this.fillColor=c;this.fillAlpha=a;return this;},setStrokeStyle(w,c){this.strokeWidth=w;this.strokeColor=c;return this;},
     fillStyle(c,a){this.color=c;this.fillAlpha=a;return this;},clear(){this.rects=[];return this;},
     fillRect(x,y,w,h){this.rects.push({x,y,w,h,color:this.color});return this;},
@@ -102,7 +102,7 @@ for(const mode of ['normal','test']){
       const id=options[i].skillId, rarity=getRarity(SKILLS[id]?.rarity);
       assert.equal(icon.kind,'skill-icons');assert.equal(icon.frame.name,id);
       assert.equal(quality.text,rarity.name);assert.equal(quality.style.color,rarity.uiColor);
-      assert.ok(quality.y-quality.height/2>=254,'quality label outside HUD');
+      assert.ok(quality.y-quality.height/2>=panel.layout.hudBottom,'quality label outside HUD');
       assert.ok(quality.y+quality.height/2<card.y-card.height/2);
       assert.ok(card.y+card.height/2<panel.detailTop);
       assert.ok(frame.rects.length>20);

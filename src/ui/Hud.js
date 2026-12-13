@@ -4,23 +4,23 @@ import { getCultivationSnapshot } from '../skills/handlers/CultivationCoreSkill.
 import { getProfession, getAdvancedProfession } from '../config/professions.js';
 
 const DEPTH=2000;
-const CARD_COLOR=0x29283e;
-const HP_W=312, RESOURCE_W=248, CULT_W=312;
+const CARD_COLOR=0x26364b;
+const HP_W=276, RESOURCE_W=276, CULT_W=316;
 const clamp01=value=>Math.max(0,Math.min(1,value));
 const formatResource=value=>{ const rounded=Math.round((Number(value)||0)*10)/10; return Number.isInteger(rounded)?String(rounded):rounded.toFixed(1); };
 
 const BUTTONS={
-  player:{x:380,width:82,depth:4250},
-  speed:{x:470,width:82,depth:DEPTH+3},
-  restart:{x:560,width:132,depth:DEPTH+3},
+  player:{x:376,width:84,depth:4250},
+  restart:{x:468,width:126,depth:DEPTH+3},
+  settings:{x:602,width:88,depth:4250},
 };
 
 export function createHudButton(scene,id,label,onClick){
   const {x,width,depth}=BUTTONS[id];
-  const button=scene.add.text(x,124,label,{
-    fontFamily:'Arial',fontSize:'22px',fontStyle:'bold',color:'#f1f4ff',backgroundColor:'#41465d',
-    align:'center',fixedWidth:width,fixedHeight:48,padding:{left:6,right:6,top:9,bottom:8}
-  }).setScrollFactor(0).setDepth(depth);
+  const button=scene.add.text(x,102,label,{
+    fontFamily:'Arial',fontSize:'20px',fontStyle:'bold',color:'#f1f4ff',backgroundColor:'#43566e',
+    align:'center',fixedWidth:width,fixedHeight:48,padding:{left:id==='settings'?27:6,right:6,top:9,bottom:8}
+  }).setOrigin(0,0).setScrollFactor(0).setDepth(depth);
   button.setInteractive?.({useHandCursor:true});
   button.on?.('pointerdown',onClick);
   return button;
@@ -51,40 +51,58 @@ export default class Hud {
       this.nodes.push(node);
       return node;
     };
-    this.leftPanel=rect(16,16,336,168,CARD_COLOR,0.96);
-    this.heart=text(28,26,'♥ 生命',22,'#ff9da5');
-    this.levelText=text(340,26,'Lv.1',22,'#dbeafe',1);
-    this.hpBg=rect(28,56,HP_W,32,0x421f2d,1,DEPTH+1);
-    this.hpFill=rect(28,56,HP_W,32,0xe94444,1,DEPTH+2);
-    this.hpText=text(184,72,'',22,'#fff7f7',0.5,0.5);
-    text(28,100,'法力',19,'#b4d7ff');
-    this.mpBg=rect(92,100,RESOURCE_W,24,0x182a44,1,DEPTH+1);
-    this.mpFill=rect(92,100,RESOURCE_W,24,0x438bd6,1,DEPTH+2);
-    this.mpText=text(216,112,'',17,'#f0f6ff',0.5,0.5);
-    text(28,138,'体力',19,'#ffe1a3');
-    this.stBg=rect(92,138,RESOURCE_W,24,0x403523,1,DEPTH+1);
-    this.stFill=rect(92,138,RESOURCE_W,24,0xe8b74e,1,DEPTH+2);
-    this.stText=text(216,150,'',17,'#fff8e0',0.5,0.5);
+    const pictogram=(x,y,rows,palette,px,fallback,color)=>{
+      const g=this.scene.add.graphics?.();
+      if(!g?.fillRect){g?.destroy?.();return text(x,y,fallback,28,color);}
+      g.setScrollFactor(0).setDepth(DEPTH+3);
+      rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')g.fillStyle(palette[c],1).fillRect(x+i*px,y+j*px,px,px);}));
+      this.nodes.push(g);return g;
+    };
+    // Thin, rounded resource tracks with unboxed pictograms. The inner
+    // fill is inset, so it never leaks beyond the rounded end caps.
+    const bar=(x,y,w,h,back,fill)=>{
+      const cap=this.scene.add.graphics?.();
+      if(cap?.fillRoundedRect){
+        cap.setScrollFactor(0).setDepth(DEPTH);
+        cap.fillStyle(0x172236,.86).fillRoundedRect(x-4,y-4,w+8,h+8,9);
+        cap.fillStyle(back,1).fillRoundedRect(x-2,y-2,w+4,h+4,7);
+        this.nodes.push(cap);
+      }else cap?.destroy?.();
+      const bg=rect(x,y,w,h,back,1,DEPTH+1),value=rect(x,y,w,h,fill,1,DEPTH+2);
+      return [bg,value];
+    };
+    this.heart=pictogram(17,22,['.ooo..ooo.','ohhhoohhho','ohmmmmmmho','ommmmmmmmo','.ommmmsso.','..ommmso..','...omso...','....oo....'],{o:0x572737,h:0xffb1ae,m:0xf65e65,s:0xc9364b},4,'♥','#ff626c');
+    text(68,2,'生命',18,'#fff0f1');
+    this.levelText=text(344,2,'Lv.1',18,'#f5f7ff',1);
+    [this.hpBg,this.hpFill]=bar(68,25,HP_W,30,0x502b38,0xe84d57);
+    this.hpText=text(206,40,'',20,'#fff7f7',.5,.5);
+    pictogram(17,63,['...o...','..oho..','..ohmo.','.ohmmo.','ohmmmmo','ommmsso','.oosoo.'],{o:0x244e7b,h:0xd9f5ff,m:0x65bcff,s:0x3a83c9},3,'◆','#78c8ff'); text(41,70,'法力',13,'#e6f3ff');
+    [this.mpBg,this.mpFill]=bar(68,66,RESOURCE_W,22,0x233c59,0x4faae9);
+    this.mpText=text(206,77,'',17,'#f0f6ff',.5,.5);
+    pictogram(17,98,['...ooo.','..ohho.','.ohmo..','.ommmoo','..ohmo.','..omo..','.omo...','.oo....'],{o:0x6b4b25,h:0xfff0b3,m:0xffcf65,s:0xc98831},3,'ϟ','#ffda76'); text(41,105,'体力',13,'#fff4d6');
+    [this.stBg,this.stFill]=bar(68,102,RESOURCE_W,22,0x4e4228,0xe8b74e);
+    this.stText=text(206,113,'',17,'#fff8e0',.5,.5);
 
-    this.rightPanel=rect(368,16,336,168,CARD_COLOR,0.96);
-    this.gold=text(380,26,'',24,'#ffd166');
-    this.version=text(692,30,GAME_VERSION_LABEL,16,'#b6bfd1',1);
-    this.stage=text(380,58,'',21);
-    this.professionText=text(380,88,'',18,'#b6bfd1');
-    this.speedButton=createHudButton(scene,'speed','1×',()=>scene.cycleGameSpeed?.());
-    this.nodes.push(this.speedButton);
+    pictogram(376,8,['..oooo..','.ohhhmo.','ohmmmmso','ohmhhmso','ohmhhmso','ommmmsso','.omssso.','..oooo..'],{o:0x765028,h:0xffefac,m:0xffc247,s:0xc48835},3,'◉','#ffd166');
+    this.gold=text(408,10,'',21,'#ffd166');
+    this.version=text(690,12,GAME_VERSION_LABEL,15,'#e4edf8',1);
+    this.stage=text(376,42,'',20);
+    this.professionText=text(376,69,'',17,'#e4edf8');
+    this.settingsButton=createHudButton(scene,'settings','设置',()=>scene.hudSettings?.show());
+    this.nodes.push(this.settingsButton);
+    pictogram(609,114,['..ooo..','oohhhoo','ohmmmo.','ohm.mho','.ommmho','oohhhoo','..ooo..'],{o:0x91a9bd,h:0xf1f7ff,m:0xc7d9e9},3,'⚙','#f1f7ff').setDepth(4251);
 
-    this.cultPanel=rect(16,192,336,62,CARD_COLOR,0.96);
-    this.cultBg=rect(28,229,CULT_W,12,0x3f2a30,1,DEPTH+1);
-    this.cultFill=rect(28,229,CULT_W,12,0xd83a1e,1,DEPTH+2);
-    this.cultText=text(28,201,'',19,'#ffd166');
-    this.statusPanel=rect(368,192,336,62,CARD_COLOR,0.96);
-    this.statusText=text(380,201,'',18,'#dbeafe');
-    this.boss=text(380,228,'',18,'#ffd1ff');
+    this.cultPanel=rect(16,146,336,50,CARD_COLOR,.40);
+    this.cultBg=rect(24,177,CULT_W,11,0x3f2a30,1,DEPTH+1);
+    this.cultFill=rect(24,177,CULT_W,11,0xd83a1e,1,DEPTH+2);
+    this.cultText=text(24,151,'',18,'#ffd166');
+    this.statusPanel=rect(368,146,336,50,CARD_COLOR,.40);
+    this.statusText=text(376,150,'',18,'#f3f7ff');
+    this.boss=text(376,176,'',18,'#ffd1ff');
     [this.cultPanel,this.cultBg,this.cultFill,this.cultText,this.statusPanel,this.statusText,this.boss].forEach(n=>n.setVisible(false));
   }
-  setGameSpeed(speed){ if(this.destroyed) return; this.speedButton?.setText(`${speed}×`); }
-  setStatus(m){ this.statusMessage=m||''; }
+  setGameSpeed(speed){ if(this.destroyed) return; this.scene.hudSettings?.refreshSpeed?.(speed); }
+  setStatus(m){ this.statusMessage=m==='自动战斗开始'?'':m||''; }
   setStage(n){ this.stageName=n||''; }
   setBar(fill,width,current,max){ const ratio=max>0?clamp01(current/max):0; fill.setDisplaySize(Math.round(width*ratio), fill.height); }
   update(){
@@ -103,7 +121,7 @@ export default class Hud {
       fitText(this.cultText,cult.isComplete?'渡劫·大道圆满':`${cult.realm}　${Math.floor(cult.progress)} / ${cult.nextThreshold}`,CULT_W);
       this.setBar(this.cultFill,CULT_W,cult.isComplete?1:cult.progress,cult.isComplete?1:cult.nextThreshold);
     }
-    fitText(this.gold,`金币 ${p.gold??0}`,224);
+    fitText(this.gold,`金币 ${p.gold??0}`,186);
     fitText(this.stage,this.stageName||'训练场',312);
     const prof=getProfession(p.professionId)?.name||p.professionId||'未转职';
     const advanced=getAdvancedProfession(p.advancedProfessionId)?.name||p.advancedProfessionId||'未进阶';

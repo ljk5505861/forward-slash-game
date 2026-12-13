@@ -89,26 +89,26 @@ for(const mode of ['normal','test']){
   assert.ok(hud.stage.displayWidth<=312 && hud.stage.displayWidth<hud.stage.width);
   for(const item of hud.nodes.filter(n=>n.visible)){
     const b=item.bounds();
-    assert.ok(b.left>=0&&b.right<=720&&b.top>=0&&b.bottom<=254,`HUD clipped: ${item.text}`);
+    assert.ok(b.left>=0&&b.right<=720&&b.top>=0&&b.bottom<=204,`HUD clipped: ${item.text}`);
     assert.equal(item.scrollFactor,0);
   }
   assert.ok(hud.gold.bounds().right<hud.version.bounds().left);
   assert.ok(hud.stage.bounds().right<=692 && hud.stage.bounds().bottom<hud.professionText.bounds().top);
-  assert.ok(hud.professionText.bounds().bottom<hud.speedButton.bounds().top);
+  assert.ok(hud.professionText.bounds().bottom<hud.settingsButton.bounds().top);
   assert.ok(hud.hpText.bounds().top>=hud.hpBg.bounds().top && hud.hpText.bounds().bottom<=hud.hpBg.bounds().bottom);
-  const controls=[scene.playerInfoButton,hud.speedButton,scene.restartButton];
+  assert.equal(hud.speedButton,undefined,'speed moved into settings');
+  let openedSettings=0;scene.hudSettings={show(){openedSettings++;}};
+  const controls=[scene.playerInfoButton,scene.restartButton,hud.settingsButton];
   for(let i=0;i<controls.length;i++){
     const button=controls[i],b=button.bounds();
     assert.ok(button.interactive && button.handlers.pointerdown);
-    assert.ok(button.width>=82 && button.height>=48 && b.right<=704 && b.bottom<=184);
+    assert.ok(button.width>=84 && button.height>=48 && b.right<=704 && b.bottom<=184);
     if(i) assert.ok(controls[i-1].bounds().right<b.left);
   }
   scene.playerInfoButton.handlers.pointerdown();scene.restartButton.handlers.pointerdown();
   assert.equal(opens,1);assert.equal(restarts,1);
-  for(const speed of [1.5,2,1]){
-    hud.speedButton.handlers.pointerdown();
-    assert.equal(scene.gameSpeed.speed,speed);assert.equal(hud.speedButton.text,`${speed}×`);
-  }
+  hud.settingsButton.handlers.pointerdown();assert.equal(openedSettings,1);
+  for(const speed of [1.5,2,1]){scene.cycleGameSpeed();assert.equal(scene.gameSpeed.speed,speed);}
   hud.setStage('训练场');hud.setStatus('');scene.enemies=[];scene.skillSystem.passiveState={};
   scene.playerData.hp=180;scene.playerData.maxHp=120;
   hud.update();

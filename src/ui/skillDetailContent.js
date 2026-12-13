@@ -179,3 +179,18 @@ export function validateSkillDetailContent(){
   });
   return [...new Set(problems)];
 }
+
+export function getSkillSelectionPreview(skillId,level=1,runMode=null){
+  const cfg=getLaserEyesConfigForMode(SKILLS[skillId],runMode);
+  if(!cfg)return null;
+  level=Math.max(1,Math.min(cfg.maxLevel||1,level));
+  const raw=cfg.levels?.[level-1]||{},previous=cfg.levels?.[level-2]||{};
+  const data={...raw};
+  if(data.manaCost===undefined&&cfg.manaCost!==undefined)data.manaCost=cfg.manaCost;
+  if(!cfg.passive&&data.cooldownMs===undefined&&Number.isFinite(cfg.cooldownMs)&&cfg.cooldownMs<999000)data.cooldownMs=cfg.cooldownMs;
+  if(data.cooldownMs>=999000)delete data.cooldownMs;
+  const changes=level>1?diff(previous,raw):[];
+  if(level>1&&!changes.length&&raw.desc&&raw.desc!==previous.desc)changes.push(raw.desc);
+  return {level,maxLevel:cfg.maxLevel||1,description:cfg.description||raw.desc||'',effect:raw.desc||'',
+    parameters:linesFromData(data),changes,milestones:milestones(cfg,level),passive:!!cfg.passive};
+}
