@@ -46,7 +46,7 @@ assert.equal(growth.y-(prev.y+prev.height),32,'growth starts 32px after wrapped 
 assert.equal(texts.find(n=>n.text.includes('本次激活')).style.color,'#ffd166');
 assert.equal(texts.find(n=>n.text.startsWith('Lv.6')).style.color,'#b6c5d8');
 assert.equal(texts.find(n=>n.text===upgrade.purposeLines.join('\n')).style.color,'#f2f6ff');
-for(const top of [500,650]){
+for(const top of [500,650,782]){
  panel.detailTop=top;
  panel.createDetails({...upgrade,purposeLines:['长说明'.repeat(300)]});
  const oldNodes=[...panel.detailNodes],mask=panel.detailMask,clip=panel.detailClip;

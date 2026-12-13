@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
+import { EventEmitter } from 'node:events';
+import '../src/skills/handlers/index.js';
+import { SKILLS } from '../src/config/skills.js';
+import { getRarity } from '../src/config/rarities.js';
+import { createPlayerRuntime } from '../src/config/balance.js';
+import UpgradeSystem from '../src/systems/UpgradeSystem.js';
+
+globalThis.window??={};
+const ctx={fillRect(){},drawImage(){},getImageData(){return {data:new Uint8ClampedArray([0,0,0,255])};},putImageData(){},createImageData(){return {data:new Uint8ClampedArray(4)};},clearRect(){}};
+globalThis.document??={documentElement:{style:{}},createElement:()=>({getContext:()=>ctx,style:{}})};
+globalThis.HTMLCanvasElement??=class {};
+globalThis.Image??=class {set src(_){setTimeout(()=>this.onload?.(),0);}};
+await import('../src/config/gameConfig.js');
+const {default:GameScene}=await import('../src/scenes/GameScene.js');
+const {default:UpgradePanel}=await import('../src/ui/UpgradePanel.js');
+const {default:SkillBar}=await import('../src/ui/SkillBar.js');
+const {default:ShopPanel}=await import('../src/ui/ShopPanel.js');
+const {default:TextureManager}=await import('../node_modules/phaser/src/textures/TextureManager.js');
+
+const png=readFileSync(new URL('../src/assets/skill-icons.png',import.meta.url));
+const atlas=JSON.parse(readFileSync(new URL('../src/assets/skill-icons.json',import.meta.url)));
+const width=png.readUInt32BE(16),height=png.readUInt32BE(20);
+assert.deepEqual([width,height,png[24],png[25]],[atlas.meta.size.w,atlas.meta.size.h,8,6]);
+assert.deepEqual(Object.keys(atlas.frames).sort(),[...Object.keys(SKILLS),'normal_attack'].sort(),'cover the final registered catalog, plus the real normal attack choice');
+const compressed=[];
+for(let offset=8;offset<png.length;){
+  const size=png.readUInt32BE(offset);
+  if(png.toString('ascii',offset+4,offset+8)==='IDAT')compressed.push(png.subarray(offset+8,offset+8+size));
+  offset+=size+12;
+}
+const scan=inflateSync(Buffer.concat(compressed)), stride=width*4,pixels=Buffer.alloc(stride*height);
+const paeth=(a,b,c)=>{const p=a+b-c,ds=[Math.abs(p-a),Math.abs(p-b),Math.abs(p-c)];return ds[0]<=ds[1]&&ds[0]<=ds[2]?a:ds[1]<=ds[2]?b:c;};
+for(let y=0;y<height;y++){
+  const filter=scan[y*(stride+1)];
+  for(let x=0;x<stride;x++){
+    const pos=y*stride+x,a=x>=4?pixels[pos-4]:0,b=y?pixels[pos-stride]:0,c=y&&x>=4?pixels[pos-stride-4]:0;
+    pixels[pos]=(scan[y*(stride+1)+x+1]+[0,a,b,Math.floor((a+b)/2),paeth(a,b,c)][filter])&255;
+  }
+}
+const manager=new TextureManager({events:new EventEmitter(),renderer:null,config:{antialias:false}});
+const texture=manager.addAtlas('skill-icons',{width,height},atlas);
+const hashes=new Set();
+for(const [id,{frame:{x,y,w,h}}] of Object.entries(atlas.frames)){
+  assert.ok(texture.has(id));
+  assert.deepEqual([texture.get(id).width,texture.get(id).height],[32,32]);
+  assert.ok(x>=0&&y>=0&&x+w<=width&&y+h<=height);
+  const bytes=Buffer.concat(Array.from({length:h},(_,i)=>pixels.subarray(((y+i)*width+x)*4,((y+i)*width+x+w)*4)));
+  const opaque=Array.from(bytes).filter((_,i)=>i%4===3).filter(a=>a===255).length;
+  assert.ok(opaque>55&&opaque<w*h-20,`${id}: visible art and transparent surroundings`);
+  assert.equal(bytes[3],0,`${id}: no opaque backdrop`);
+  hashes.add(createHash('sha256').update(bytes).digest('hex'));
+}
+assert.equal(hashes.size,Object.keys(atlas.frames).length,'no reused placeholder icons');
+
+function node(kind,x=0,y=0,w=0,h=0,text='',style={}){
+  const n=new EventEmitter();
+  Object.assign(n,{kind,x,y,width:w,height:h,text,style,texture:{key:kind},frame:{name:''},visible:true,alpha:1,rects:[],
+    setTexture(k){this.texture.key=k;return this;},setFrame(id){this.frame.name=id;return this;},
+    setDisplaySize(w,h){this.displayWidth=w;this.displayHeight=h;return this;},setOrigin(){return this;},
+    setDepth(v){this.depth=v;return this;},setScrollFactor(v){this.scroll=v;return this;},setAlpha(v){this.alpha=v;return this;},
+    setVisible(v){this.visible=v;return this;},setText(v){this.text=v;return this;},setMask(){return this;},setInteractive(){this.interactive=true;return this;},disableInteractive(){this.interactive=false;return this;},
+    setFillStyle(c,a){this.fillColor=c;this.fillAlpha=a;return this;},setStrokeStyle(w,c){this.strokeWidth=w;this.strokeColor=c;return this;},
+    fillStyle(c,a){this.color=c;this.fillAlpha=a;return this;},clear(){this.rects=[];return this;},
+    fillRect(x,y,w,h){this.rects.push({x,y,w,h,color:this.color});return this;},
+    createGeometryMask(){return {destroy(){}};},destroy(){this.destroyed=true;this.removeAllListeners();}});
+  return n;
+}
+function fixture(mode){
+  const fakeTextures=new Map();
+  const scene={runMode:mode,playerData:createPlayerRuntime(),input:new EventEmitter(),events:new EventEmitter(),tweens:{add(){}},
+    textures:{exists:key=>fakeTextures.has(key),get:()=>({getSourceImage:()=>({width:1,height:1})}),
+      createCanvas(key){return {getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray([200,145,90,255])}),putImageData(){fakeTextures.set(key,true);}}),refresh(){}};}},
+    add:{rectangle:(x,y,w,h)=>node('rect',x,y,w,h),
+      text:(x,y,t,style)=>node('text',x,y,style?.wordWrap?.width||100,30,t,style),
+      graphics:()=>node('graphics'),image:(x,y,key,id)=>node(key,x,y,32,32).setFrame(id)},
+    make:{graphics:()=>node('graphics')},getGameplayTime:()=>0,shopSystem:{purchased:new Set(),normal:false}};
+  scene.playerData.skills=[];
+  scene.skillSystem={cooldowns:new Map(),passiveState:{},getData(){return null;},getLevel(){return 0;}};
+  return scene;
+}
+// Verify the production preload and named-frame atlas entry.
+{
+  const loads=[];
+  const scene={textures:{exists:()=>false},load:{atlas:(...args)=>loads.push(args),image(){},spritesheet(){}}};
+  GameScene.prototype.preload.call(scene);
+  assert.equal(loads.length,1);assert.equal(loads[0][0],'skill-icons');
+  assert.match(loads[0][1],/skill-icons\.png$/);assert.match(loads[0][2],/skill-icons\.json$/);
+}
+for(const mode of ['normal','test']){
+  const scene=fixture(mode), upgrade=new UpgradeSystem(scene),panel=new UpgradePanel(scene);
+  const options=mode==='normal'?upgrade.rollOptions({random:()=>0.4}):upgrade.rollStartingOptions({random:()=>0.4});
+  assert.equal(options.length,3);
+  let confirmed;
+  panel.show({title:'技能三选一',hideTitle:mode==='test',options,onConfirm:o=>{confirmed=o;}});
+  function checkCards(options){
+    for(const [i,card] of panel.cards.entries()){
+      const [frame,icon,quality]=card.nodes;
+      const id=options[i].skillId, rarity=getRarity(SKILLS[id]?.rarity);
+      assert.equal(icon.kind,'skill-icons');assert.equal(icon.frame.name,id);
+      assert.equal(quality.text,rarity.name);assert.equal(quality.style.color,rarity.uiColor);
+      assert.ok(quality.y-quality.height/2>=254,'quality label outside HUD');
+      assert.ok(quality.y+quality.height/2<card.y-card.height/2);
+      assert.ok(card.y+card.height/2<panel.detailTop);
+      assert.ok(frame.rects.length>20);
+      assert.ok(!frame.rects.some(r=>card.x>=r.x&&card.x<r.x+r.w&&card.y>=r.y&&card.y<r.y+r.h),'frame center is transparent');
+      assert.ok(frame.rects.some(r=>r.color===rarity.color));
+      assert.ok(frame.interactive&&icon.interactive&&quality.interactive);
+    }
+  }
+  checkCards(options);
+  const picked=options[0],root=panel.cards[0].root;
+  root.emit('pointerdown');
+  assert.equal(panel.state.selectedIndex,0);
+  assert.equal(panel.cards[0].nodes[1].displayWidth,96,'selection retains pixel-art display size');
+  assert.ok(panel.cards[0].root.rects.some(r=>r.y>panel.cards[0].y+panel.cards[0].height/2),'rarity colored selection marker');
+  assert.equal(panel.cards[1].nodes[1].alpha,0.6);
+  assert.ok(panel.detailNodes.some(n=>n.text===SKILLS[picked.skillId].name));
+  root.emit('pointerdown');
+  assert.equal(confirmed,picked);assert.equal(panel.isOpen,false);
+  // Force each registered skill through the actual choice UI and the six-slot
+  // display, regardless of whether it is eligible for a specific Normal roll.
+  const ids=Object.keys(SKILLS);
+  const bar=new SkillBar(scene);
+  for(let i=0;i<ids.length;i+=3){
+    const opts=ids.slice(i,i+3).map(skillId=>({type:'newSkill',skillId}));
+    panel.show({hideTitle:true,options:opts,onConfirm(){}});
+    checkCards(opts);
+    scene.playerData.skills=opts.map(o=>({id:o.skillId,level:1}));bar.update();
+    for(let j=0;j<opts.length;j++){
+      const cardIcon=panel.cards[j].nodes[1],slot=bar.slotNodes[j];
+      assert.equal(slot.icon.frame.name,cardIcon.frame.name);
+      assert.equal(slot.icon.visible,true);
+      assert.equal(slot.frame.visible,true);
+      assert.match(slot.text.text,/Lv\.1/);
+    }
+    scene.playerData.skills=[];bar.update();
+    assert.ok(bar.slotNodes.every(s=>!s.icon.visible&&!s.frame.visible));
+    panel.hide();
+  }
+  const copyOptions=['normal_attack',...ids.slice(0,5)].map(skillId=>({type:'myriadCopySkill',skillId,title:skillId==='normal_attack'?'普通攻击':SKILLS[skillId].name}));
+  panel.show({title:'万象残身：更换复制技能',options:copyOptions,onCancel(){},onConfirm(){}});
+  checkCards(copyOptions);
+  assert.ok(panel.cards[3].y-panel.cards[3].height/2>panel.cards[0].y+panel.cards[0].height/2);
+  panel.select(0);
+  const markerBottom=Math.max(...panel.cards[0].root.rects.map(r=>r.y+r.h));
+  assert.ok(panel.cards[3].nodes[2].y-panel.cards[3].nodes[2].height/2>markerBottom,'second-row quality cannot cover first-row selection marker');
+  panel.hide();
+  const shop=new ShopPanel(scene);
+  shop.card({id:'offer_1',skillId:'fire_seed',kind:'skill',name:'火种',rarity:'RARE',price:8},0,false);
+  const displayed=shop.nodes.find(n=>n.kind==='skill-icons');
+  assert.equal(displayed.frame.name,'fire_seed');
+  shop.hide({resume:false});
+  bar.destroy();
+}
+console.log(`PASS 01174: ${hashes.size} unique transparent named icons, actual Phaser atlas, all skills in both mode card/slot surfaces, selection details, copy and shop`);

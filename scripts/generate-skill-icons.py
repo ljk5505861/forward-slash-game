@@ -1,0 +1,242 @@
+"""Authoring tool for the original, unfiltered 32px skill-art atlas.
+Run with Pillow from the repository root. No runtime dependency.
+"""
+from PIL import Image, ImageDraw
+from pathlib import Path
+import json
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "src/assets"
+N = 32
+INK = "#172333"
+GOLD = "#ffd078"
+CREAM = "#fff0bd"
+STEEL = ("#45576f", "#8ba9bd", "#dceef2")
+COPPER = ("#85432d", "#d88148", "#ffd09b")
+FIRE = ("#a63032", "#f56c26", "#ffce52")
+TOXIC = ("#23634e", "#64c96c", "#d3f78a")
+VIOLET = ("#41315f", "#9664c6", "#e1bdff")
+ICE = ("#306784", "#66c7e9", "#e1faff")
+BLUE = ("#274f8b", "#558ee6", "#bde4ff")
+RED = ("#752e49", "#d4495b", "#ff9d9a")
+TEAL = ("#23685e", "#48cead", "#baf9dc")
+icons = {}
+
+def start(name):
+    global im, d
+    im = Image.new("RGBA", (N,N))
+    d = ImageDraw.Draw(im)
+    icons[name] = im
+
+def poly(points, color, edge=INK):
+    d.polygon(points, fill=color)
+    if edge: d.line([*points,points[0]],fill=edge,width=1)
+def rect(x1,y1,x2,y2,c):
+    d.rectangle((x1,y1,x2,y2), fill=c)
+def line(points,c,w=1):
+    d.line(points,fill=c,width=w)
+def ell(x1,y1,x2,y2,c,edge=INK):
+    d.ellipse((x1,y1,x2,y2),fill=c,outline=edge)
+def gleam(x,y,c=CREAM,r=2):
+    line([(x-r,y),(x+r,y)],c);line([(x,y-r),(x,y+r)],c)
+def spark(x,y,c=GOLD):
+    poly([(x,y-2),(x+2,y),(x,y+2),(x-2,y)],c)
+def flame(x,y,s=1,p=FIRE):
+    # Compact forked, stepped silhouette and nested incandescent core.
+    pts=[(-7,6),(-7,1),(-4,-3),(-4,1),(-1,-4),(0,-9),(4,-5),(5,-1),(7,-3),(8,3),(7,7),(4,10),(-3,10)]
+    poly([(x+round(a*s),y+round(b*s)) for a,b in pts],p[0])
+    poly([(x+round(a*s),y+round(b*s)) for a,b in [(-5,5),(-2,0),(0,3),(2,-5),(5,1),(6,5),(3,9),(-2,8)]],p[1],None)
+    poly([(x+round(a*s),y+round(b*s)) for a,b in [(-2,7),(0,2),(2,4),(3,1),(4,7),(2,9)]],p[2],None)
+def bolt(points, color=GOLD, shadow="#825d42"):
+    line(points,INK,5);line(points,shadow,3);line(points,color,1)
+def plate(x,y,w,h,p=STEEL):
+    poly([(x+2,y),(x+w-3,y),(x+w-1,y+2),(x+w-1,y+h-3),(x+w-3,y+h-1),(x+2,y+h-1),(x,y+h-3),(x,y+2)],p[1])
+    line([(x+2,y+1),(x+w-3,y+1)],p[2]);line([(x+1,y+2),(x+1,y+h-3)],p[2])
+    line([(x+3,y+h-2),(x+w-3,y+h-2)],p[0])
+    rect(x+w-4,y+2,x+w-3,y+3,p[0])
+def sword(x,y, p=STEEL):
+    # Point toward upper-right; short grip at lower-left.
+    poly([(x-6,y+4),(x+6,y-8),(x+10,y-10),(x+9,y-5),(x-2,y+7)],p[1])
+    line([(x-4,y+4),(x+8,y-8)],p[2],1)
+    line([(x-7,y+1),(x-1,y+7)],INK,4);line([(x-7,y+1),(x-1,y+7)],GOLD,2)
+    line([(x-4,y+5),(x-9,y+10)],INK,4);line([(x-4,y+5),(x-9,y+10)],"#a16b45",2)
+    rect(x-10,y+9,x-8,y+11,GOLD)
+def drop(x,y,p=RED,s=1):
+    poly([(x+round(a*s),y+round(b*s)) for a,b in [(0,-8),(5,-1),(6,3),(4,6),(0,8),(-4,6),(-6,3),(-5,-1)]],p[1])
+    line([(x-3,y+1),(x-3,y+4),(x-1,y+5)],p[2],2)
+def ghost(x,y,p=VIOLET,s=1):
+    pts=[(-4,-7),(-2,-9),(2,-9),(4,-7),(4,-3),(6,-1),(6,4),(3,4),(2,9),(-1,7),(-3,9),(-4,4),(-6,3),(-6,-1),(-4,-3)]
+    poly([(x+round(a*s),y+round(b*s)) for a,b in pts],p[1])
+    rect(x-1,y-6,x+1,y-5,p[2])
+    line([(x-2,y+1),(x-2,y+5)],p[0])
+def wolf(x,y,p=STEEL):
+    poly([(x-7,y-3),(x-8,y-9),(x-3,y-6),(x+2,y-6),(x+6,y-9),(x+7,y-2),(x+5,y+4),(x+1,y+8),(x-4,y+5)],p[1])
+    poly([(x-4,y+1),(x+4,y+1),(x+3,y+5),(x,y+7),(x-3,y+5)],p[2],None)
+    rect(x-4,y-2,x-2,y-1,GOLD);rect(x+2,y-2,x+4,y-1,GOLD);rect(x-1,y+3,x+1,y+4,INK)
+def ring(bounds,p=BLUE,width=3):
+    d.ellipse(bounds,outline=INK,width=width+2)
+    d.ellipse((bounds[0]+1,bounds[1]+1,bounds[2]-1,bounds[3]-1),outline=p[1],width=width)
+def rock(x,y,p=STEEL):
+    poly([(x-4,y-2),(x-1,y-5),(x+4,y-3),(x+5,y+2),(x+1,y+5),(x-4,y+3)],p[0])
+    poly([(x-3,y-2),(x-1,y-4),(x+3,y-2),(x+1,y+1)],p[1],None)
+
+start("healing")
+plate(4,4,21,9);plate(7,12,21,9);plate(4,20,21,9)
+start("giant_force")
+poly([(6,14),(6,10),(9,8),(11,9),(11,5),(14,4),(17,6),(19,5),(22,7),(25,7),(27,11),(27,18),(23,23),(23,28),(10,28),(9,23),(5,19)],COPPER[1])
+poly([(10,10),(14,10),(14,15),(16,15),(16,8),(19,8),(19,14),(21,14),(21,10),(24,10),(24,17),(20,20),(13,20)],COPPER[2],None)
+line([(7,15),(12,18),(20,18),(24,15)],COPPER[0],2);rect(12,23,21,26,COPPER[0]);line([(10,23),(10,26)],COPPER[2])
+start("fire_seed")
+flame(13,17,1.2);flame(25,7,.42);flame(25,23,.42)
+start("fireball")
+line([(3,27),(13,18),(18,13)],"#9e3038",5);line([(4,24),(12,17),(18,10)],FIRE[1],3)
+ell(13,3,28,18,FIRE[0]);ell(15,5,26,16,FIRE[1],None);ell(17,7,23,12,FIRE[2],None);spark(26,3)
+start("poison_cloud")
+line([(5,27),(25,7)],INK,5);line([(7,25),(24,8)],TOXIC[1],3);line([(9,23),(25,7)],TOXIC[2],1)
+poly([(17,7),(28,3),(24,14)],TOXIC[2]);drop(7,15,TOXIC,.5);spark(17,25,TOXIC[1])
+start("sword_wave")
+line([(3,19),(9,14),(18,12)],BLUE[1],3);line([(3,25),(8,23),(13,19)],ICE[2],2);sword(17,16,BLUE)
+spark(24,22,ICE[1])
+start("shadow_fist")
+poly([(3,23),(9,21),(13,13),(18,12),(22,16),(18,19),(15,25),(8,28)],VIOLET[1])
+poly([(15,9),(20,3),(25,4),(27,7),(25,11),(20,14),(17,12)],VIOLET[2]);line([(2,16),(9,16)],VIOLET[0],3);line([(3,9),(12,9)],VIOLET[1],2)
+start("spirit_wolves")
+wolf(9,13,STEEL);wolf(21,19,BLUE)
+start("spirit_bird")
+poly([(15,9),(7,3),(3,4),(5,11),(10,17),(3,21),(11,22),(15,27),(21,24),(24,18),(29,14),(24,12),(23,6),(19,5)],ICE[1])
+poly([(6,7),(14,13),(13,19),(8,17)],ICE[2],None);poly([(18,9),(23,12),(25,14),(21,15),(19,20),(16,19)],"#e7faf4",None);rect(22,10,23,11,INK);spark(27,24,TEAL[2])
+start("spirit_slime")
+poly([(4,18),(6,11),(10,9),(13,4),(18,5),(22,11),(27,13),(29,22),(25,26),(8,27),(3,23)],TOXIC[1])
+poly([(7,15),(14,8),(18,9),(20,13),(12,15)],TOXIC[2],None);rect(10,18,12,20,INK);rect(20,18,22,20,INK);line([(13,23),(17,24),(19,22)],TOXIC[0])
+start("burn_burst")
+poly([(16,2),(19,10),(27,5),(24,13),(30,16),(23,19),(27,27),(19,24),(16,30),(12,23),(5,28),(9,19),(2,16),(10,12),(5,4),(13,10)],FIRE[0])
+poly([(16,8),(19,15),(25,16),(20,20),(18,25),(14,21),(8,16),(13,14)],FIRE[1]);ell(12,12,20,20,FIRE[2],None)
+start("solar_flame")
+for a,b in [((16,1),(16,6)),((16,25),(16,30)),((1,16),(6,16)),((25,16),(30,16)),((5,5),(9,9)),((23,23),(27,27)),((5,27),(9,23)),((23,9),(27,5))]:line([a,b],FIRE[1],3)
+ell(6,6,25,25,FIRE[0]);ell(8,8,23,23,FIRE[2],None);ell(11,10,19,18,CREAM,None);line([(12,20),(20,21)],FIRE[1],2)
+start("sword_sheath")
+poly([(5,24),(22,7),(27,9),(29,13),(12,29),(7,29)],COPPER[0]);line([(7,24),(23,9),(26,10)],GOLD,2);line([(11,25),(25,11)],COPPER[1],2)
+sword(15,11,STEEL)
+start("sword_tomb")
+poly([(4,26),(4,15),(9,19),(11,8),(16,16),(21,8),(23,19),(28,15),(28,26)],VIOLET[1])
+for x,y in [(10,7),(16,3),(22,7)]:poly([(x-2,y+13),(x-2,y+3),(x,y),(x+2,y+3),(x+2,y+13)],STEEL[2]);rect(x-3,y+12,x+3,y+13,GOLD)
+line([(6,24),(26,24)],GOLD,2);spark(16,21,VIOLET[2])
+start("spinning_blade")
+poly([(4,24),(14,21),(23,15),(29,4),(28,16),(24,22),(17,27),(8,28)],STEEL[1]);line([(5,24),(14,22),(23,16),(28,7)],CREAM,2)
+line([(2,18),(10,16),(15,12)],COPPER[1],2);line([(4,12),(14,9)],GOLD,1)
+start("bloodthirst")
+drop(16,16,RED,1.4)
+for x in [8,23]:poly([(x-3,10),(x+3,10),(x+2,19),(x,22),(x-2,17)],STEEL[2])
+start("last_stand")
+poly([(16,2),(29,9),(25,24),(16,30),(7,24),(3,9)],RED[0])
+sword(16,16,(RED[0],RED[1],CREAM));spark(5,7,GOLD);spark(26,23,GOLD)
+start("thorn_armor")
+poly([(10,5),(14,7),(18,7),(22,5),(27,12),(24,26),(8,26),(5,12)],STEEL[0])
+for x,y in [(5,10),(9,4),(24,10),(22,4),(7,20),(24,20)]:
+    poly([(x-3,y+4),(x,y-3),(x+3,y+4)],STEEL[2])
+plate(10,10,12,7,STEEL);plate(10,18,12,7,STEEL)
+start("guardian_shield")
+poly([(16,3),(28,8),(26,20),(22,25),(16,29),(10,25),(6,20),(4,8)],BLUE[0])
+poly([(16,6),(25,10),(23,20),(16,26),(9,20),(7,10)],BLUE[1]);line([(16,7),(16,25)],BLUE[2],2);line([(9,12),(23,12)],ICE[2],2);spark(16,16,CREAM)
+start("traceless")
+for x,y,p in [(8,22,VIOLET[0]),(15,15,VIOLET[1]),(23,8,VIOLET[2])]:
+    ell(x-3,y-4,x+2,y+1,p);ell(x-4,y+3,x+1,y+6,p)
+spark(27,18,ICE[2]);line([(3,10),(8,10)],VIOLET[0])
+start("phantom_step")
+ghost(10,17,("#263c59","#4d628c","#91a8d7"),.86);ghost(21,14,VIOLET,1.12);line([(3,28),(12,28)],VIOLET[2],2)
+start("instant_step")
+ghost(7,18,("#273953","#43668a","#8cbce2"),.70);ghost(15,15,BLUE,.85);ghost(24,12,ICE,.85);line([(2,6),(12,6)],ICE[1],2)
+start("myriad_afterimage")
+ghost(7,17,VIOLET,.72);ghost(25,17,VIOLET,.72);ghost(16,13,("#553783","#d4a4ff","#fff1ff"),1.2);ring((8,5,24,24),VIOLET,1);spark(16,3,CREAM)
+start("parasitic_gu")
+ell(8,7,23,25,TOXIC[0]);ell(10,9,21,23,TOXIC[1]);line([(15,11),(15,23)],INK,2)
+for y in [10,16,22]:line([(9,y),(4,y-3),(2,y-1)],TOXIC[0],2);line([(22,y),(27,y-3),(29,y-1)],TOXIC[0],2)
+rect(12,5,14,8,GOLD);rect(18,5,20,8,GOLD);spark(25,26,TOXIC[2])
+start("poison_chain")
+for x,y in [(7,23),(15,15),(23,7)]:
+    ring((x-5,y-5,x+5,y+5),TOXIC,2);line([(x-2,y+4),(x+3,y-2)],TOXIC[2],1)
+drop(25,24,TOXIC,.55)
+start("poison_king")
+poly([(7,9),(11,5),(21,5),(26,9),(27,15),(23,20),(21,23),(25,25),(21,29),(9,29),(5,25),(11,21),(8,17)],TOXIC[0])
+poly([(10,8),(22,8),(24,14),(20,21),(12,21),(8,14)],TOXIC[1]);rect(11,12,13,14,GOLD);rect(19,12,21,14,GOLD)
+poly([(12,17),(15,17),(14,22)],CREAM);poly([(18,17),(21,17),(19,22)],CREAM)
+poly([(11,6),(10,1),(16,4),(22,1),(21,6)],GOLD)
+start("lightning_enchant")
+sword(16,16,STEEL);bolt([(5,4),(7,10),(3,13),(12,14),(9,21)],TEAL[2],TEAL[0]);spark(26,21,TEAL[1])
+start("lightning_mark")
+ring((4,4,27,27),TEAL,2);bolt([(16,6),(11,16),(19,15),(14,25)],TEAL[2],TEAL[0]);spark(26,7,TEAL[2])
+start("lightning_tribulation")
+for x,y in [(7,1),(16,4),(24,1)]:bolt([(x+2,y),(x-2,y+9),(x+3,y+8),(x-1,y+19)],TEAL[2],TEAL[0])
+line([(3,25),(7,25),(11,28),(16,24),(21,27),(29,24)],GOLD,2)
+start("gravity_crush")
+poly([(10,2),(22,2),(22,18),(19,20),(19,24),(16,28),(13,24),(13,20),(10,18)],VIOLET[0]);rect(12,3,19,17,VIOLET[1]);rect(14,3,15,16,VIOLET[2]);poly([(6,20),(10,20),(10,25),(13,25),(8,30),(3,25),(6,25)],VIOLET[1]);poly([(22,20),(26,20),(26,25),(29,25),(24,30),(19,25),(22,25)],VIOLET[1])
+start("gravity_reversal")
+poly([(6,19),(6,10),(2,10),(9,2),(16,10),(12,10),(12,19)],VIOLET[2]);poly([(21,12),(21,21),(17,21),(24,29),(31,21),(27,21),(27,12)],VIOLET[1]);rock(12,24);rock(22,6)
+start("gravity_orb")
+line([(3,24),(14,17)],VIOLET[1],5);line([(5,28),(14,22)],VIOLET[2],2);ell(9,4,28,24,VIOLET[0]);ell(12,7,25,21,VIOLET[1]);ell(15,10,22,18,"#2b203f",None);gleam(24,7,VIOLET[2],2)
+start("black_hole")
+d.ellipse((1,7,29,25),outline=VIOLET[1],width=3);d.ellipse((4,3,27,29),outline="#514b9e",width=2)
+ell(7,7,24,24,"#100d1c",VIOLET[2]);d.arc((2,3,29,28),15,140,fill=GOLD,width=3);spark(4,12,VIOLET[2]);spark(27,23,GOLD)
+start("neutron_star")
+ring((2,2,29,29),VIOLET,1);ring((7,7,24,24),BLUE,1)
+poly([(16,0),(18,11),(30,15),(20,17),(16,30),(13,19),(1,16),(12,13)],ICE[1]);ell(10,10,21,21,ICE[2]);ell(13,13,18,18,"#fff9ee",None)
+start("white_dwarf")
+d.ellipse((1,8,30,24),outline=ICE[1],width=2);ell(8,5,23,23,STEEL[1]);ell(10,7,21,21,"#f2fcff",None);d.arc((1,8,30,24),0,180,fill=ICE[2],width=2);gleam(27,9,CREAM)
+start("super_speed")
+poly([(11,5),(19,5),(20,15),(25,20),(29,21),(29,26),(8,26),(5,22),(10,15)],BLUE[1])
+line([(12,6),(12,15),(8,21),(18,22)],BLUE[2],2);poly([(11,9),(3,4),(6,12),(1,11),(5,17),(10,17)],CREAM);line([(1,28),(21,28)],ICE[1],2)
+start("laser_eyes")
+poly([(3,10),(7,6),(14,6),(19,10),(16,20),(9,22),(5,19)],STEEL[0]);rect(7,11,16,14,RED[2]);line([(10,12),(30,3)],RED[0],5);line([(10,12),(30,3)],RED[2],2);line([(13,14),(30,12)],RED[1],4)
+start("freezing_breath")
+poly([(4,11),(9,12),(15,7),(20,4),(29,3),(26,11),(30,17),(26,22),(29,28),(18,25),(12,20),(5,20)],ICE[1]);line([(6,15),(15,12),(22,13),(27,9)],ICE[2],2)
+for x,y in [(19,8),(25,20),(15,24)]:line([(x-3,y),(x+3,y)],ICE[2]);line([(x,y-3),(x,y+3)],ICE[2]);gleam(x,y,"#ffffff",1)
+start("human_god")
+ring((2,1,29,30),COPPER,2)
+poly([(14,3),(18,3),(20,6),(19,10),(25,11),(28,16),(25,19),(21,15),(20,22),(23,28),(18,29),(16,23),(14,29),(9,28),(12,22),(11,15),(7,19),(4,16),(7,11),(13,10),(12,6)],GOLD)
+rect(14,5,18,8,CREAM);line([(14,13),(16,18),(19,13)],CREAM,2);spark(28,5)
+start("ninefold_dao")
+ring((3,3,28,28),VIOLET,2)
+for x,y in [(16,3),(24,6),(28,13),(26,22),(19,28),(10,27),(5,22),(3,13),(8,6)]:ell(x-2,y-2,x+2,y+2,GOLD)
+ell(10,10,21,21,"#e4ecff");d.pieslice((10,10,21,21),90,270,fill=VIOLET[0]);ell(13,10,18,15,VIOLET[0],None);ell(13,16,18,21,"#e4ecff",None);rect(15,12,16,13,CREAM);rect(15,18,16,19,VIOLET[0])
+start("alchemy")
+flame(16,24,.6);poly([(5,12),(27,12),(25,23),(21,26),(11,26),(7,23)],COPPER[0]);ell(5,8,27,16,COPPER[1]);ell(8,10,24,14,TOXIC[0]);ell(12,9,17,13,TOXIC[2],None);line([(8,17),(8,22),(11,24)],GOLD,2);spark(16,4,TOXIC[2]);spark(23,6,GOLD)
+start("sky_covering_palm")
+poly([(4,16),(4,10),(7,9),(9,15),(9,5),(12,4),(13,14),(13,3),(16,2),(18,14),(18,5),(21,5),(22,15),(22,9),(25,9),(27,17),(25,24),(20,28),(11,28),(7,23)],GOLD)
+line([(10,18),(12,20),(19,20),(23,16)],COPPER[1],2);line([(13,22),(18,23)],CREAM,2);spark(27,4)
+start("soul_destroying_needle")
+poly([(3,28),(12,15),(23,5),(29,2),(24,10),(13,21)],VIOLET[1]);line([(8,23),(26,5)],CREAM,2)
+poly([(7,12),(11,12),(14,15),(11,18),(7,17)],GOLD);spark(26,19,VIOLET[2]);spark(5,6,GOLD)
+start("mantra_heavenly_book")
+poly([(3,6),(14,8),(16,11),(18,8),(29,6),(29,25),(18,27),(16,29),(14,27),(3,25)],COPPER[0]);poly([(5,8),(13,10),(15,12),(15,25),(5,23)],CREAM);poly([(17,12),(19,10),(27,8),(27,23),(17,25)],"#f2d398")
+for y in [14,18,21]:line([(7,y),(12,y+1)],COPPER[1]);line([(20,y+1),(25,y)],VIOLET[1])
+spark(16,4,GOLD)
+start("charged_slam")
+poly([(4,4),(20,4),(24,8),(24,14),(20,18),(4,18),(2,14),(2,8)],STEEL[0]);plate(5,6,16,10,STEEL);line([(14,17),(22,25)],INK,5);line([(14,17),(22,25)],COPPER[1],3)
+line([(3,28),(9,25),(14,28),(18,24),(23,28),(29,23)],GOLD,2)
+start("kinetic_release")
+ring((1,1,30,30),ICE,1);ring((6,6,25,25),BLUE,2);ell(11,11,20,20,GOLD);gleam(16,16,CREAM,4)
+for x,y in [(16,1),(1,16),(30,16),(16,30)]:spark(x,y,ICE[2])
+start("spell_tide")
+poly([(2,21),(8,15),(15,17),(20,13),(28,15),(30,24),(25,27),(19,23),(12,29),(6,25)],BLUE[0])
+line([(3,21),(8,18),(13,20),(20,16),(27,18)],ICE[2],2);line([(4,25),(11,24),(17,26),(22,21),(28,23)],TEAL[1],2)
+ell(10,3,21,14,VIOLET[1]);gleam(15,8,ICE[2],3)
+start("powered_armor")
+poly([(4,6),(11,4),(13,8),(19,8),(21,4),(28,6),(30,14),(25,16),(24,27),(8,27),(7,16),(2,14)],STEEL[0])
+plate(7,9,18,9,STEEL);plate(10,19,12,7,STEEL);ell(13,10,18,15,TEAL[1]);line([(6,7),(10,6)],ICE[2]);line([(22,6),(26,7)],ICE[2])
+start("shoulder_missile")
+poly([(7,18),(18,7),(26,2),(29,5),(24,12),(13,23)],STEEL[1]);poly([(18,7),(26,2),(29,5),(24,12)],RED[1]);poly([(7,18),(3,15),(13,15),(10,21),(10,28),(13,23)],STEEL[0])
+poly([(10,22),(5,29),(5,25),(0,30),(3,21),(8,18)],FIRE[1]);line([(5,26),(9,21)],FIRE[2],2)
+start("overload_core")
+poly([(16,2),(25,6),(29,16),(25,25),(16,29),(7,25),(3,16),(7,6)],STEEL[0]);ring((7,7,24,24),TEAL,2);ell(11,11,20,20,TEAL[1]);bolt([(18,5),(12,16),(19,15),(15,27)],CREAM,TEAL[0]);spark(27,4,TEAL[2])
+start("normal_attack")
+sword(16,16,STEEL);line([(2,11),(6,6),(13,4)],GOLD,2);spark(26,19,CREAM)
+
+atlas = Image.new("RGBA", (8*N, ((len(icons)+7)//8)*N))
+frames = {}
+for i,(key,icon) in enumerate(icons.items()):
+    x,y=(i%8)*N,(i//8)*N
+    atlas.paste(icon,(x,y))
+    frames[key]={"frame":{"x":x,"y":y,"w":N,"h":N},"rotated":False,"trimmed":False,"spriteSourceSize":{"x":0,"y":0,"w":N,"h":N},"sourceSize":{"w":N,"h":N}}
+atlas.save(OUT/"skill-icons.png",optimize=True)
+(OUT/"skill-icons.json").write_text(json.dumps({"frames":frames,"meta":{"image":"skill-icons.png","size":{"w":atlas.width,"h":atlas.height},"scale":"1"}},ensure_ascii=False,separators=(",",":"))+"\n")
+print(f"{len(icons)} original transparent icons, {atlas.size[0]} x {atlas.size[1]} atlas")

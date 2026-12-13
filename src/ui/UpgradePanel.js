@@ -2,7 +2,9 @@ import { DESIGN_WIDTH, DESIGN_HEIGHT } from '../config/gameConfig.js';
 import { MAX_SKILL_SLOTS } from '../systems/SkillSystem.js';
 import { SKILLS } from '../config/skills.js';
 import { formatArtifactSelectionOption, formatSkillSelectionOption, resolveSelectionMode, SELECTION_ICON_STYLE, SelectionState } from './selectionFormatters.js';
-import { drawRarityFrame, rarityStyle } from './selectionFrameRenderer.js';
+import { drawRarityFrame, drawPixelSkillFrame, rarityStyle } from './selectionFrameRenderer.js';
+import { addSkillIcon } from './skillIcons.js';
+import { getRarity } from '../config/rarities.js';
 import { centeredHitArea, makeInteractive } from './interactive.js';
 
 const WHITE='#f2f6ff',MUTED='#cbd6ee';
@@ -12,38 +14,72 @@ export default class UpgradePanel{
   constructor(scene){ this.scene=scene; this.nodes=[]; this.cards=[]; this.detailNodes=[]; this.state=new SelectionState(); this.isOpen=false; this.detailTop=500; }
   show(titleOrConfig,optionsArg,onPickArg){
     const config=typeof titleOrConfig==='object'?titleOrConfig:{title:titleOrConfig,options:optionsArg,onConfirm:onPickArg};
-    this.hide(); this.lastConfig=config; this.isOpen=true; this.state.open(); this.options=config.options||[]; this.mode=resolveSelectionMode(this.options,config.mode); this.onConfirm=config.onConfirm; this.onCancel=config.onCancel; this.formatted=this.options.map(option=>this.mode==='icon'?formatArtifactSelectionOption(option):formatSkillSelectionOption(option,this.scene.playerData,this.scene.runMode));
+    this.hide(); this.lastConfig=config; this.isOpen=true; this.state.open(); this.options=config.options||[]; this.mode=resolveSelectionMode(this.options,config.mode); this.onConfirm=config.onConfirm; this.onCancel=config.onCancel; this.skillLayout=this.mode==='card'; this.formatted=this.options.map(option=>this.mode==='icon'?formatArtifactSelectionOption(option):formatSkillSelectionOption(option,this.scene.playerData,this.scene.runMode));
     const bg=this.scene.add.rectangle(DESIGN_WIDTH/2,DESIGN_HEIGHT/2,DESIGN_WIDTH,DESIGN_HEIGHT,0x07101f,0.18).setScrollFactor(0).setDepth(DEPTH);
-    const label=config.hideTitle?null:this.scene.add.text(DESIGN_WIDTH/2,120,config.title||'选择奖励',{fontFamily:'Arial',fontSize:'36px',color:'#fff',stroke:'#000',strokeThickness:4,wordWrap:{width:650}}).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+1);
+    const label=config.hideTitle?null:this.scene.add.text(DESIGN_WIDTH/2,this.skillLayout?274:120,config.title||'选择奖励',{fontFamily:'Arial',fontSize:this.skillLayout?'27px':'36px',color:'#fff',stroke:'#000',strokeThickness:4,wordWrap:{width:650}}).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+1);
     this.nodes.push(bg); if(label) this.nodes.push(label);
     if(config.onCancel) this.createCancelButton(config.cancelText||'取消 / 返回');
     this.createIconOptions();
     this.createDetails(null); this.createDebug();
   }
   makeText(x,y,text,style={},origin=[0,0]){ const node=this.scene.add.text(x,y,text,{fontFamily:'Arial',fontSize:'22px',color:WHITE,wordWrap:{width:540,useAdvancedWrap:true},...style}).setOrigin(...origin).setScrollFactor(0).setDepth(DEPTH+2); this.nodes.push(node); return node; }
-  createCancelButton(text){ const cancel=makeInteractive(this.scene.add.text(DESIGN_WIDTH/2,190,text,{fontFamily:'Arial',fontSize:'24px',color:'#fff',backgroundColor:'#4a2d38',padding:{left:18,right:18,top:9,bottom:9}}).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+2)).on('pointerdown',()=>{ this.hide(); this.onCancel?.(); }); this.nodes.push(cancel); return cancel; }
+  createCancelButton(text){ const cancel=makeInteractive(this.scene.add.text(DESIGN_WIDTH/2,this.skillLayout?320:190,text,{fontFamily:'Arial',fontSize:'24px',color:'#fff',backgroundColor:'#4a2d38',padding:{left:18,right:18,top:9,bottom:9}}).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+2)).on('pointerdown',()=>{ this.hide(); this.onCancel?.(); }); this.nodes.push(cancel); return cancel; }
   createIcon(x,y,formatted,index,size=92){ const style=rarityStyle(formatted.rarityId); const color=formatted.iconColor||SELECTION_ICON_STYLE.colors[index%SELECTION_ICON_STYLE.colors.length]; const graphic=this.scene.add.circle(x,y,size/2,color,0.9).setStrokeStyle(5,style.mainColor,0.9).setScrollFactor(0).setDepth(DEPTH+2); const text=this.scene.add.text(x,y,formatted.iconText||'?',{fontFamily:'Arial',fontSize:'36px',color:'#10172a',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+3); this.nodes.push(graphic,text); return [graphic,text]; }
   wire(nodes,index,rootHitArea=null){ nodes.forEach(node=>{ makeInteractive(node,node===nodes[0]?rootHitArea:null).on('pointerdown',()=>this.select(index)); }); }
   createCardOptions(){ this.createIconOptions(); }
   createIconOptions(){
     const count=this.formatted.length;
     const columns=Math.min(3,Math.max(1,count));
-    const rows=Math.ceil(count/columns);
-    const gapX=190,gapY=178;
+    const rows=Math.max(1,Math.ceil(count/columns));
+    const gapX=190,gapY=this.skillLayout?220:178;
     const startX=DESIGN_WIDTH/2-gapX*(columns-1)/2;
-    const startY=rows>1?254:294;
-    this.detailTop=rows>1?650:500;
+    const width=this.skillLayout&&rows>1?132:148;
+    const height=this.skillLayout?width+20:148;
+    const qualityY=this.onCancel?364:this.lastConfig.hideTitle?280:312;
+    const startY=this.skillLayout?qualityY+24+height/2:rows>1?254:294;
+    this.detailTop=this.skillLayout?startY+(rows-1)*gapY+height/2+32:rows>1?650:500;
     this.formatted.forEach((formatted,index)=>{
       const column=index%columns,row=Math.floor(index/columns),x=startX+column*gapX,y=startY+row*gapY;
+      const skillArt=this.skillLayout&&formatted.kind==='skill'&&formatted.skillId;
       const frame=this.scene.add.graphics().setScrollFactor(0).setDepth(DEPTH+1);
-      drawRarityFrame(frame,{x,y,width:148,height:148,rarity:formatted.rarityId,selected:false});
-      const icon=this.createIcon(x,y-8,formatted,index,92);
-      const group=[frame,...icon];
-      this.nodes.push(frame); this.cards[index]={root:frame,nodes:group,x,y,rarityId:formatted.rarityId};
-      this.wire(group,index,centeredHitArea(x,y,148,148));
+      const redraw=skillArt?drawPixelSkillFrame:drawRarityFrame;
+      redraw(frame,{x,y,width,height,rarity:formatted.rarityId,selected:false});
+      let group;
+      if(skillArt){
+        const rarity=getRarity(formatted.rarityId);
+        const icon=addSkillIcon(this.scene,x,y,formatted.skillId,96).setScrollFactor(0).setDepth(DEPTH+2);
+        const quality=this.scene.add.text(x,y-height/2-24,rarity.name,{fontFamily:'Arial',fontSize:'22px',fontStyle:'bold',color:rarity.uiColor,stroke:'#172333',strokeThickness:4})
+          .setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+3);
+        group=[frame,icon,quality];
+        this.nodes.push(icon,quality);
+      }else group=[frame,...this.createIcon(x,y-8,formatted,index,92)];
+      this.nodes.push(frame);
+      this.cards[index]={root:frame,nodes:group,x,y,width,height,rarityId:formatted.rarityId,skillArt,redraw};
+      this.wire(group,index,centeredHitArea(x,y,Math.max(148,width),Math.max(148,height)));
     });
   }
-  select(index){ if(!this.state.isOpen||this.state.confirmed) return; if(this.state.selectedIndex===index){ this.state.confirmed=true; const option=this.state.selectedOption; this.cards.forEach(card=>card.nodes.forEach(node=>node.disableInteractive?.())); this.hide(); const result=this.onConfirm?.(option); if(result===false && !this.isOpen){ this.show(this.lastConfig); this.state.select(index,option); this.updateDebug(); } return; } const result=this.state.select(index,this.options[index])?'selected':'locked'; if(result==='locked') return; this.cards.forEach((card,i)=>{ const selected=i===index; drawRarityFrame(card.root,{x:card.x,y:card.y,width:148,height:148,rarity:card.rarityId,selected,alpha:selected?1:0.55}); card.nodes.forEach(node=>node.setAlpha?.(selected?1:0.52)); card.nodes.forEach(node=>{ if(node!==card.root) this.scene.tweens.add({targets:node,scale:selected?1.08:1,duration:140}); }); }); this.createDetails(this.formatted[index]); this.updateDebug(); }
+  select(index){
+    if(!this.state.isOpen||this.state.confirmed) return;
+    if(this.state.selectedIndex===index){
+      this.state.confirmed=true;
+      const option=this.state.selectedOption;
+      this.cards.forEach(card=>card.nodes.forEach(node=>node.disableInteractive?.()));
+      this.hide();
+      const result=this.onConfirm?.(option);
+      if(result===false && !this.isOpen){ this.show(this.lastConfig); this.state.select(index,option); this.updateDebug(); }
+      return;
+    }
+    if(!this.state.select(index,this.options[index])) return;
+    this.cards.forEach((card,i)=>{
+      const selected=i===index;
+      card.redraw(card.root,{x:card.x,y:card.y,width:card.width,height:card.height,rarity:card.rarityId,selected,alpha:selected?1:0.55});
+      card.nodes.forEach(node=>node.setAlpha?.(selected?1:card.skillArt?0.6:0.52));
+      // A named atlas sprite already has its display scale set to the pixel grid.
+      // The rarity-colored selection marker and opacity provide the feedback.
+      if(!card.skillArt) card.nodes.forEach(node=>{ if(node!==card.root) this.scene.tweens.add({targets:node,scale:selected?1.08:1,duration:140}); });
+    });
+    this.createDetails(this.formatted[index]); this.updateDebug();
+  }
   clearDetails(){
     if(this.detailMove) this.scene.input?.off('pointermove',this.detailMove);
     if(this.detailRelease){ this.scene.input?.off('pointerup',this.detailRelease); this.scene.input?.off('gameout',this.detailRelease); }

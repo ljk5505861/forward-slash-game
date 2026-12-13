@@ -40,6 +40,8 @@ import installSmoothCameraRendering from '../utils/smoothCameraRendering.js';
 const combatArtUrl = new URL('../assets/cozy-combat.png', import.meta.url).href;
 const pathArtUrl = new URL('../assets/blue-sky-dirt-road.png', import.meta.url).href;
 const slotFrameUrl = new URL('../assets/skill-slot-frame.png', import.meta.url).href;
+const skillIconsUrl = new URL('../assets/skill-icons.png', import.meta.url).href;
+const skillIconsAtlasUrl = new URL('../assets/skill-icons.json', import.meta.url).href;
 const propsArtUrl = new URL('../assets/roadside-props.png', import.meta.url).href;
 const PATH_STRIP_WIDTH = 720;
 const ROADSIDE_PERIOD = 7600;
@@ -50,6 +52,7 @@ const updateDebugStatus = (message) => window.updateGameDebugStatus?.(message);
 export default class GameScene extends Phaser.Scene {
   constructor(){ super('GameScene'); this.initStage='尚未开始'; }
   preload(){
+    if(!this.textures.exists('skill-icons')) this.load.atlas('skill-icons',skillIconsUrl,skillIconsAtlasUrl);
     if(!this.textures.exists('skill-slot-frame')) this.load.image('skill-slot-frame',slotFrameUrl);
     if(!this.textures.exists('cozy-combat')) this.load.spritesheet('cozy-combat',combatArtUrl,{frameWidth:48,frameHeight:48});
     if(!this.textures.exists('roadside-props')) this.load.spritesheet('roadside-props',propsArtUrl,{frameWidth:160,frameHeight:160});
@@ -76,6 +79,7 @@ export default class GameScene extends Phaser.Scene {
   configureWorld(){ const width=BALANCE.stageWorldWidth||12400; this.physics.world.setBounds(0,0,width,DESIGN_HEIGHT); this.cameras.main.setBounds(0,0,width,DESIGN_HEIGHT); }
   configurePlayerCamera(){ const camera=this.cameras.main; const anchor=this.balance.camera?.playerScreenAnchorX ?? 0.5; const offsetX=DESIGN_WIDTH*(anchor-0.5); camera.startFollow(this.player,false,1,0,offsetX,0); installSmoothCameraRendering(this); }
   configurePixelArt(){
+    if(this.textures.exists('skill-icons')) this.textures.get('skill-icons').setFilter(Phaser.Textures.FilterMode.NEAREST);
     if(this.textures.exists('cozy-combat')) this.textures.get('cozy-combat').setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
   createScrollingBackdrop(){
