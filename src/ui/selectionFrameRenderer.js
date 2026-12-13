@@ -32,48 +32,73 @@ export function drawRarityFrame(graphics, { x, y, width, height, rarity, selecte
   return graphics;
 }
 
-// The icon interior stays transparent. All geometry is aligned to a 4px grid,
-// including the narrow winding vines at the upper-left and lower-right corners.
-export function drawPixelSkillFrame(graphics, { x, y, width, height, rarity, selected=false }) {
-  const color=getRarity(rarity).color;
-  const shade=(factor)=>[16,8,0].reduce((rgb,shift)=>rgb|(Math.round(((color>>shift)&255)*factor)<<shift),0);
-  const dark=shade(0.43), middle=shade(0.72);
-  const cols=width/4, rows=height/4, left=x-width/2, top=y-height/2;
-  const cell=(cx,cy,w=1,h=1)=>graphics.fillRect(left+cx*4,top+cy*4,w*4,h*4);
-  graphics.clear();
-  graphics.fillStyle(dark,1);
-  cell(4,0,cols-8,2); cell(4,rows-2,cols-8,2);
-  cell(0,4,2,rows-8); cell(cols-2,4,2,rows-8);
-  // Closed stair-step corners. Mirror the same sequence on all four corners.
-  for(const flipX of [false,true]) for(const flipY of [false,true]){
-    const corner=(cx,cy,w,h)=>cell(flipX?cols-cx-w:cx,flipY?rows-cy-h:cy,w,h);
-    corner(2,1,3,2); corner(1,2,2,3);
+// Original low-resolution (72 × 81) pixel frame. The four-sided material
+// rail and two continuous winding plant strands share one rarity palette.
+const FRAME_W=72, FRAME_H=81;
+function makeVineFrame(){
+  const cells=Array.from({length:FRAME_H},()=>new Uint8Array(FRAME_W));
+  const put=(x,y,c,reverse=false)=>{if(reverse){x=FRAME_W-1-x;y=FRAME_H-1-y;}if(x>=0&&x<FRAME_W&&y>=0&&y<FRAME_H)cells[y][x]=c;};
+  const shape=(inset,cut,c)=>{
+    for(let y=inset;y<FRAME_H-inset;y++)for(let x=inset;x<FRAME_W-inset;x++){
+      const dx=Math.min(x-inset,FRAME_W-inset-1-x),dy=Math.min(y-inset,FRAME_H-inset-1-y);
+      if(dx+dy>=cut)put(x,y,c);
+    }
+  };
+  // Four concentric stair-step rails, followed by a completely clear interior.
+  shape(3,6,1); shape(4,5,2); shape(5,4,3); shape(6,3,4); shape(7,3,0);
+  function line(points,r,c,reverse){
+    for(let i=1;i<points.length;i++){
+      let [x,y]=points[i-1];const [ex,ey]=points[i];const dx=Math.abs(ex-x),dy=-Math.abs(ey-y),sx=x<ex?1:-1,sy=y<ey?1:-1;let err=dx+dy;
+      for(;;){
+        for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++)if(xx*xx+yy*yy<=r*r+1)put(x+xx,y+yy,c,reverse);
+        if(x===ex&&y===ey)break;const e2=2*err;if(e2>=dy){err+=dy;x+=sx;}if(e2<=dx){err+=dx;y+=sy;}
+      }
+    }
   }
-  graphics.fillStyle(color,1);
-  cell(4,1,cols-8,1); cell(4,rows-2,cols-8,1);
-  cell(1,4,1,rows-8); cell(cols-2,4,1,rows-8);
-  for(const flipX of [false,true]) for(const flipY of [false,true]){
-    const corner=(cx,cy)=>cell(flipX?cols-1-cx:cx,flipY?rows-1-cy:cy);
-    corner(3,2); corner(2,3); corner(2,2);
+  function leaf(points,c,reverse){
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+    for(let y=Math.min(...ys);y<=Math.max(...ys);y++)for(let x=Math.min(...xs);x<=Math.max(...xs);x++){
+      let inside=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const [xi,yi]=points[i],[xj,yj]=points[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)inside=!inside;}
+      if(inside)put(x,y,c,reverse);
+    }
+    line([...points,points[0]],0,1,reverse);
   }
-  // Same-color leaves wind around two opposing corners.
   for(const reverse of [false,true]){
-    const vine=(cx,cy,w=1,h=1)=>cell(reverse?cols-cx-w:cx,reverse?rows-cy-h:cy,w,h);
-    graphics.fillStyle(dark,1);
-    vine(7,0,3,2); vine(5,1,3,2); vine(4,2,2,3); vine(2,4,3,2);
-    vine(1,5,2,3); vine(0,8,2,3);
-    graphics.fillStyle(middle,1);
-    vine(8,0,2,1); vine(6,1,2,1); vine(5,2,1,2); vine(3,4,2,1); vine(2,5,1,2); vine(1,8,1,2);
-    graphics.fillStyle(color,1);
-    vine(6,3,2,1); vine(7,4,2,1); vine(7,5,1,1); // curled inner leaf
-    vine(2,7,2,1); vine(3,8,2,1); vine(3,9,1,1);
-    vine(9,1,2,1); vine(10,2,1,1);
+    // The slimmer companion curves from the horizontal edge into the vertical
+    // edge. The brighter strand crosses alternately over and around the rail.
+    const companion=[[28,5],[25,7],[20,7],[16,4],[13,3],[9,5],[7,10],[4,13],[2,17],[3,21],[7,24],[6,28]];
+    line(companion,1,1,reverse);line(companion,0,3,reverse);
+    const main=[[25,3],[22,1],[18,2],[16,6],[13,8],[9,7],[5,8],[2,12],[2,16],[6,19],[8,22],[6,25],[3,28]];
+    line(main,1,1,reverse);line(main,0,4,reverse);
+    // Two pointed, veined leaves, not decorative dots or rectangular blocks.
+    leaf([[18,5],[22,6],[25,8],[29,11],[24,12],[20,11],[17,8]],3,reverse);
+    line([[18,7],[21,9],[25,10],[27,11]],0,4,reverse);
+    leaf([[5,20],[9,20],[13,23],[15,29],[10,27],[7,25],[5,23]],3,reverse);
+    line([[7,21],[9,23],[12,26],[14,28]],0,4,reverse);
+    // Small lit turns, visible as the vine weaves across the rail.
+    line([[22,1],[19,2],[17,4]],0,5,reverse);
+    line([[2,12],[2,15],[4,17]],0,5,reverse);
+  }
+  const runs=[];for(let y=0;y<FRAME_H;y++){const row=cells[y];for(let x=0;x<FRAME_W;){const c=row[x];let end=x+1;while(end<FRAME_W&&row[end]===c)end++;if(c)runs.push([x,y,end-x,c]);x=end;}}
+  return runs;
+}
+const VINE_RUNS=makeVineFrame();
+const mix=(a,b,t)=>[16,8,0].reduce((rgb,shift)=>rgb|(Math.round(((a>>shift)&255)*(1-t)+((b>>shift)&255)*t)<<shift),0);
+export function drawPixelSkillFrame(graphics,{x,y,width,height,rarity,selected=false}){
+  const quality=getRarity(rarity),color=quality.color;
+  const base=quality.id==='COMMON'?0xc9ddeb:quality.id==='RARE'?0x397bdc:color;
+  const palette=[0,mix(base,0x10223c,.66),mix(base,0x15243a,.36),base,mix(base,0xf3fbff,.42),color];
+  const left=x-width/2,top=y-height/2,sx=width/FRAME_W,sy=height/FRAME_H;
+  graphics.clear();
+  for(let c=1;c<palette.length;c++){
+    graphics.fillStyle(palette[c],1);
+    for(const [px,py,w,i] of VINE_RUNS)if(i===c)graphics.fillRect(left+px*sx,top+py*sy,w*sx,sy);
   }
   if(selected){
     graphics.fillStyle(color,1);
-    cell(Math.floor(cols/2)-2,rows+1,5,1);
-    cell(Math.floor(cols/2)-1,rows+2,3,1);
-    cell(Math.floor(cols/2),rows+3);
+    graphics.fillRect(x-10,y+height/2+3,20,3);
+    graphics.fillRect(x-6,y+height/2+6,12,3);
+    graphics.fillRect(x-2,y+height/2+9,4,3);
   }
   return graphics;
 }

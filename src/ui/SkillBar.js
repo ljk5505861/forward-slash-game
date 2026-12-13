@@ -58,7 +58,7 @@ export default class SkillBar {
     const bg = this.scene.add.rectangle(0, trayTop, DESIGN_WIDTH, DESIGN_HEIGHT - trayTop, TRAY_COLOR)
       .setOrigin(0, 0).setScrollFactor(0).setDepth(2100);
     const title = this.scene.add.text(DESIGN_WIDTH / 2, trayTop + 20, '', { fontFamily: 'Arial', fontSize: '17px', color: '#ffe1ac', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setScrollFactor(0).setDepth(2102);
-    this.nodes.push(bg, title); this.title = title;
+    this.nodes.push(bg, title); this.title = title; this.trayBackground=bg;
     for (let i = 0; i < SKILL_SLOT_COUNT; i += 1) {
       const column = i % COLUMNS, row = Math.floor(i / COLUMNS);
       const x = DESIGN_WIDTH / 2 + (column - 1) * SLOT_GAP_X, y = trayTop + 40 + SLOT_H / 2 + row * SLOT_GAP_Y;
@@ -84,13 +84,13 @@ export default class SkillBar {
   }
 
   onSlotPointerDown(slotIndex, pointer, box) {
-    if (this.scene.upgradeSystem?.pendingReplacement) return;
+    if (this.scene.hudSettings?.isOpen||this.scene.upgradeSystem?.pendingReplacement) return;
     const skillData = this.scene.playerData.skills[slotIndex]; if (!skillData) return;
     const startingSkillId = skillData.id;
     this.cancelLongPress();
     const timerId = globalThis.setTimeout(() => {
       const currentSkill = this.scene.playerData.skills[slotIndex];
-      if (this.destroyed || !this.longPress || this.longPress.pointerId !== pointer.id || this.longPress.slotIndex !== slotIndex) return;
+      if (this.scene.hudSettings?.isOpen||this.destroyed || !this.longPress || this.longPress.pointerId !== pointer.id || this.longPress.slotIndex !== slotIndex) return;
       if (!currentSkill || currentSkill.id !== startingSkillId || this.scene.upgradeSystem?.pendingReplacement) { this.cancelLongPress(pointer); return; }
       this.longPress.triggered = true; this.showDetail(slotIndex);
     }, SKILL_DETAIL_LONG_PRESS_MS);
@@ -104,6 +104,7 @@ export default class SkillBar {
   }
   onSlotPointerUp(slotIndex, pointer) {
     const lp=this.longPress;
+    if(this.scene.hudSettings?.isOpen){this.cancelLongPress(pointer);return;}
     if (this.scene.upgradeSystem?.pendingReplacement) { this.cancelLongPress(pointer); this.scene.upgradeSystem.confirmReplacement(slotIndex); return; }
     if(!lp || lp.pointerId!==pointer.id) return;
     const triggered=lp.triggered; this.cancelLongPress(pointer); if(triggered) return;

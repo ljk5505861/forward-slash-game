@@ -3,6 +3,7 @@ import { getLaserEyesConfigForMode } from '../skills/handlers/SuperheroFlowSkill
 import { getRarity } from '../config/rarities.js';
 import { ARTIFACTS } from '../config/artifacts.js';
 import { PROFESSIONS } from '../config/professions.js';
+import { getSkillSelectionPreview } from './skillDetailContent.js';
 import { skillMilestoneText } from '../systems/UpgradeSystem.js';
 
 export const SELECTION_ICON_STYLE=Object.freeze({colors:[0xff6533,0x66ccff,0x42c978,0xd8b4ff,0xffd166,0x58d7ff]});
@@ -33,10 +34,11 @@ export function formatSkillSelectionOption(option={},playerData={},runMode=null)
   const milestoneLines=milestoneRows.map(row=>`${target>=row.level?'◆':'◇'} Lv.${row.level}：${row.text}${row.activatesNow?'（本次激活）':''}`);
   const displayTitle=isCopyChoice?(lines(option.title)[0]||skill.name||option.skillId||'未知技能'):(skill.name||option.skillId||'未知技能');
   const currentMark=isCopyChoice&&displayTitle.includes('（当前）');
+  const preview=getSkillSelectionPreview(skill.id,target,runMode);
   // Neutron star embeds a future-level preview in desc; the structured milestone block owns it.
   const effectDescription=skill.id==='neutron_star' ? text(data.desc).split('Lv3同目标第二发加成')[0].trim() : data.desc;
   const detail=unique([displayTitle,isCopyChoice?`锁定当前 Lv.${target} 的实际技能效果供残影复制`:action,effectDescription||skill.description,cooldownText(skill,data),...milestoneLines]);
-  return {...option,kind:'skill',title:displayTitle,subtitle:currentMark?'当前':(rarity.name||skill.rarity||'普通'),iconText:skill.short||skill.name?.[0]||'技',iconColor:skill.color,rarity:rarity.name||skill.rarity||'普通',rarityId:skill.rarity,rarityColor:rarity.color||0x5278c8,rarityUiColor:rarity.uiColor,levelText:isCopyChoice?(currentMark?'当前':`Lv.${target}`):option.type==='skillLevel'?`Lv.${current} → Lv.${target}`:'获得',optionLines:[currentMark?'当前':(rarity.name||skill.rarity||'普通'),isCopyChoice?`Lv.${target}`:option.type==='skillLevel'?`Lv.${current} → Lv.${target}`:'获得'],detailLines:detail,purposeLines:unique([skill.description||data.desc]),effectLines:unique([isCopyChoice?`锁定当前 Lv.${target} 的实际技能效果供残影复制`:'',effectDescription,cooldownText(skill,data)]).filter(line=>line!==(skill.description||data.desc)),milestoneRows,confirmText:''};
+  return {...option,kind:'skill',title:displayTitle,subtitle:currentMark?'当前':(rarity.name||skill.rarity||'普通'),iconText:skill.short||skill.name?.[0]||'技',iconColor:skill.color,rarity:rarity.name||skill.rarity||'普通',rarityId:skill.rarity,rarityColor:rarity.color||0x5278c8,rarityUiColor:rarity.uiColor,levelText:isCopyChoice?(currentMark?'当前':`Lv.${target}`):option.type==='skillLevel'?`Lv.${current} → Lv.${target}`:'获得',optionLines:[currentMark?'当前':(rarity.name||skill.rarity||'普通'),isCopyChoice?`Lv.${target}`:option.type==='skillLevel'?`Lv.${current} → Lv.${target}`:'获得'],detailLines:detail,purposeLines:unique([skill.description||data.desc]),effectLines:unique([isCopyChoice?`锁定当前 Lv.${target} 的实际技能效果供残影复制`:'',effectDescription,cooldownText(skill,data)]).filter(line=>line!==(skill.description||data.desc)),milestoneRows,preview,targetLevel:target,currentLevel:current,confirmText:''};
 }
 export function formatArtifactSelectionOption(option={}){
   if(option.type==='fallback'){ const titleLines=lines(option.title||'保底奖励'),name=titleLines[0].split('｜')[0]; return {...option,kind:'artifact',title:name,detailLines:[name,...titleLines.slice(1)],iconFrame:option.id,levelText:'',confirmText:''}; }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import UpgradeSystem, { RewardSources } from '../src/systems/UpgradeSystem.js';
+import { choiceLayout, uiBounds } from '../src/ui/uiLayout.js';
 import { SKILLS } from '../src/config/skills.js';
 import { MAX_SKILL_SLOTS } from '../src/systems/SkillSystem.js';
 import { SelectionState, resolveSelectionMode, formatSkillSelectionOption, formatArtifactSelectionOption, SELECTION_ICON_STYLE } from '../src/ui/selectionFormatters.js';
@@ -12,7 +13,7 @@ function node(kind,args){
   proxy=new Proxy(target,{get(o,k){return k in o?o[k]:(()=>proxy);}});return proxy;
 }
 const source=fs.readFileSync(process.env.REPLACEMENT_PANEL_SOURCE || new URL('../src/ui/UpgradePanel.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace('export default class','class')+'\nUpgradePanel;';
-const UpgradePanel=vm.runInNewContext(source,{DESIGN_WIDTH:720,DESIGN_HEIGHT:1280,SKILLS,MAX_SKILL_SLOTS,SelectionState,resolveSelectionMode,formatSkillSelectionOption,formatArtifactSelectionOption,SELECTION_ICON_STYLE,drawRarityFrame(){},drawPixelSkillFrame(){},getRarity:()=>({name:'普通',uiColor:'#fff'}),addSkillIcon:(scene,x,y,id)=>node('image',[x,y,id]),rarityStyle:()=>({}),makeInteractive:n=>n,centeredHitArea:()=>({})});
+const UpgradePanel=vm.runInNewContext(source,{DESIGN_WIDTH:720,DESIGN_HEIGHT:1280,choiceLayout,uiBounds,SKILLS,MAX_SKILL_SLOTS,SelectionState,resolveSelectionMode,formatSkillSelectionOption,formatArtifactSelectionOption,SELECTION_ICON_STYLE,drawRarityFrame(){},drawPixelSkillFrame(){},getRarity:()=>({name:'普通',uiColor:'#fff'}),addSkillIcon:(scene,x,y,id)=>node('image',[x,y,id]),rarityStyle:()=>({}),makeInteractive:n=>n,centeredHitArea:()=>({})});
 for(const runMode of ['normal','test']) for(const slot of [4,5]){
   const ids=['fireball','poison_cloud','shadow_fist','spinning_blade','healing','parasitic_gu'];
   const scene={runMode,playerData:{level:8,gold:37,skills:ids.map(id=>({id,level:1})),upgradesChosen:[]},
