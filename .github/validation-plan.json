@@ -1,5 +1,5 @@
 {
-  "reason": "六品质透明技能框的接缝、彩色高光、图标净空和选中反馈，覆盖预加载、布局、替换、重开及遗物选择。",
+  "reason": "六品质透明技能框的接缝、无高光配色、图标净空和选中反馈，覆盖预加载、布局、替换、重开及遗物选择。",
   "files": [
     ".github/validation-plan.json",
     "docs/skill-vine-frame.png",
