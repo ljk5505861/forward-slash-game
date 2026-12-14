@@ -59,6 +59,13 @@ for(let row=0;row<rows.length;row++){
   for(let y=33;y<129;y++)for(let x=24;x<120;x++)assert.equal(frames[offset(x,y)+3],0,'clear 96px icon area');
   assert.ok(axis.some(x=>axis.some(y=>y<10&&solid(x,y)&&solid(143-x,161-y))),'leaves on opposite corners');
   assert.ok(!axis.some(x=>axis.some(y=>y<10&&solid(143-x,y))),'clean upper right');
+  if(row>0){
+    for(let p=offset(0,0);p<offset(0,162);p+=4){
+      if(frames[p+3]<128) continue;
+      const rgb=frames.subarray(p,p+3);
+      if(Math.max(...rgb)>220) assert.ok(Math.min(...rgb)<180,rows[row]+" highlights must retain the rarity hue");
+    }
+  }
   colors.add(frames.readUInt32BE(offset(72,18)));
 }
 assert.equal(colors.size,6);
