@@ -20,7 +20,10 @@ function harness(){
 }
 for(const mode of ['normal','test']){
  const s=harness();s.showStartMenu();assert.ok(s.created.some(n=>n.text===GAME_VERSION_LABEL));assert.equal(s.paused,true);assert.equal(s.starts,0);assert.equal(s.choices,0);
- const start=s.created.find(o=>o.handlers.pointerup);assert.ok(start.y>950&&start.y-start.h/2>=920&&start.y+start.h/2<1020);
+ const start=s.created.find(o=>o.handlers.pointerup);assert.ok(start.y-start.h/2>=1030&&start.y+start.h/2<1120);
+ assert.equal(start.w,290,'preserve touch width');
+ assert.equal(Math.max(...s.created.filter(n=>n.y===start.y&&!n.interactive&&n.w).map(n=>n.w)),268);
+ assert.equal(s.created.find(n=>n.key==='cozy-path').y-640+920,1030);
  assert.ok(start.x-start.w/2>200&&start.x+start.w/2<720);
  assert.ok(s.created.some(n=>n.key==='cozy-combat'&&n.x<200));
  start.handlers.pointerup();assert.ok(!start.visible&&!start.interactive);const count=s.created.length;start.handlers.pointerup();assert.equal(s.created.length,count,'double start tap cannot duplicate buttons');

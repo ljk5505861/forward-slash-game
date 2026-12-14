@@ -4,6 +4,7 @@ import { inflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import '../src/skills/handlers/index.js';
+import { SHOP_ITEMS, LEGACY_SHOP_ITEMS } from '../src/config/shopItems.js';
 import { SKILLS } from '../src/config/skills.js';
 import { getRarity } from '../src/config/rarities.js';
 import { createPlayerRuntime } from '../src/config/balance.js';
@@ -119,6 +120,9 @@ function fixture(mode){
   const loads=[],sheets=[];
   const scene={textures:{exists:()=>false},load:{atlas:(...args)=>loads.push(args),image(){},spritesheet(...args){sheets.push(args);}}};
   GameScene.prototype.preload.call(scene);
+  const goods=sheets.find(([key])=>key==='shop-goods');
+  assert.match(goods[1],/shop-goods\.png$/);
+  assert.deepEqual(goods[2],{frameWidth:24,frameHeight:24});
   const sheet=sheets.find(([key])=>key==='skill-frames');
   assert.match(sheet[1],/skill-frames\.png$/);
   assert.deepEqual(sheet[2],{frameWidth:144,frameHeight:162});
@@ -193,3 +197,36 @@ for(const mode of ['normal','test']){
   bar.destroy();
 }
 console.log(`PASS 01174: ${hashes.size} unique transparent named icons, actual Phaser atlas, all skills in both mode card/slot surfaces, selection details, copy and shop`);
+
+// Check the frame selected by the live buy/sell paths, including test-only goods.
+{
+  const rgba=decodeRGBA(readFileSync(new URL('../src/assets/shop-goods.png',import.meta.url)),144,240);
+  const distinct=new Set(), entries=[...SHOP_ITEMS,...LEGACY_SHOP_ITEMS];
+  for(const item of entries){
+    const normal=SHOP_ITEMS.includes(item);
+    const scene=fixture(normal?'normal':'test');
+    scene.shopSystem.normal=normal;
+    const show=(selling)=>{
+      const panel=new ShopPanel(scene);
+      panel.card(normal?{...item,id:selling?item.id:'offer_1',itemId:item.id,units:1}:item,0,selling);
+      const frame=panel.nodes.find(n=>n.kind==='shop-goods'&&n.y===350)?.frame.name;
+      assert.ok(Number.isInteger(frame)&&frame>=0&&frame<60,item.id);
+      assert.ok(panel.nodes.some(n=>n.kind==='shop-goods'&&n.y===418&&n.frame.name===4),'coin and real price');
+      assert.equal(panel.nodes.some(n=>n.kind==='shop-goods'&&n.y===285),normal&&!selling);
+      return frame;
+    };
+    const id=show(false);
+    if(normal) assert.equal(show(true),id,item.id+' resale');
+    const tile=[];
+    for(let row=0;row<24;row++){
+      const offset=((Math.floor(id/6)*24+row)*144+id%6*24)*4;
+      tile.push(rgba.subarray(offset,offset+96));
+    }
+    const pixels=Buffer.concat(tile);
+    const alpha=pixels.filter((_,i)=>i%4===3);
+    assert.ok(alpha.includes(0)&&alpha.filter(a=>a===255).length>65,item.id+' transparent pixel art');
+    distinct.add(createHash('sha256').update(pixels).digest('hex'));
+  }
+  assert.equal(entries.length,55);assert.equal(distinct.size,entries.length);
+  console.log('PASS 55 distinct shop icons, 47 matching resale frames and 8 test-mode goods');
+}

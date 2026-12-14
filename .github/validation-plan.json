@@ -1,7 +1,8 @@
 {
-  "reason": "开场触控与双模式、商店选择及交易和替换、统一字体覆盖的 HUD / 详情 / 设置 / 遗物、生命周期和版本同步。",
+  "reason": "开场与双模式、55 件像素道具图集及出售页一致性、价格与触控热区、锁定刷新及替换、统一字体与 HUD、技能与遗物面板、生命周期和版本同步。",
   "files": [
     ".github/validation-plan.json",
+    "docs/ui-01177-goods.png",
     "docs/ui-01177-shop.png",
     "docs/ui-01177-start.png",
     "package-lock.json",
@@ -14,13 +15,17 @@
     "scripts/validate-01115-game-speed.mjs",
     "scripts/validate-01121-start-menu.mjs",
     "scripts/validate-01124-growth-shop.mjs",
+    "scripts/validate-01163-economy-builds.mjs",
     "scripts/validate-01173-hud-layout.mjs",
+    "scripts/validate-01174-skill-art.mjs",
     "scripts/validate-shop-flow.mjs",
+    "src/assets/shop-goods.png",
     "src/assets/vendor-cart.png",
     "src/config/version.js",
     "src/main.js",
     "src/scenes/GameScene.js",
     "src/ui/ShopPanel.js",
+    "src/ui/shopIcons.js",
     "src/ui/typography.js"
   ],
   "tests": [
