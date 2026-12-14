@@ -101,7 +101,7 @@ export const SHOP_ITEMS = [
   {...attributeItem('calamity_banner','招灾战旗','后续波次怪量 +20%（含精英和Boss前怪潮，小数累计）；Boss本体不增加；唯一持有',160,'banner',0xd87964,{enemyCount:.2},2),maxVisit:4,unique:true},
   {...attributeItem('greed_seal','贪欲血印','击杀金币 +25%，含赏金，小数累计；受到伤害 +10%；唯一持有',64,'greed',0xc87090,{killGoldRate:.25,damageTaken:.1},2),maxVisit:5,unique:true},
   {...attributeItem('golden_piggy_bank','鎏金存钱罐','下次新店起按携带金币收息10%，每店最多30金币；唯一持有',60,'bank',0xf0c76d,{shopInterestRate:.1,shopInterestCap:30},2),maxVisit:4,unique:true},
-  {...attributeItem('merchant_gold_card','行商金卡','新刷出的商品九折，含技能；锁定原价、刷新费不变；唯一持有',70,'card',0xe5c36d,{shopDiscount:.1},2),maxVisit:5,unique:true},
+  {...attributeItem('merchant_gold_card','行商金卡','新刷出的商品九折，含技能；已标价商品和刷新费不变；唯一持有',70,'card',0xe5c36d,{shopDiscount:.1},2),maxVisit:5,unique:true},
 ];
 export const SHOP_SKILL_CHANCE = 0.25;
 export const SHOP_SKILL_PRICES = Object.freeze({COMMON:20,FINE:28,RARE:40,EPIC:56,LEGENDARY:76,MYTHIC:100});

@@ -1,10 +1,15 @@
 {
-  "reason": "开场与双模式、55 件像素道具图集及出售页一致性、价格与触控热区、锁定刷新及替换、统一字体与 HUD、技能与遗物面板、生命周期和版本同步。",
+  "reason": "三选一透明交互、分列摘要和品质框，55 件道具及 51 枚技能图标、取消锁定刷新、购售与换技、双模式入口、HUD、重开及版本。",
   "files": [
     ".github/validation-plan.json",
-    "docs/ui-01177-goods.png",
-    "docs/ui-01177-shop.png",
-    "docs/ui-01177-start.png",
+    "docs/ui-01178-choices320.png",
+    "docs/ui-01178-choices720.png",
+    "docs/ui-01178-goods.png",
+    "docs/ui-01178-open320.png",
+    "docs/ui-01178-open720.png",
+    "docs/ui-01178-selected320.png",
+    "docs/ui-01178-selected720.png",
+    "docs/ui-01178-skills.png",
     "package-lock.json",
     "package.json",
     "scripts/shop-browser-smoke.mjs",
@@ -13,20 +18,26 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01121-start-menu.mjs",
+    "scripts/validate-01116-selection-detail-layout.mjs",
     "scripts/validate-01124-growth-shop.mjs",
+    "scripts/validate-01158-attribute-shop.mjs",
+    "scripts/validate-01162-economy-shop.mjs",
     "scripts/validate-01163-economy-builds.mjs",
-    "scripts/validate-01173-hud-layout.mjs",
     "scripts/validate-01174-skill-art.mjs",
-    "scripts/validate-shop-flow.mjs",
+    "scripts/validate-01176-ui-layout.mjs",
     "src/assets/shop-goods.png",
-    "src/assets/vendor-cart.png",
+    "src/assets/skill-icons.json",
+    "src/assets/skill-icons.png",
+    "src/config/shopItems.js",
     "src/config/version.js",
-    "src/main.js",
     "src/scenes/GameScene.js",
+    "src/systems/ShopSystem.js",
     "src/ui/ShopPanel.js",
+    "src/ui/UpgradePanel.js",
+    "src/ui/selectionFormatters.js",
     "src/ui/shopIcons.js",
-    "src/ui/typography.js"
+    "src/ui/skillIcons.js",
+    "src/ui/uiLayout.js"
   ],
   "tests": [
     "scripts/validate-01121-start-menu.mjs",
@@ -49,6 +60,7 @@
     "scripts/validate-01061-player-info-panel.mjs",
     "scripts/validate-01067-myriad-detail-touch.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
-    "scripts/validate-01115-game-speed.mjs"
+    "scripts/validate-01115-game-speed.mjs",
+    "scripts/validate-01116-selection-detail-layout.mjs"
   ]
 }

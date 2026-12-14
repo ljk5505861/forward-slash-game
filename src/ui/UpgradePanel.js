@@ -18,9 +18,10 @@ export default class UpgradePanel{
     const config=typeof titleOrConfig==='object'?titleOrConfig:{title:titleOrConfig,options:optionsArg,onConfirm:onPickArg};
     this.hide(); this.lastConfig=config; this.isOpen=true; this.state.open(); this.options=config.options||[]; this.mode=resolveSelectionMode(this.options,config.mode); this.onConfirm=config.onConfirm; this.onCancel=config.onCancel; this.skillLayout=this.mode==='card'; this.formatted=this.options.map(option=>this.mode==='icon'?formatArtifactSelectionOption(option):formatSkillSelectionOption(option,this.scene.playerData,this.scene.runMode));
     this.layout=choiceLayout(this.scene.uiLayout?.position,{count:this.formatted.length,hideTitle:config.hideTitle,canCancel:!!this.onCancel});
-    const bg=this.scene.add.rectangle(DESIGN_WIDTH/2,DESIGN_HEIGHT/2,DESIGN_WIDTH,DESIGN_HEIGHT,0x07101f,0.18).setScrollFactor(0).setDepth(DEPTH);
-    const label=config.hideTitle?null:this.scene.add.text(this.onCancel&&this.skillLayout?270:DESIGN_WIDTH/2,this.skillLayout?this.layout.titleY:120,config.title||'选择奖励',{fontFamily:'Arial',fontSize:this.skillLayout?'25px':'36px',color:'#fff',stroke:'#000',strokeThickness:4}).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+1);
-    this.nodes.push(bg); if(label){label.setScale?.(Math.min(1,(this.onCancel&&this.skillLayout?480:650)/Math.max(1,label.width)));this.nodes.push(label);}
+    const bg=this.scene.add.rectangle(DESIGN_WIDTH/2,DESIGN_HEIGHT/2,DESIGN_WIDTH,DESIGN_HEIGHT,0x07101f,this.skillLayout?0:0.18).setScrollFactor(0).setDepth(DEPTH);
+    if(this.skillLayout) makeInteractive(bg);
+    const label=this.skillLayout||config.hideTitle?null:this.scene.add.text(DESIGN_WIDTH/2,120,config.title||'选择奖励',{fontFamily:'Arial',fontSize:'36px',color:'#fff',stroke:'#000',strokeThickness:4}).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+1);
+    this.nodes.push(bg); if(label){label.setScale?.(Math.min(1,650/Math.max(1,label.width)));this.nodes.push(label);}
     if(config.onCancel) this.createCancelButton(config.cancelText||'取消 / 返回');
     this.createIconOptions();
     this.createDetails(null); this.createDebug();
@@ -75,12 +76,11 @@ export default class UpgradePanel{
     this.cards.forEach((card,i)=>{
       const selected=i===index;
       card.redraw(card.root,{x:card.x,y:card.y,width:card.width,height:card.height,rarity:card.rarityId,selected,alpha:selected?1:0.55});
-      card.nodes.forEach(node=>node.setAlpha?.(selected?1:card.skillArt?0.6:0.52));
-      // A named atlas sprite already has its display scale set to the pixel grid.
-      // The rarity-colored selection marker and opacity provide the feedback.
+      if(!card.skillArt)card.nodes.forEach(node=>node.setAlpha?.(selected?1:0.52));
       if(!card.skillArt) card.nodes.forEach(node=>{ if(node!==card.root) this.scene.tweens.add({targets:node,scale:selected?1.08:1,duration:140}); });
     });
-    this.createDetails(this.formatted[index]); this.updateDebug();
+    if(!this.skillLayout||this.cards.length>3)this.createDetails(this.formatted[index]);
+    this.updateDebug();
   }
   clearDetails(){
     if(this.detailMove) this.scene.input?.off('pointermove',this.detailMove);
@@ -125,6 +125,21 @@ export default class UpgradePanel{
   createDetails(formatted){
     this.clearDetails();this.watchDetailShutdown();
     const top=this.detailTop,bottom=this.detailBottom||742;
+    if(this.skillLayout){
+      const singleRow=this.cards.length<=3;
+      const options=singleRow?this.formatted:formatted?[formatted]:[];
+      options.forEach((f,i)=>{
+        const x=singleRow?this.cards[i].x:360;
+        const width=singleRow?210:620;
+        const title=this.detailText(x,top,f.title,{fontStyle:'bold',fontSize:'25px',align:'center',wordWrap:{width,useAdvancedWrap:true}}).setOrigin(.5,0);
+        const change=f.type==='skillLevel'&&f.preview?.changes?.[0];
+        const effect=change?f.levelText+'  '+change:f.choiceSummary||f.preview?.description||f.purposeLines?.[0]||f.detailLines?.[1];
+        const y=top+title.height+9;
+        const summary=this.detailText(x,y,shortLine(effect,singleRow?32:48),{fontSize:'22px',strokeThickness:2,lineSpacing:3,align:'center',wordWrap:{width,useAdvancedWrap:true}}).setOrigin(.5,0);
+        if(summary.height>bottom-y)summary.setScale?.(Math.max(0,bottom-y)/summary.height);
+      });
+      return;
+    }
     const title=this.detailText(44,top,formatted?.title||'点击选项查看技能',{
       fontSize:formatted?'28px':'22px',fontStyle:'bold',color:WHITE,wordWrap:{width:540,useAdvancedWrap:true}});
     if(!formatted)return;
