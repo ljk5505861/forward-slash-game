@@ -157,17 +157,27 @@ function node(kind,args){
 const panelSource=fs.readFileSync(new URL('../src/ui/ShopPanel.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace('export default class','class')+'\nShopPanel;';
 const ShopPanel=vm.runInNewContext(panelSource,{DESIGN_WIDTH:720,DESIGN_HEIGHT:1280,SKILLS,getRarity,formatSkillSelectionOption,drawShopIcon,addSkillIcon:(scene,x,y,id)=>node('image',[x,y,id]),makeInteractive:n=>n});
 {
-  const s=harness();s.add=Object.fromEntries(['text','rectangle','graphics'].map(kind=>[kind,(...args)=>node(kind,args)]));
+  const s=harness();s.add=Object.fromEntries(['text','rectangle','graphics','image'].map(kind=>[kind,(...args)=>node(kind,args)]));
   const panel=s.shopPanel=new ShopPanel(s);
   const entry=offer(s,'iron_blade');panel.show({items:[entry],reason:'first'});assert(s.paused);
-  const initial=panel.nodes.slice();panel.selectedId=entry.id;panel.render();assert(initial.every(n=>n.dead));
-  assert.equal(panel.nodes.filter(n=>n.kind==='text'&&n.text==='铁刃').length,2);
-  panel.buy(entry.id);panel.mode='sell';panel.selectedId='iron_blade';panel.render();
+  const tap=(x,y)=>panel.nodes.find(n=>n.args[0]===x&&n.args[1]===y&&n.callbacks.pointerdown).callbacks.pointerdown();
+  const initial=panel.nodes.slice();
+  assert(initial.some(n=>n.args[2]==='vendor-cart'&&!n.callbacks.pointerdown));
+  assert(!initial.some(n=>n.text==='铁刃'));
+  tap(111,350);assert.equal(panel.selectedId,entry.id);assert(initial.every(n=>n.dead));
+  assert.equal(panel.nodes.filter(n=>n.args[4]===0xffe595).length,8);
+  tap(111,465);assert(entry.locked);tap(595,630);
+  assert.equal(s.shopSystem.currentItems[0],entry);
+  tap(111,350);
+  assert.equal(panel.nodes.filter(n=>n.kind==='text'&&n.text==='铁刃').length,1,'only the selected description carries the name');
+  tap(595,548);assert.equal(s.shopSystem.inventory.length,1);
+  tap(122,764);assert.equal(panel.mode,'sell');tap(111,350);
   assert(panel.nodes.some(n=>n.text==='出售一件 · 4 金币'));
+  tap(595,548);assert.equal(s.shopSystem.inventory.length,0);
   s.playerData.gold=100000;
-  for(const item of SHOP_ITEMS)if(item.id!=='iron_blade')assert(s.shopSystem.buy(offer(s,item.id).id).ok);
+  for(const item of SHOP_ITEMS)assert(s.shopSystem.buy(offer(s,item.id).id).ok);
   panel.page=11;panel.selectedId=null;panel.render();assert.equal(panel.page,11);
-  panel.hide();panel.hide();assert.equal(s.closed,1);assert.equal(panel.nodes.length,0);
+  tap(595,712);panel.hide();assert.equal(s.closed,1);assert.equal(panel.nodes.length,0);
   for(const item of SHOP_ITEMS)assert.doesNotThrow(()=>drawShopIcon(s,0,0,item.icon,item.color));
 }
 console.log('growth shop: 47 reversible items / 27 icons, prices, locks, refunds, skills, six-slot replacement, probabilities, legacy and 12-page inventory lifecycle PASS');

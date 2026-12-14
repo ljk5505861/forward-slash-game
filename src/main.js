@@ -1,3 +1,4 @@
+import { UI_FONT } from './ui/typography.js';
 import Phaser from 'phaser';
 import gameConfig from './config/gameConfig.js';
 import { GAME_VERSION_LABEL } from './config/version.js';
@@ -7,6 +8,8 @@ import './styles.css';
 
 installPostRenderSceneRestart(Phaser);
 installPostRenderTextDestroy(Phaser);
+
+document.body.style.fontFamily = UI_FONT;
 
 const preventGesture = (event) => event.preventDefault();
 
@@ -25,7 +28,7 @@ const createDebugStatusBar = () => {
   bar.style.padding = '4px 8px';
   bar.style.background = 'rgba(41, 40, 62, 0.95)';
   bar.style.color = '#ffffff';
-  bar.style.fontFamily = 'Arial, sans-serif';
+  bar.style.fontFamily = UI_FONT;
   bar.style.fontSize = '12px';
   bar.style.fontWeight = 'bold';
   bar.style.lineHeight = '1.2';
@@ -90,7 +93,7 @@ const showGlobalError = ({ name, message, location }) => {
   panel.style.padding = '12px 14px';
   panel.style.background = 'rgba(190, 0, 0, 0.94)';
   panel.style.color = '#ffffff';
-  panel.style.fontFamily = 'Arial, sans-serif';
+  panel.style.fontFamily = UI_FONT;
   panel.style.fontSize = '16px';
   panel.style.lineHeight = '1.35';
   panel.style.whiteSpace = 'pre-wrap';

@@ -1,3 +1,4 @@
+import { UI_FONT, installUiText } from '../src/ui/typography.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -129,8 +130,9 @@ for(const query of ['', '?debug=1']){
   const elements=new Map();
   const document={getElementById:id=>elements.get(id),createElement:()=>({style:{}}),body:{prepend:el=>elements.set(el.id,el)}};
   const window={location:{search:query}};
-  vm.runInNewContext(statusCode+errorCode+'\nwindow.showError=showGlobalError;', {document,window,GAME_VERSION_LABEL,URLSearchParams});
+  vm.runInNewContext(statusCode+errorCode+'\nwindow.showError=showGlobalError;', {document,window,GAME_VERSION_LABEL,URLSearchParams,UI_FONT});
   const bar=elements.get('debug-status-bar');
+  assert.equal(bar.style.fontFamily,UI_FONT);
   assert.equal(bar.hidden,false);assert.match(bar.textContent,/加载中/);
   window.updateGameDebugStatus(GAME_VERSION_LABEL);
   assert.equal(bar.hidden,query==='');
@@ -140,4 +142,14 @@ for(const query of ['', '?debug=1']){
   assert.match(elements.get('global-error-panel').textContent,/加载失败/);
 }
 assert.ok(!main.includes('const game = new Phaser.Game(gameConfig);\nupdateDebugStatus(GAME_VERSION_LABEL);'),'keep loading visible until scene creation');
+
+
+const factory={text:(x,y,value,style)=>({value,style})};
+installUiText(factory);
+for(const style of [{fontFamily:'Arial',strokeThickness:4},{fontFamily:'monospace',fontStyle:'bold'},{backgroundColor:'#123'}]){
+  const n=factory.text(0,0,'生命 999 / 聚灵玉 · 升级',style);
+  assert.equal(n.style.fontFamily,UI_FONT);
+  assert.equal(n.style.fontStyle,style.fontStyle||(style.backgroundColor?'500':'normal'));
+  assert.ok(n.style.strokeThickness<=2);
+}
 console.log('PASS 01173: resource HUD, long labels, bounds, speed/role/restart controls, debug/load/error visibility and cleanup');
