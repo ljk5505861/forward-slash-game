@@ -58,6 +58,7 @@ export default class GameScene extends Phaser.Scene {
   preload(){
     if(!this.textures.exists('relic-icons')) this.load.atlas('relic-icons',relicIconsUrl,relicIconsAtlasUrl);
     if(!this.textures.exists('skill-icons')) this.load.atlas('skill-icons',skillIconsUrl,skillIconsAtlasUrl);
+    if(!this.textures.exists('skill-frames')) this.load.spritesheet('skill-frames',new URL('../assets/skill-frames.png',import.meta.url).href,{frameWidth:144,frameHeight:162});
     if(!this.textures.exists('skill-slot-frame')) this.load.image('skill-slot-frame',slotFrameUrl);
     if(!this.textures.exists('cozy-combat')) this.load.spritesheet('cozy-combat',combatArtUrl,{frameWidth:48,frameHeight:48});
     if(!this.textures.exists('roadside-props')) this.load.spritesheet('roadside-props',propsArtUrl,{frameWidth:160,frameHeight:160});

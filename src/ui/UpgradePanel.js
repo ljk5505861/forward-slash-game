@@ -2,7 +2,7 @@ import { DESIGN_WIDTH, DESIGN_HEIGHT } from '../config/gameConfig.js';
 import { MAX_SKILL_SLOTS } from '../systems/SkillSystem.js';
 import { SKILLS } from '../config/skills.js';
 import { formatArtifactSelectionOption, formatSkillSelectionOption, resolveSelectionMode, SELECTION_ICON_STYLE, SelectionState } from './selectionFormatters.js';
-import { drawRarityFrame, drawPixelSkillFrame, rarityStyle } from './selectionFrameRenderer.js';
+import { drawRarityFrame, addSkillFrame, drawSkillMarker, rarityStyle } from './selectionFrameRenderer.js';
 import { addSkillIcon } from './skillIcons.js';
 import { getRarity } from '../config/rarities.js';
 import { choiceLayout, uiBounds } from './uiLayout.js';
@@ -43,7 +43,7 @@ export default class UpgradePanel{
       const column=index%columns,row=Math.floor(index/columns),x=startX+column*gapX,y=startY+row*gapY;
       const skillArt=this.skillLayout&&formatted.kind==='skill'&&formatted.skillId;
       const frame=this.scene.add.graphics().setScrollFactor(0).setDepth(DEPTH+1);
-      const redraw=skillArt?drawPixelSkillFrame:drawRarityFrame;
+      const redraw=skillArt?drawSkillMarker:drawRarityFrame;
       redraw(frame,{x,y,width,height,rarity:formatted.rarityId,selected:false});
       let group;
       if(skillArt){
@@ -51,8 +51,9 @@ export default class UpgradePanel{
         const icon=addSkillIcon(this.scene,x,y,formatted.skillId,rows>1?80:96).setScrollFactor(0).setDepth(DEPTH+2);
         const quality=this.scene.add.text(x,y-height/2-20,rarity.name,{fontFamily:'Arial',fontSize:'20px',fontStyle:'bold',color:rarity.uiColor,stroke:'#172333',strokeThickness:4})
           .setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+3);
-        group=[frame,icon,quality];
-        this.nodes.push(icon,quality);
+        const border=addSkillFrame(this.scene,x,y,width,height,rarity.id).setScrollFactor(0).setDepth(DEPTH+1);
+        group=[frame,icon,quality,border];
+        this.nodes.push(icon,quality,border);
       }else group=[frame,...this.createIcon(x,y-8,formatted,index,92)];
       this.nodes.push(frame);
       this.cards[index]={root:frame,nodes:group,x,y,width,height,rarityId:formatted.rarityId,skillArt,redraw};

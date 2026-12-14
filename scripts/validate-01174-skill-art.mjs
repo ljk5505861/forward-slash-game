@@ -26,21 +26,53 @@ const atlas=JSON.parse(readFileSync(new URL('../src/assets/skill-icons.json',imp
 const width=png.readUInt32BE(16),height=png.readUInt32BE(20);
 assert.deepEqual([width,height,png[24],png[25]],[atlas.meta.size.w,atlas.meta.size.h,8,6]);
 assert.deepEqual(Object.keys(atlas.frames).sort(),[...Object.keys(SKILLS),'normal_attack'].sort(),'cover the final registered catalog, plus the real normal attack choice');
-const compressed=[];
-for(let offset=8;offset<png.length;){
-  const size=png.readUInt32BE(offset);
-  if(png.toString('ascii',offset+4,offset+8)==='IDAT')compressed.push(png.subarray(offset+8,offset+8+size));
-  offset+=size+12;
-}
-const scan=inflateSync(Buffer.concat(compressed)), stride=width*4,pixels=Buffer.alloc(stride*height);
-const paeth=(a,b,c)=>{const p=a+b-c,ds=[Math.abs(p-a),Math.abs(p-b),Math.abs(p-c)];return ds[0]<=ds[1]&&ds[0]<=ds[2]?a:ds[1]<=ds[2]?b:c;};
-for(let y=0;y<height;y++){
-  const filter=scan[y*(stride+1)];
-  for(let x=0;x<stride;x++){
-    const pos=y*stride+x,a=x>=4?pixels[pos-4]:0,b=y?pixels[pos-stride]:0,c=y&&x>=4?pixels[pos-stride-4]:0;
-    pixels[pos]=(scan[y*(stride+1)+x+1]+[0,a,b,Math.floor((a+b)/2),paeth(a,b,c)][filter])&255;
+function decodeRGBA(png,width,height){
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20),png[24],png[25]],[width,height,8,6]);
+  const compressed=[];
+  for(let offset=8;offset<png.length;){
+    const size=png.readUInt32BE(offset);
+    if(png.toString('ascii',offset+4,offset+8)==='IDAT')compressed.push(png.subarray(offset+8,offset+8+size));
+    offset+=size+12;
   }
+  const scan=inflateSync(Buffer.concat(compressed)), stride=width*4,pixels=Buffer.alloc(stride*height);
+  const paeth=(a,b,c)=>{const p=a+b-c,ds=[Math.abs(p-a),Math.abs(p-b),Math.abs(p-c)];return ds[0]<=ds[1]&&ds[0]<=ds[2]?a:ds[1]<=ds[2]?b:c;};
+  for(let y=0;y<height;y++){
+    const filter=scan[y*(stride+1)];
+    for(let x=0;x<stride;x++){
+      const pos=y*stride+x,a=x>=4?pixels[pos-4]:0,b=y?pixels[pos-stride]:0,c=y&&x>=4?pixels[pos-stride-4]:0;
+      pixels[pos]=(scan[y*(stride+1)+x+1]+[0,a,b,Math.floor((a+b)/2),paeth(a,b,c)][filter])&255;
+    }
+  }
+  return pixels;
 }
+const pixels=decodeRGBA(png,width,height);
+const frames=decodeRGBA(readFileSync(new URL('../src/assets/skill-frames.png',import.meta.url)),144,972);
+const rows=['COMMON','FINE','RARE','EPIC','LEGENDARY','MYTHIC'];
+const colors=new Set();
+for(let row=0;row<rows.length;row++){
+  const offset=(x,y)=>((row*162+y)*144+x)*4;
+  const solid=(x,y)=>frames[offset(x,y)+3]>128;
+  const axis=Array.from({length:32},(_,i)=>i);
+  for(const edge of [i=>solid(i,81),i=>solid(143-i,81),i=>solid(72,i),i=>solid(72,161-i)]){
+    assert.ok(axis.filter(edge).length>=8,'solid rails on all four sides');
+  }
+  for(let y=33;y<129;y++)for(let x=24;x<120;x++)assert.equal(frames[offset(x,y)+3],0,'clear 96px icon area');
+  assert.ok(axis.some(x=>axis.some(y=>y<10&&solid(x,y)&&solid(143-x,161-y))),'leaves on opposite corners');
+  assert.ok(!axis.some(x=>axis.some(y=>y<10&&solid(143-x,y))),'clean upper right');
+  const base=frames.subarray(offset(72,18),offset(72,18)+3);
+  for(let p=offset(0,0);p<offset(0,162);p+=4){
+    if(frames[p+3]) assert.ok(base.every((c,k)=>frames[p+k]<=c),rows[row]+" frame and vines cannot exceed the flat base color");
+  }
+  if(row>0){
+    for(let p=offset(0,0);p<offset(0,162);p+=4){
+      if(frames[p+3]<128) continue;
+      const rgb=frames.subarray(p,p+3);
+      if(Math.max(...rgb)>220) assert.ok(Math.min(...rgb)<180,rows[row]+" highlights must retain the rarity hue");
+    }
+  }
+  colors.add(frames.readUInt32BE(offset(72,18)));
+}
+assert.equal(colors.size,6);
 const manager=new TextureManager({events:new EventEmitter(),renderer:null,config:{antialias:false}});
 const texture=manager.addAtlas('skill-icons',{width,height},atlas);
 const hashes=new Set();
@@ -84,9 +116,12 @@ function fixture(mode){
 }
 // Verify the production preload and named-frame atlas entry.
 {
-  const loads=[];
-  const scene={textures:{exists:()=>false},load:{atlas:(...args)=>loads.push(args),image(){},spritesheet(){}}};
+  const loads=[],sheets=[];
+  const scene={textures:{exists:()=>false},load:{atlas:(...args)=>loads.push(args),image(){},spritesheet(...args){sheets.push(args);}}};
   GameScene.prototype.preload.call(scene);
+  const sheet=sheets.find(([key])=>key==='skill-frames');
+  assert.match(sheet[1],/skill-frames\.png$/);
+  assert.deepEqual(sheet[2],{frameWidth:144,frameHeight:162});
   assert.equal(loads.length,2);const skillLoad=loads.find(load=>load[0]==='skill-icons');assert.ok(skillLoad);
   assert.match(skillLoad[1],/skill-icons\.png$/);assert.match(skillLoad[2],/skill-icons\.json$/);
 }
@@ -105,9 +140,10 @@ for(const mode of ['normal','test']){
       assert.ok(quality.y-quality.height/2>=panel.layout.hudBottom,'quality label outside HUD');
       assert.ok(quality.y+quality.height/2<card.y-card.height/2);
       assert.ok(card.y+card.height/2<panel.detailTop);
-      assert.ok(frame.rects.length>20);
-      assert.ok(!frame.rects.some(r=>card.x>=r.x&&card.x<r.x+r.w&&card.y>=r.y&&card.y<r.y+r.h),'frame center is transparent');
-      assert.ok(frame.rects.some(r=>r.color===rarity.color));
+      const border=card.nodes[3];
+      assert.equal(border.kind,'skill-frames');
+      assert.equal(border.frame.name,rows.indexOf(rarity.id));
+      assert.deepEqual([border.x,border.y,border.displayWidth,border.displayHeight],[card.x,card.y,card.width,card.height]);
       assert.ok(frame.interactive&&icon.interactive&&quality.interactive);
     }
   }
