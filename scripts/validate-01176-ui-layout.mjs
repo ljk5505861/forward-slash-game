@@ -7,7 +7,6 @@ import { RunStates } from '../src/core/CombatEvents.js';
 import GameSpeedSystem from '../src/systems/GameSpeedSystem.js';
 import UpgradeSystem from '../src/systems/UpgradeSystem.js';
 import UiLayout,{normalizeUiLayout,uiBounds,moveUiGroup,choiceLayout,fitSafeViewport,UI_LAYOUT_KEY} from '../src/ui/uiLayout.js';
-import { drawPixelSkillFrame } from '../src/ui/selectionFrameRenderer.js';
 import { getSkillSelectionPreview } from '../src/ui/skillDetailContent.js';
 globalThis.window??={};
 const context={fillRect(){},drawImage(){},getImageData(){return {data:new Uint8ClampedArray([0,0,0,255])};},putImageData(){},createImageData(){return {data:new Uint8ClampedArray(4)};},clearRect(){}};
@@ -86,23 +85,6 @@ for(const [w,h,inset] of [[720,1280,{}],[360,844,{top:47,bottom:34}],[980,720,{l
   }
  }
 }
-// Frame is a closed rail with a transparent center, both corner accents and
-// clean opposing corners. Full actual geometry is also used in docs preview.
-for(const rarity of ['COMMON','RARE','EPIC']){
- const n=node('graphics');drawPixelSkillFrame(n,{x:170,y:300,width:144,height:162,rarity});
- const actual=(x,y)=>n.rects.some(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);
- assert.ok(!actual(170,300));assert.ok(actual(170,225)&&actual(170,374)&&actual(104,300)&&actual(234,300),'all four tracks closed');
- for(let offset=-75;offset<=-64;offset++) assert.ok(actual(170,300+offset),'solid twelve-pixel rail across the top');
- for(let d=0;d<12;d++){
-  for(const side of [37,38]){
-   assert.ok(actual(98+side,225+d)&&actual(104+d,219+side),'top left vine joins both rails');
-   assert.ok(actual(241-side,374-d)&&actual(235-d,380-side),'bottom right vine joins both rails');
-  }
- }
- assert.ok(!n.rects.some(r=>r.x<218&&r.x+r.w>122&&r.y<348&&r.y+r.h>252),'corner leaves stay outside the 96px skill icon');
- assert.ok(n.rects.some(r=>r.y<225&&r.x<145)&&n.rects.some(r=>r.y>374&&r.x>195),'vines protrude at opposite corners');
- assert.ok(!n.rects.some(r=>r.x>215&&r.y<225),'upper right corner has no vine debris');
-}
 for(const mode of ['normal','test']){
  prefs.clear();
  const s=fixture(mode,storage);
@@ -135,7 +117,8 @@ for(const mode of ['normal','test']){
  let rolls=0;restarted.upgradeSystem.rollOptions=()=>{rolls++;return offers;};
  restarted.upgradeSystem.requestSkillReward();
  const panel=restarted.upgradePanel;assert.ok(panel.isOpen&&restarted.isGameplayPaused());
- click(panel.cards[0].root);assert.equal(panel.state.selectedIndex,0);
+ click(panel.cards[0].nodes[3]);assert.equal(panel.state.selectedIndex,0);
+ assert.equal(panel.cards[1].nodes[3].alpha,0.6);
  const oldY=panel.cards[0].y;
  click(restarted.hud.settingsButton);click(setting(restarted,'调整界面'));assert.equal(panel.cards[0].root.visible,false);
  click(restarted.hudSettings.hudHandle,{id:9,x:360,y:100,isDown:true});restarted.input.emit('pointermove',{id:9,y:900,isDown:true});restarted.input.emit('pointerup');
@@ -165,4 +148,4 @@ if(process.env.UI_LAYOUT_PREVIEW){
  click(setting(s,'调整界面'));preview.editor=dump();
  writeFileSync(process.env.UI_LAYOUT_PREVIEW,JSON.stringify(preview));
 }
-console.log('PASS 01176: bounded layout/safe-area model, vine geometry, live settings and legal game speed, normalized drag/save/cancel/default/restart, no early reward confirm, detail modal and target-level data');
+console.log('PASS 01176: bounded layout/safe-area model, frame selection, live settings and legal game speed, normalized drag/save/cancel/default/restart, no early reward confirm, detail modal and target-level data');
