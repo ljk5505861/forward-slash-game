@@ -193,10 +193,12 @@ for(const [id,bounty,expected] of [['elite','bounty_badge',115],['berserker_boss
 // Real shop text shows the transaction quote and each complete mechanism fits the three-line item area.
 {
   const f=fixture(),s=f.s;const panel=s.shopPanel=new ShopPanel(s);
-  for(const id of ids)assert(panel.wrap(cfg(id).description,25).length<=3,id+' complete description');
+  for(const id of ids)assert(panel.wrap(cfg(id).description,18).length<=3,id+' complete description');
   f.buy('merchant_gold_card');s.shopSystem.visits=2;s.shopSystem.currentItems=[];s.shopSystem.generateItems();
   const o=s.shopSystem.currentItems.find(o=>o.kind==='item');panel.show({items:s.shopSystem.currentItems,reason:'fixture'});
-  panel.selectedId=o.id;panel.render();assert(panel.nodes.some(n=>n.text==='购买 · '+o.price+' 金币'));
+  panel.selectedId=o.id;panel.render();const column=s.shopSystem.currentItems.indexOf(o);
+  assert(panel.nodes.some(n=>n.y===418&&n.x===155+150*column&&n.text===String(o.price)),'discounted quote under the selected product');
+  assert(panel.nodes.some(n=>n.x===615&&n.y===546&&n.text==='购买'));
   panel.hide({resume:false});assert.equal(panel.nodes.length,0);f.destroy();
 }
 

@@ -53,7 +53,7 @@ try {
         await page.screenshot({path:'test-artifacts/shop/'+name+'-'+mode+'-reward-cancel.png'});
         await rewardTap(170,294);await rewardTap(170,294);await rewardTap(140+(slot%3)*220,604);
         assert(await page.evaluate(({slot,mode})=>s.playerData.skills[slot].id==='sword_wave'&&s.upgradeSystem.pending===0&&!s.upgradePanel.isOpen&&(mode==='normal'?(s.shopPanel.isOpen&&s.isGameplayPaused()&&s.shopSystem.visits===1):!s.isGameplayPaused()),{slot,mode}),'fifth/sixth slot opens normal shop once; test mode resumes combat');
-        if(mode==='normal') await rewardTap(537,1022);
+        if(mode==='normal') await rewardTap(615,694);
       }
       await page.evaluate(()=>{s.runMode='normal';s.skillSystem.reset();s.playerData.skills=[];});
       await page.evaluate(async()=>{
@@ -74,18 +74,18 @@ try {
         await page.touchscreen.tap(box.x+x*box.width/720,box.y+y*box.height/1280);
         await pause(80);
       };
-      await tap(111,410);await page.screenshot({path:'test-artifacts/shop/'+name+'-buy.png'});
-      await tap(360,808);
+      await tap(138,350);await page.screenshot({path:'test-artifacts/shop/'+name+'-buy.png'});
+      await tap(615,546);
       assert.equal(await page.evaluate(()=>s.shopSystem.inventory.length),1,'touch buys item');
       assert.equal(await page.evaluate(()=>s.playerData.gold),192);
-      await tap(277,566);assert(await page.evaluate(()=>s.shopSystem.currentItems[1].locked),'touch locks');
-      await tap(537,934);assert.equal(await page.evaluate(()=>s.playerData.gold),188);
+      await tap(345,285);assert(await page.evaluate(()=>s.shopSystem.currentItems[1].locked),'touch locks');
+      await tap(615,620);assert.equal(await page.evaluate(()=>s.playerData.gold),188);
       assert.equal(await page.evaluate(()=>s.shopSystem.currentItems[1].itemId),'life_stone');
-      await tap(183,934);await tap(111,410);
+      await tap(96,722);await tap(138,350);
       await page.screenshot({path:'test-artifacts/shop/'+name+'-sell.png'});
-      await tap(360,808);assert.equal(await page.evaluate(()=>s.shopSystem.inventory.length),0);
+      await tap(615,546);assert.equal(await page.evaluate(()=>s.shopSystem.inventory.length),0);
       assert.equal(await page.evaluate(()=>s.playerData.gold),192);
-      await tap(183,934);
+      await tap(96,722);
       // Real skill acquire / upgrade / replacement through touch, with deterministic offers.
       await page.evaluate(()=>{
         const cfg=skillCatalog.healing;
@@ -93,26 +93,26 @@ try {
           icon:cfg.short,rarity:cfg.rarity,price:20,locked:false,type:'newSkill'};
         s.shopPanel.render();
       });
-      await tap(111,410);await tap(132,808);
-      assert.deepEqual(await page.evaluate(()=>s.shopPanel.nodes.filter(n=>n.type==='Text'&&[662,668].includes(n.y)&&n.getBounds().bottom>780).map(n=>n.text)),[],'skill details must stay above purchase buttons');
+      await tap(138,350);await tap(122,688);
+      assert.deepEqual(await page.evaluate(()=>s.shopPanel.nodes.filter(n=>n.type==='Text'&&n.y===543&&n.getBounds().bottom>656).map(n=>n.text)),[],'skill details must stay above purchase buttons');
       await page.screenshot({path:'test-artifacts/shop/'+name+'-skill-details.png'});
-      await tap(360,808);assert.equal(await page.evaluate(()=>s.skillSystem.getLevel('healing')),1);
+      await tap(615,546);assert.equal(await page.evaluate(()=>s.skillSystem.getLevel('healing')),1);
       await page.evaluate(()=>{
         s.shopSystem.purchased.delete('healing_offer');s.shopPanel.selectedId='healing_offer';s.shopPanel.render();
       });
-      await tap(360,808);assert.equal(await page.evaluate(()=>s.skillSystem.getLevel('healing')),2);
+      await tap(615,546);assert.equal(await page.evaluate(()=>s.skillSystem.getLevel('healing')),2);
       await page.evaluate(()=>{
         s.skillSystem.reset();
         s.playerData.skills=Object.keys(skillCatalog).filter(id=>id!=='healing').slice(0,6).map(id=>({id,level:1}));
         s.shopSystem.purchased.delete('healing_offer');s.shopPanel.render();
         window.beforeReplaceGold=s.playerData.gold;
       });
-      await tap(360,808);assert.equal(await page.evaluate(()=>s.shopPanel.mode),'replace');
-      await tap(190,850);assert.equal(await page.evaluate(()=>s.shopPanel.mode),'buy');
+      await tap(615,546);assert.equal(await page.evaluate(()=>s.shopPanel.mode),'replace');
+      await tap(190,741);assert.equal(await page.evaluate(()=>s.shopPanel.mode),'buy');
       assert(await page.evaluate(()=>s.playerData.gold===beforeReplaceGold),'cancel costs nothing');
-      await tap(360,808);await tap(580,590);
+      await tap(615,546);await tap(580,590);
       await page.screenshot({path:'test-artifacts/shop/'+name+'-replacement.png'});
-      await tap(530,850);assert.equal(await page.evaluate(()=>s.playerData.skills[5].id),'healing');
+      await tap(530,741);assert.equal(await page.evaluate(()=>s.playerData.skills[5].id),'healing');
       assert(await page.evaluate(()=>s.playerData.gold===beforeReplaceGold-20));
       assert.deepEqual(await page.evaluate(()=>{
         const overflow=[];
@@ -125,8 +125,8 @@ try {
             const pages=expanded?Number(s.shopPanel.nodes.find(n=>n.type==='Text'&&n.text.includes(' 下一页'))?.text.match(/\/(\d+)/)?.[1]||1):1;
             for(let index=0;index<pages;index++){
               s.shopPanel.detailPage=index;s.shopPanel.render();
-              for(const node of s.shopPanel.nodes.filter(n=>n.type==='Text'&&[662,668].includes(n.y))){
-                const b=node.getBounds();if(b.bottom>780||b.right>700)overflow.push({id:cfg.id,expanded,index,text:node.text});
+              for(const node of s.shopPanel.nodes.filter(n=>n.type==='Text'&&n.y===543)){
+                const b=node.getBounds();if(b.bottom>656||b.right>510)overflow.push({id:cfg.id,expanded,index,text:node.text});
               }
             }
           }
@@ -146,10 +146,10 @@ try {
         assert.deepEqual(await page.evaluate(()=>s.shopPanel.nodes.filter(n=>n.type==='Text').filter(n=>{
           const b=n.getBounds();return b.left<20||b.right>700||b.bottom>1100;
         }).map(n=>n.text)),[],'text stays inside safe width');
-        assert.deepEqual(await page.evaluate(()=>s.shopPanel.nodes.filter(n=>n.type==='Text'&&n.text.startsWith('×')&&n.getBounds().bottom>557).map(n=>n.text)),[],'owned counts must stay above pagination buttons');
-        if(i<3)await tap(472,584);
+        assert.deepEqual(await page.evaluate(()=>s.shopPanel.nodes.filter(n=>n.type==='Text'&&n.text.includes('×')&&n.getBounds().bottom>436).map(n=>n.text)),[],'owned counts must stay above pagination buttons');
+        if(i<3)await tap(490,465);
       }
-      await tap(537,1022);
+      await tap(615,694);
       assert.equal(await page.evaluate(()=>s.shopPanel.isOpen),false);
       assert.equal(await page.evaluate(()=>s.shopSystem.currentShopReason),null);
       assert.equal(await page.evaluate(()=>s.isGameplayPaused()),false);

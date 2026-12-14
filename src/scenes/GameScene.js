@@ -1,3 +1,4 @@
+import { installUiText } from '../ui/typography.js';
 import Phaser from 'phaser';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../config/gameConfig.js';
 import { BALANCE, createPlayerRuntime } from '../config/balance.js';
@@ -55,6 +56,9 @@ const updateDebugStatus = (message) => window.updateGameDebugStatus?.(message);
 
 export default class GameScene extends Phaser.Scene {
   constructor(){ super('GameScene'); this.initStage='尚未开始'; }
+  init(){
+    if (!this.uiTextInstalled) { installUiText(this.add); this.uiTextInstalled=true; }
+  }
   preload(){
     if(!this.textures.exists('relic-icons')) this.load.atlas('relic-icons',relicIconsUrl,relicIconsAtlasUrl);
     if(!this.textures.exists('skill-icons')) this.load.atlas('skill-icons',skillIconsUrl,skillIconsAtlasUrl);
@@ -62,6 +66,8 @@ export default class GameScene extends Phaser.Scene {
     if(!this.textures.exists('skill-slot-frame')) this.load.image('skill-slot-frame',slotFrameUrl);
     if(!this.textures.exists('cozy-combat')) this.load.spritesheet('cozy-combat',combatArtUrl,{frameWidth:48,frameHeight:48});
     if(!this.textures.exists('roadside-props')) this.load.spritesheet('roadside-props',propsArtUrl,{frameWidth:160,frameHeight:160});
+    if(!this.textures.exists('shop-goods')) this.load.spritesheet('shop-goods',new URL('../assets/shop-goods.png',import.meta.url).href,{frameWidth:24,frameHeight:24});
+    if(!this.textures.exists('vendor-cart')) this.load.image('vendor-cart',new URL('../assets/vendor-cart.png',import.meta.url).href);
     if(!this.textures.exists('cozy-path')) this.load.image('cozy-path',pathArtUrl);
   }
   clearRunUiReferences(){
@@ -85,6 +91,8 @@ export default class GameScene extends Phaser.Scene {
   configureWorld(){ const width=BALANCE.stageWorldWidth||12400; this.physics.world.setBounds(0,0,width,DESIGN_HEIGHT); this.cameras.main.setBounds(0,0,width,DESIGN_HEIGHT); }
   configurePlayerCamera(){ const camera=this.cameras.main; const anchor=this.balance.camera?.playerScreenAnchorX ?? 0.5; const offsetX=DESIGN_WIDTH*(anchor-0.5); camera.startFollow(this.player,false,1,0,offsetX,0); installSmoothCameraRendering(this); }
   configurePixelArt(){
+    if(this.textures.exists('shop-goods')) this.textures.get('shop-goods').setFilter(Phaser.Textures.FilterMode.NEAREST);
+    if(this.textures.exists('vendor-cart')) this.textures.get('vendor-cart').setFilter(Phaser.Textures.FilterMode.NEAREST);
     if(this.textures.exists('relic-icons')) this.textures.get('relic-icons').setFilter(Phaser.Textures.FilterMode.NEAREST);
     if(this.textures.exists('skill-icons')) this.textures.get('skill-icons').setFilter(Phaser.Textures.FilterMode.NEAREST);
     if(this.textures.exists('cozy-combat')) this.textures.get('cozy-combat').setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -158,29 +166,41 @@ export default class GameScene extends Phaser.Scene {
     this.startMenu?.destroy(true);
     const panel=this.add.container(0,0).setScrollFactor(0).setDepth(20000);
     this.startMenu=panel;
-    panel.add(this.add.rectangle(DESIGN_WIDTH/2,DESIGN_HEIGHT/2,DESIGN_WIDTH,DESIGN_HEIGHT,0x101c30,1).setInteractive());
-    const label=(y,text,size=28,color='#e9efff')=>this.add.text(DESIGN_WIDTH/2,y,text,{fontFamily:'Arial',fontSize:`${size}px`,color,align:'center',wordWrap:{width:DESIGN_WIDTH-100}}).setOrigin(0.5);
-    const button=(y,text,onClick)=>{
-      const bg=this.add.rectangle(DESIGN_WIDTH/2,y,440,78,0x294b70).setStrokeStyle(2,0x75baff).setInteractive({useHandCursor:true});
-      bg.on('pointerup',onClick);
-      panel.add([bg,label(y,text)]);
-      return bg;
+    // Menu-only sprites cover the combat HUD without moving the player's body.
+    panel.add(this.add.image(360,750,'cozy-path').setDisplaySize(720,1280).setInteractive());
+    panel.add(this.add.rectangle(360,510,720,1020,0x519bd1).setInteractive());
+    panel.add(this.add.rectangle(360,1188,720,184,0x2b2a3f));
+    panel.add(this.add.image(108,1033,'cozy-combat',0).setOrigin(.5,1).setDisplaySize(132,132));
+    panel.add(this.add.image(652,1030,'roadside-props',2).setOrigin(.5,1).setDisplaySize(78,78));
+    const label=(x,y,text,size,weight='normal',color='#fff9eb')=>this.add.text(x,y,text,{
+      fontSize:size+'px',fontStyle:weight,color,stroke:'#244868',strokeThickness:size<30?1:0,
+    }).setOrigin(.5);
+    const button=(x,y,width,text,onClick)=>{
+      const parts=[];
+      // Stepped corners and a flat ochre lower edge, with one continuous hit area.
+      for(const [inset,dy,colour] of [[0,5,0x483126],[0,0,0x573925],[4,0,0xda963e],[8,-2,0xffda8a]]){
+        const w=width-inset*2,h=80-inset*2;
+        parts.push(this.add.rectangle(x,y+dy,w-20,h,colour),
+          this.add.rectangle(x,y+dy,w-8,h-8,colour),this.add.rectangle(x,y+dy,w,h-20,colour));
+      }
+      const hit=this.add.rectangle(x,y,Math.max(width,290),80,0,0).setInteractive({useHandCursor:true});
+      hit.on('pointerup',onClick);
+      parts.push(hit,label(x,y,text,34,'600','#442d20'));
+      panel.add(parts);
+      return ()=>{hit.disableInteractive();parts.forEach(part=>part.setVisible(false));};
     };
-    panel.add([label(330,'自动战斗肉鸽',44),label(395,'打造属于你的技能体系',24,'#a9bbd3')]);
-    const start=button(620,'开始游戏',()=>{
+    panel.add(label(116,76,'自动战斗肉鸽',25,'500'));
+    const hideStart=button(542,1072,268,'开始游戏',()=>{
       if(this.modeChoicesShown) return;
       this.modeChoicesShown=true;
-      start.disableInteractive();
-      start.setVisible(false);
-      startLabel.setVisible(false);
-      button(560,'普通游戏',()=>this.startRun('normal'));
-      panel.add(label(625,'无开局技能，从战斗中逐步成长',22,'#a9bbd3'));
-      button(750,'测试模式',()=>this.startRun('test'));
-      panel.add(label(815,'开局三选一 · 全品质随机技能',22,'#a9bbd3'));
+      hideStart();
+      button(360,494,362,'普通游戏',()=>this.startRun('normal'));
+      panel.add(label(360,570,'无开局技能，从战斗中逐步成长',23));
+      button(360,674,362,'测试模式',()=>this.startRun('test'));
+      panel.add(label(360,750,'开局三选一 · 全品质随机技能',23));
     });
-    const startLabel=panel.list[panel.list.length-1];
     this.modeChoicesShown=false;
-    panel.add(label(1090,GAME_VERSION_LABEL,22,'#a9bbd3'));
+    panel.add(label(659,1250,GAME_VERSION_LABEL,17,'normal','#ccd1de'));
   }
   startRun(mode){
     if(this.runMode!==null||!['normal','test'].includes(mode)) return false;
