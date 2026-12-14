@@ -32,62 +32,76 @@ export function drawRarityFrame(graphics, { x, y, width, height, rarity, selecte
   return graphics;
 }
 
-// Original low-resolution (72 × 81) pixel frame. The four-sided material
-// rail and two continuous winding plant strands share one rarity palette.
+// Half-resolution sprite. The same curled shoot wraps the opposite corner
+// after a half turn. Empty pixels leave the rail or the sky visible.
 const FRAME_W=72, FRAME_H=81;
+const SHOOT=[
+  '        1',
+  '       171',
+  '      1571',
+  '11111156421',
+  ' 1766545421',
+  '  145654321    11111111',
+  '   123443211111455554321',
+  '     11134554356543211',
+  '      1456654565421',
+  '     1455433454311',
+  '    145421112211',
+  '   1454321',
+  '  1455321',
+  '  1553141',
+  '  1541561',
+  '  1315651',
+  '  1156541',
+  ' 11565421',
+  ' 1565431',
+  '1565421',
+  '155421',
+  '15421',
+  '14321',
+  '13421',
+  ' 1321',
+  '  121',
+  '   11',
+];
+
 function makeVineFrame(){
   const cells=Array.from({length:FRAME_H},()=>new Uint8Array(FRAME_W));
-  const put=(x,y,c,reverse=false)=>{if(reverse){x=FRAME_W-1-x;y=FRAME_H-1-y;}if(x>=0&&x<FRAME_W&&y>=0&&y<FRAME_H)cells[y][x]=c;};
-  const shape=(inset,cut,c)=>{
-    for(let y=inset;y<FRAME_H-inset;y++)for(let x=inset;x<FRAME_W-inset;x++){
-      const dx=Math.min(x-inset,FRAME_W-inset-1-x),dy=Math.min(y-inset,FRAME_H-inset-1-y);
-      if(dx+dy>=cut)put(x,y,c);
-    }
-  };
-  // Four concentric stair-step rails, followed by a completely clear interior.
-  shape(3,6,1); shape(4,5,2); shape(5,4,3); shape(6,3,4); shape(7,3,0);
-  function line(points,r,c,reverse){
-    for(let i=1;i<points.length;i++){
-      let [x,y]=points[i-1];const [ex,ey]=points[i];const dx=Math.abs(ex-x),dy=-Math.abs(ey-y),sx=x<ex?1:-1,sy=y<ey?1:-1;let err=dx+dy;
-      for(;;){
-        for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++)if(xx*xx+yy*yy<=r*r+1)put(x+xx,y+yy,c,reverse);
-        if(x===ex&&y===ey)break;const e2=2*err;if(e2>=dy){err+=dy;x+=sx;}if(e2<=dx){err+=dx;y+=sy;}
-      }
+  // Wide enamel face with the bevel on the lower and right edges.
+  for(let y=0;y<FRAME_H;y++){
+    for(let x=0;x<FRAME_W;x++){
+      const dx=Math.min(x,FRAME_W-1-x)-3;
+      const dy=Math.min(y,FRAME_H-1-y)-3;
+      const depth=Math.min(dx,dy,Math.floor((dx+dy-9)/1.5));
+      if(depth<0||depth>=5) continue;
+      const lower=dy<dx ? y>FRAME_H/2 : x>FRAME_W/2;
+      cells[y][x]=depth===(lower?0:4)?2:4;
     }
   }
-  function leaf(points,c,reverse){
-    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
-    for(let y=Math.min(...ys);y<=Math.max(...ys);y++)for(let x=Math.min(...xs);x<=Math.max(...xs);x++){
-      let inside=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const [xi,yi]=points[i],[xj,yj]=points[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)inside=!inside;}
-      if(inside)put(x,y,c,reverse);
+  SHOOT.forEach((row,y)=>{
+    for(let x=0;x<row.length;x++){
+      if(row[x]===' ') continue;
+      cells[y][x]=cells[FRAME_H-1-y][FRAME_W-1-x]=Number(row[x]);
     }
-    line([...points,points[0]],0,1,reverse);
-  }
-  for(const reverse of [false,true]){
-    // The slimmer companion curves from the horizontal edge into the vertical
-    // edge. The brighter strand crosses alternately over and around the rail.
-    const companion=[[28,5],[25,7],[20,7],[16,4],[13,3],[9,5],[7,10],[4,13],[2,17],[3,21],[7,24],[6,28]];
-    line(companion,1,1,reverse);line(companion,0,3,reverse);
-    const main=[[25,3],[22,1],[18,2],[16,6],[13,8],[9,7],[5,8],[2,12],[2,16],[6,19],[8,22],[6,25],[3,28]];
-    line(main,1,1,reverse);line(main,0,4,reverse);
-    // Two pointed, veined leaves, not decorative dots or rectangular blocks.
-    leaf([[18,5],[22,6],[25,8],[29,11],[24,12],[20,11],[17,8]],3,reverse);
-    line([[18,7],[21,9],[25,10],[27,11]],0,4,reverse);
-    leaf([[5,20],[9,20],[13,23],[15,29],[10,27],[7,25],[5,23]],3,reverse);
-    line([[7,21],[9,23],[12,26],[14,28]],0,4,reverse);
-    // Small lit turns, visible as the vine weaves across the rail.
-    line([[22,1],[19,2],[17,4]],0,5,reverse);
-    line([[2,12],[2,15],[4,17]],0,5,reverse);
-  }
-  const runs=[];for(let y=0;y<FRAME_H;y++){const row=cells[y];for(let x=0;x<FRAME_W;){const c=row[x];let end=x+1;while(end<FRAME_W&&row[end]===c)end++;if(c)runs.push([x,y,end-x,c]);x=end;}}
+  });
+  const runs=[];
+  cells.forEach((row,y)=>{
+    for(let x=0;x<FRAME_W;){
+      const c=row[x];
+      let end=x+1;
+      while(end<FRAME_W&&row[end]===c) end++;
+      if(c) runs.push([x,y,end-x,c]);
+      x=end;
+    }
+  });
   return runs;
 }
 const VINE_RUNS=makeVineFrame();
 const mix=(a,b,t)=>[16,8,0].reduce((rgb,shift)=>rgb|(Math.round(((a>>shift)&255)*(1-t)+((b>>shift)&255)*t)<<shift),0);
 export function drawPixelSkillFrame(graphics,{x,y,width,height,rarity,selected=false}){
   const quality=getRarity(rarity),color=quality.color;
-  const base=quality.id==='COMMON'?0xc9ddeb:quality.id==='RARE'?0x397bdc:color;
-  const palette=[0,mix(base,0x10223c,.66),mix(base,0x15243a,.36),base,mix(base,0xf3fbff,.42),color];
+  const base=quality.id==='COMMON'?0xbad4f5:quality.id==='RARE'?0x104aff:color;
+  const palette=[0,mix(base,0x03153b,.85),mix(base,0x072153,.54),mix(base,0x102959,.28),base,mix(base,0xffffff,.45),mix(base,0xffffff,.85),color];
   const left=x-width/2,top=y-height/2,sx=width/FRAME_W,sy=height/FRAME_H;
   graphics.clear();
   for(let c=1;c<palette.length;c++){

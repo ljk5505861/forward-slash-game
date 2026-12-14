@@ -92,6 +92,8 @@ for(const rarity of ['COMMON','RARE','EPIC']){
  const n=node('graphics');drawPixelSkillFrame(n,{x:170,y:300,width:144,height:162,rarity});
  const actual=(x,y)=>n.rects.some(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);
  assert.ok(!actual(170,300));assert.ok(actual(170,225)&&actual(170,374)&&actual(104,300)&&actual(234,300),'all four tracks closed');
+ for(let offset=-74;offset<=-67;offset++) assert.ok(actual(170,300+offset),'solid eight-pixel face across the top');
+ assert.ok(!n.rects.some(r=>r.x<218&&r.x+r.w>122&&r.y<348&&r.y+r.h>252),'corner leaves stay outside the 96px skill icon');
  assert.ok(n.rects.some(r=>r.y<225&&r.x<145)&&n.rects.some(r=>r.y>374&&r.x>195),'vines protrude at opposite corners');
  assert.ok(!n.rects.some(r=>r.x>215&&r.y<225),'upper right corner has no vine debris');
 }
