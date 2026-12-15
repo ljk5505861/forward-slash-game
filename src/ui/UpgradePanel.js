@@ -126,7 +126,6 @@ export default class UpgradePanel{
   }
   createDetails(formatted){
     this.clearDetails();this.watchDetailShutdown();
-    const upgrade=this.skillTrio&&formatted?.type==='skillLevel';
     const top=this.detailTop,bottom=this.detailBottom||742;
     const title=this.detailText(44,top,formatted?.title||'点击选项查看技能',{
       fontSize:formatted?(this.skillTrio?'30px':'28px'):'22px',fontStyle:'bold',color:WHITE,wordWrap:{width:540,useAdvancedWrap:true}});
@@ -140,19 +139,32 @@ export default class UpgradePanel{
     makeInteractive(bang);
     const open=(_p,_x,_y,event)=>{event?.stopPropagation?.();this.showInfo(formatted);};
     info.on('pointerdown',open);bang.on('pointerdown',open);
-    const bodyTop=top+Math.max(title.height,40)+(upgrade?3:7);
+    const bodyTop=top+Math.max(title.height,40)+7;
     const moving=[];let y=bodyTop;
-    const append=(value,style={})=>{if(!value)return;const node=this.detailText(44,y,value,style);moving.push({node,y});y+=node.height+(upgrade?3:6);};
+    const append=(value,style={},gap=6)=>{
+      if(!value)return;
+      const node=this.detailText(44,y,value,style);
+      moving.push({node,y});
+      y+=node.height+gap;
+    };
     const preview=formatted.preview;
     if(preview){
-      append(shortLine(preview.description||preview.effect,60),{fontStyle:'bold',fontSize:this.skillTrio?'25px':'23px'});
-      if(formatted.type==='skillLevel'){
+      append(shortLine(preview.description||preview.effect,60),{fontStyle:'bold',fontSize:this.skillTrio?'25px':'23px'},this.skillTrio?20:6);
+      if(!this.skillTrio&&formatted.type==='skillLevel'){
         const changes=preview.changes.slice(0,3);
         append(`Lv.${formatted.currentLevel} → Lv.${preview.level}${changes.length?'  '+changes.join(' · '):''}`,{color:'#fff1aa'});
       }else if(formatted.type==='myriadCopySkill')append(`复制 Lv.${preview.level}`);
-      for(const row of formatted.milestoneRows||[])append(`Lv.${row.level}  ${shortLine(row.text,32)}${row.activatesNow?'（本次激活）':''}`,{color:row.activatesNow?'#ffd166':this.skillTrio?'#a2b6ca':WHITE,fontSize:this.skillTrio?'22px':'20px'});
+      for(const row of formatted.milestoneRows||[]){
+        const text=`Lv.${row.level}  ${shortLine(row.text,32)}`;
+        if(this.skillTrio){
+          append(text,{color:row.activatesNow?'#ffffff':'#c3d6e7',fontSize:'22px',fontStyle:row.activatesNow?'bold':'normal'},13);
+        }else{
+          append(text+(row.activatesNow?'（本次激活）':''),{color:row.activatesNow?'#ffd166':WHITE,fontSize:'20px'});
+        }
+      }
     }else append((formatted.detailLines||[]).slice(1).join('\n'));
-    this.scrollDetail(moving,bodyTop,Math.max(bodyTop+1,bottom-21),DEPTH+3);
+    const fits=this.skillTrio&&moving.length&&moving.at(-1).y+moving.at(-1).node.height<=bottom;
+    this.scrollDetail(moving,bodyTop,Math.max(bodyTop+1,fits?bottom:bottom-21),DEPTH+3);
   }
   showInfo(formatted,restoring=false){
     if(!formatted||this.infoOpen||(!restoring&&this.scene.hudSettings?.isOpen))return;

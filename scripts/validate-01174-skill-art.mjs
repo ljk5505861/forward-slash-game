@@ -174,10 +174,14 @@ for(const mode of ['normal','test']){
     panel.select(0);
     const bang=panel.detailNodes.find(n=>n.text==='!');
     assert.equal(bang.x,676);
+    assert.ok(!panel.detailNodes.some(n=>/→|本次激活/.test(n.text)));
+    let previous=panel.detailNodes.find(n=>n.text==='提高攻击速度与闪避率');
     for(const threshold of [3,6,9]){
       const line=panel.detailNodes.find(n=>n.text?.startsWith('Lv.'+threshold+'  '));
       assert.equal(line.x,44);
-      assert.equal(line.style.color,level+1===threshold?'#ffd166':'#a2b6ca');
+      assert.ok(line.y-previous.y-previous.height>=(threshold===3?20:13));
+      previous=line;
+      assert.equal(line.style.color,level+1===threshold?'#ffffff':'#c3d6e7');
     }
     panel.hide();
   }
