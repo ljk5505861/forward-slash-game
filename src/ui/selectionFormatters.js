@@ -69,6 +69,36 @@ const choiceSummaries = {
   shoulder_missile: '发射导弹轰击密集的敌群',
   overload_core: '普攻和施法充能，过载时普攻追加能量炮',
 };
+function choiceEffect(id,d){
+  const pct=value=>Math.round(value*10000)/100+'%';
+  switch(id){
+    case 'healing':return `永久提高${d.defense}点防御${d.damageReduction?'，并获得'+pct(d.damageReduction)+'伤害减免':''}。`;
+    case 'giant_force':return `基础力量增加${d.strength}点${d.bonusStrength?'，额外力量增加'+d.bonusStrength+'点':''}，每点总力量增加${d.hpPerStrength}点最大生命，体型随力量增大。${d.attackRangeMultiplier?'普攻范围增加'+pct(d.attackRangeMultiplier)+'。':''}`;
+    case 'fireball':return `发射${d.shots}颗火球，每颗造成${d.damage}点伤害，灼烧每跳造成${d.burnDamage}点伤害。`;
+    case 'poison_cloud':return `毒针最多命中${d.maxHits}名敌人，造成${d.damage}点伤害，中毒每跳造成${d.poisonDamage}点伤害。`;
+    case 'fire_seed':return `火种命中造成${d.damage}点伤害，分裂为${d.splitCount}颗小火种，每颗造成${d.splitDamage}点伤害。`;
+    case 'burn_burst':return `燃烧区域持续${d.durationMs/1000}秒，每${d.intervalMs/1000}秒造成${d.zoneDamage}点伤害，爆发伤害${d.burstDamage}点。`;
+    case 'solar_flame':return `太阳持续照射，每${d.intervalMs/1000}秒造成${d.damage}点法系伤害。`;
+    case 'sword_wave':case 'sword_sheath':return d.desc+`基础伤害${d.damage}点。`;
+    case 'sword_tomb':return `每${d.intervalMs/1000}秒发动魂斩，伤害${d.damage}点，斩杀线${pct(d.executeRatio)}。击杀后吸收魂魄。`;
+    case 'spirit_slime':return `伴生时玩家属性提高${pct(d.playerBonusRatio)}。附身${d.attachCount}只召唤物时，召唤物威力提高${pct(d.summonPowerBonus)}，最大生命提高${pct(d.summonMaxHpBonus)}。`;
+    case 'parasitic_gu':return `寄生蛊生命${d.hp}点，每次攻击造成${d.attackDamage}点伤害并叠加${d.poisonStacks}层毒，只能靠毒伤回血。`;
+    case 'poison_king':return `毒王生命${d.hp}点，撕咬造成${d.biteDamage}点伤害并施加${d.poisonStacks}层中毒。`;
+    case 'gravity_crush':return `重力柱造成${d.damage}点范围魔法伤害。`;
+    case 'gravity_reversal':return `使敌群升空并悬停${d.hoverDurationMs/1000}秒，坠落造成${d.landingDamage}点伤害。`;
+    case 'gravity_orb':return `引力弹命中造成${d.impactDamage}点伤害，爆炸造成${d.blastDamage}点伤害。`;
+    case 'black_hole':return `黑洞吸引敌人，每${d.tickIntervalMs/1000}秒造成${d.tickDamage}点伤害，核心伤害为${d.coreDamageMultiplier}倍。`;
+    case 'neutron_star':return `每轮发射${d.singlePulseCount}次单体脉冲，每次造成${d.singlePulseDamage}点伤害，横扫伤害${d.sweepDamage}点。`;
+    case 'white_dwarf':return `常驻减伤${pct(d.damageReduction)}，护体减伤${pct(d.guardReduction)}，护体每${d.guardRechargeMs/1000}秒恢复。接触伤害${d.contactDamage}点。`;
+    case 'sky_covering_palm':case 'soul_destroying_needle':return d.desc+`基础伤害${d.damage}点。`;
+    case 'mantra_heavenly_book':return `六种真言可切换，共用${d.cooldownMs/1000}秒冷却。生恢复${pct(d.lifeRatio)}生命，灵恢复${pct(d.spiritRatio)}法力，斩造成${d.slashDamage}点伤害。`;
+    case 'powered_armor':return `最大生命增加${d.maxHpBonus}点，防御增加${d.defenseBonus}点${d.damageReduction?'，减伤'+pct(d.damageReduction):''}。`;
+    case 'shoulder_missile':return `向密集敌群发射${d.missileCount}枚导弹，单枚基础伤害${d.damage}点，爆炸半径${d.radius}。`;
+    case 'overload_core':return `普攻或主动施法充能，达到${d.threshold}点后过载${d.durationMs/1000}秒，攻速提高${pct(d.attackSpeedBonus)}，移速提高${pct(d.moveSpeedBonus)}，普攻追加${pct(d.energyCannonDamageRatio)}伤害的能量炮。`;
+    default:return d.desc;
+  }
+}
+
 export function formatSkillSelectionOption(option={},playerData={},runMode=null){
   const skill=getLaserEyesConfigForMode(option.skillId?SKILLS[option.skillId]:null,runMode);
   const isCopyChoice=option.type==='myriadCopySkill';
@@ -90,7 +120,7 @@ export function formatSkillSelectionOption(option={},playerData={},runMode=null)
   // Neutron star embeds a future-level preview in desc; the structured milestone block owns it.
   const effectDescription=skill.id==='neutron_star' ? text(data.desc).split('Lv3同目标第二发加成')[0].trim() : data.desc;
   const detail=unique([displayTitle,isCopyChoice?`锁定当前 Lv.${target} 的实际技能效果供残影复制`:action,effectDescription||skill.description,cooldownText(skill,data),...milestoneLines]);
-  return {...option,kind:'skill',choiceSummary:choiceSummaries[skill.id],title:displayTitle,subtitle:currentMark?'当前':(rarity.name||skill.rarity||'普通'),iconText:skill.short||skill.name?.[0]||'技',iconColor:skill.color,rarity:rarity.name||skill.rarity||'普通',rarityId:skill.rarity,rarityColor:rarity.color||0x5278c8,rarityUiColor:rarity.uiColor,levelText:isCopyChoice?(currentMark?'当前':`Lv.${target}`):option.type==='skillLevel'?`Lv.${current} → Lv.${target}`:'获得',optionLines:[currentMark?'当前':(rarity.name||skill.rarity||'普通'),isCopyChoice?`Lv.${target}`:option.type==='skillLevel'?`Lv.${current} → Lv.${target}`:'获得'],detailLines:detail,purposeLines:unique([skill.description||data.desc]),effectLines:unique([isCopyChoice?`锁定当前 Lv.${target} 的实际技能效果供残影复制`:'',effectDescription,cooldownText(skill,data)]).filter(line=>line!==(skill.description||data.desc)),milestoneRows,preview,targetLevel:target,currentLevel:current,confirmText:''};
+  return {...option,kind:'skill',choiceEffect:choiceEffect(skill.id,data),choiceSummary:choiceSummaries[skill.id],title:displayTitle,subtitle:currentMark?'当前':(rarity.name||skill.rarity||'普通'),iconText:skill.short||skill.name?.[0]||'技',iconColor:skill.color,rarity:rarity.name||skill.rarity||'普通',rarityId:skill.rarity,rarityColor:rarity.color||0x5278c8,rarityUiColor:rarity.uiColor,levelText:isCopyChoice?(currentMark?'当前':`Lv.${target}`):option.type==='skillLevel'?`Lv.${current} → Lv.${target}`:'获得',optionLines:[currentMark?'当前':(rarity.name||skill.rarity||'普通'),isCopyChoice?`Lv.${target}`:option.type==='skillLevel'?`Lv.${current} → Lv.${target}`:'获得'],detailLines:detail,purposeLines:unique([skill.description||data.desc]),effectLines:unique([isCopyChoice?`锁定当前 Lv.${target} 的实际技能效果供残影复制`:'',effectDescription,cooldownText(skill,data)]).filter(line=>line!==(skill.description||data.desc)),milestoneRows,preview,targetLevel:target,currentLevel:current,confirmText:''};
 }
 export function formatArtifactSelectionOption(option={}){
   if(option.type==='fallback'){ const titleLines=lines(option.title||'保底奖励'),name=titleLines[0].split('｜')[0]; return {...option,kind:'artifact',title:name,detailLines:[name,...titleLines.slice(1)],iconFrame:option.id,levelText:'',confirmText:''}; }
