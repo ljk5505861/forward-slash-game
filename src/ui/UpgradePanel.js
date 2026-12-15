@@ -18,7 +18,7 @@ export default class UpgradePanel{
     const config=typeof titleOrConfig==='object'?titleOrConfig:{title:titleOrConfig,options:optionsArg,onConfirm:onPickArg};
     this.hide(); this.lastConfig=config; this.isOpen=true; this.state.open(); this.options=config.options||[]; this.mode=resolveSelectionMode(this.options,config.mode); this.onConfirm=config.onConfirm; this.onCancel=config.onCancel; this.skillLayout=this.mode==='card'; this.formatted=this.options.map(option=>this.mode==='icon'?formatArtifactSelectionOption(option):formatSkillSelectionOption(option,this.scene.playerData,this.scene.runMode));
     this.skillTrio=this.skillLayout&&!this.onCancel&&this.options.length===3&&
-      this.options.every(o=>['startingSkill','newSkill','skillLevel'].includes(o.type));
+      this.formatted.every(o=>o.kind==='skill'&&['startingSkill','newSkill','skillLevel'].includes(o.type));
     this.layout=choiceLayout(this.scene.uiLayout?.position,{count:this.formatted.length,skillTrio:this.skillTrio,hideTitle:config.hideTitle,canCancel:!!this.onCancel});
     const bg=this.scene.add.rectangle(DESIGN_WIDTH/2,DESIGN_HEIGHT/2,DESIGN_WIDTH,DESIGN_HEIGHT,0x07101f,this.skillLayout?0:0.18).setScrollFactor(0).setDepth(DEPTH);
     if(this.skillLayout) makeInteractive(bg);
@@ -54,6 +54,7 @@ export default class UpgradePanel{
         const icon=addSkillIcon(this.scene,x,y,formatted.skillId,this.skillTrio?101:rows>1?80:96).setScrollFactor(0).setDepth(DEPTH+2);
         const quality=this.scene.add.text(x,l.qualityY+row*gapY,rarity.name,{fontFamily:'Arial',fontSize:this.skillTrio?'18px':'20px',fontStyle:'bold',color:rarity.uiColor,stroke:'#172333',strokeThickness:4})
           .setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+3);
+        if(this.skillTrio)quality.setVisible(false);
         const border=addSkillFrame(this.scene,x,y,width,height,rarity.id).setScrollFactor(0).setDepth(DEPTH+1);
         group=[frame,icon,quality,border];
         this.nodes.push(icon,quality,border);
@@ -75,10 +76,21 @@ export default class UpgradePanel{
       return;
     }
     if(!this.state.select(index,this.options[index])) return;
+    this.qualityTween?.remove();
+    this.qualityTween=null;
     this.cards.forEach((card,i)=>{
       const selected=i===index;
       card.redraw(card.root,{x:card.x,y:card.y,width:card.width,height:card.height,rarity:card.rarityId,selected,skillTrio:this.skillTrio,alpha:selected?1:0.55});
-      if(!card.skillArt)card.nodes.forEach(node=>node.setAlpha?.(selected?1:0.52));
+      if(this.skillTrio){
+        const [,icon,quality,border]=card.nodes;
+        icon.setAlpha(selected?1:0.45);
+        border.setAlpha(selected?1:0.45);
+        quality.setVisible(selected);
+        quality.y=this.layout.qualityY;
+        if(selected)this.qualityTween=this.scene.tweens.add({
+          targets:quality,y:quality.y-6,duration:650,ease:'Sine.InOut',yoyo:true,repeat:-1
+        });
+      }else if(!card.skillArt)card.nodes.forEach(node=>node.setAlpha?.(selected?1:0.52));
       if(!card.skillArt) card.nodes.forEach(node=>{ if(node!==card.root) this.scene.tweens.add({targets:node,scale:selected?1.08:1,duration:140}); });
     });
     if(this.skillTrio||!this.skillLayout||this.cards.length>3)this.createDetails(this.formatted[index]);
@@ -127,14 +139,15 @@ export default class UpgradePanel{
   createDetails(formatted){
     this.clearDetails();this.watchDetailShutdown();
     const top=this.detailTop,bottom=this.detailBottom||742;
-    if(this.skillLayout&&!(this.skillTrio&&formatted)){
+    if(this.skillTrio&&!formatted)return;
+    if(this.skillLayout&&!this.skillTrio){
       const three=this.cards.length===3, singleRow=this.cards.length<=3;
       const options=singleRow?this.formatted:formatted?[formatted]:[];
       options.forEach((f,i)=>{
         const x=singleRow?this.cards[i].x:360;
         const width=three?218:singleRow?210:620;
         const title=this.detailText(x,top,f.title,{fontStyle:'bold',fontSize:three?'27px':'25px',align:'center',wordWrap:{width,useAdvancedWrap:true}}).setOrigin(.5,0);
-        const change=!this.skillTrio&&f.type==='skillLevel'&&f.preview?.changes?.[0];
+        const change=f.type==='skillLevel'&&f.preview?.changes?.[0];
         const effect=change?f.levelText+'  '+change:f.choiceSummary||f.preview?.description||f.purposeLines?.[0]||f.detailLines?.[1];
         const y=top+(three?46:title.height+9);
         const line=shortLine(effect,singleRow?32:48);
@@ -150,14 +163,16 @@ export default class UpgradePanel{
       });
       return;
     }
-    const title=this.detailText(44,top,formatted?.title||'点击选项查看技能',{
+    const inset=this.skillTrio?this.layout.inset:44;
+    const width=this.skillTrio?DESIGN_WIDTH-2*inset:624;
+    const title=this.detailText(inset,top,formatted?.title||'点击选项查看技能',{
       fontSize:formatted?(this.skillTrio?'30px':'28px'):'22px',fontStyle:'bold',color:WHITE,wordWrap:{width:540,useAdvancedWrap:true}});
     if(!formatted)return;
     const info=this.skillTrio
-      ?makeInteractive(this.detailRect(654,top+18,64,48,0,0,DEPTH+4))
+      ?makeInteractive(this.detailRect(DESIGN_WIDTH-inset-22,top+18,64,48,0,0,DEPTH+4))
       :makeInteractive(this.detailRect(643,top+18,64,48,0x324b64,.96,DEPTH+4).setStrokeStyle(2,0xb6d5ed,1));
     const bang=this.skillTrio
-      ?this.detailText(DESIGN_WIDTH-44,top+18,'!',{fontSize:'24px',fontStyle:'bold'},DEPTH+5).setOrigin(1,0.5)
+      ?this.detailText(DESIGN_WIDTH-inset,top+18,'!',{fontSize:'24px',fontStyle:'bold'},DEPTH+5).setOrigin(1,0.5)
       :this.detailText(635,top+1,'!',{fontSize:'30px',fontStyle:'bold',wordWrap:{width:24}},DEPTH+5);
     makeInteractive(bang);
     const open=(_p,_x,_y,event)=>{event?.stopPropagation?.();this.showInfo(formatted);};
@@ -166,19 +181,20 @@ export default class UpgradePanel{
     const moving=[];let y=bodyTop;
     const append=(value,style={},gap=6)=>{
       if(!value)return;
-      const node=this.detailText(44,y,value,style);
+      const node=this.detailText(inset,y,value,{wordWrap:{width,useAdvancedWrap:true},...style});
       moving.push({node,y});
       y+=node.height+gap;
     };
     const preview=formatted.preview;
     if(preview){
-      append(shortLine(preview.description||preview.effect,60),{fontStyle:'bold',fontSize:this.skillTrio?'25px':'23px'},this.skillTrio?20:6);
+      const description=preview.description||preview.effect;
+      append(this.skillTrio?description:shortLine(description,60),{fontStyle:'bold',fontSize:this.skillTrio?'25px':'23px'},this.skillTrio?20:6);
       if(!this.skillTrio&&formatted.type==='skillLevel'){
         const changes=preview.changes.slice(0,3);
         append(`Lv.${formatted.currentLevel} → Lv.${preview.level}${changes.length?'  '+changes.join(' · '):''}`,{color:'#fff1aa'});
       }else if(formatted.type==='myriadCopySkill')append(`复制 Lv.${preview.level}`);
       for(const row of formatted.milestoneRows||[]){
-        const text=`Lv.${row.level}  ${shortLine(row.text,32)}`;
+        const text=`Lv.${row.level}  ${this.skillTrio?row.text:shortLine(row.text,32)}`;
         if(this.skillTrio){
           append(text,{color:row.activatesNow?'#ffffff':'#c3d6e7',fontSize:'22px',fontStyle:row.activatesNow?'bold':'normal'},13);
         }else{
@@ -186,8 +202,33 @@ export default class UpgradePanel{
         }
       }
     }else append((formatted.detailLines||[]).slice(1).join('\n'));
-    const fits=this.skillTrio&&moving.length&&moving.at(-1).y+moving.at(-1).node.height<=bottom;
-    this.scrollDetail(moving,bodyTop,Math.max(bodyTop+1,fits?bottom:bottom-21),DEPTH+3);
+    this.layoutDetail(moving,bodyTop,this.skillTrio?bottom:bottom-21,DEPTH+3);
+  }
+  layoutDetail(lines,top,bottom,depth){
+    if(!this.skillTrio)return this.scrollDetail(lines,top,bottom,depth);
+    if(!lines.length)return;
+    const last=lines.at(-1);
+    const available=bottom-top;
+    if(last.y+last.node.height-top<=available)return;
+    // Reflow long descriptions across the full width before reducing their size.
+    const width=DESIGN_WIDTH-2*lines[0].node.x-4;
+    let scale=1,height;
+    do{
+      height=0;
+      for(const line of lines){
+        line.node.setWordWrapWidth(Math.floor(width/scale),true);
+        line.y=height;
+        height+=line.node.height+7;
+      }
+      height-=7;
+      if(height*scale<=available)break;
+      scale-=0.05;
+    }while(scale>0.6);
+    scale=Math.min(scale,available/height);
+    for(const {node,y} of lines){
+      node.y=top+y*scale;
+      node.setScale(scale);
+    }
   }
   showInfo(formatted,restoring=false){
     if(!formatted||this.infoOpen||(!restoring&&this.scene.hudSettings?.isOpen))return;
@@ -212,7 +253,7 @@ export default class UpgradePanel{
       if(formatted.type==='skillLevel'&&p.changes.length)append('本次变化\n'+p.changes.join('\n'),{color:'#ffd166'});
       for(const row of formatted.milestoneRows||[])append(`Lv.${row.level}  ${row.text}${row.activatesNow?'（本次激活）':row.active?'（已激活）':''}`,{color:row.activatesNow?'#ffd166':'#f2f6ff'});
     }else append((formatted.detailLines||[]).slice(1).join('\n'));
-    this.scrollDetail(moving,bodyTop,bottom-20,INFO_DEPTH+3);
+    this.layoutDetail(moving,bodyTop,bottom-20,INFO_DEPTH+3);
   }
   setPreviewHidden(hidden){
     if(!this.isOpen)return;
@@ -238,5 +279,5 @@ export default class UpgradePanel{
     this.nodes.push(bg,title,hint,cancel);
     (this.scene.playerData.skills||[]).slice(0,MAX_SKILL_SLOTS).forEach((skillData,index)=>{ const config=SKILLS[skillData.id]||{}; const x=140+(index%3)*220,y=top+220+Math.floor(index/3)*145; const box=makeInteractive(this.scene.add.rectangle(x,y,142,128,0x263f70,0.96).setStrokeStyle(5,0xffd166,1).setScrollFactor(0).setDepth(DEPTH+2)).on('pointerdown',()=>{if(!this.scene.hudSettings?.isOpen)this.onReplace?.(index);}); const text=this.scene.add.text(x,y,`${config.name||skillData.id}\nLv.${skillData.level}`,{fontFamily:'Arial',fontSize:'20px',color:'#fff',align:'center',stroke:'#000',strokeThickness:3,wordWrap:{width:124}}).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+3); this.nodes.push(box,text); });
   }
-  hide(){ this.clearDetails(); this.nodes.forEach(node=>{ node.removeAllListeners?.(); node.destroy(); }); this.nodes=[]; this.cards=[]; this.detailNodes=[]; this.state.close(); this.isOpen=false; this.replacement=false; this.replacementConfig=null; this.detailTop=500; this.detailBottom=742; this.debugText=null; this.previewVisibility=null; }
+  hide(){ this.qualityTween?.remove();this.qualityTween=null;this.clearDetails(); this.nodes.forEach(node=>{ node.removeAllListeners?.(); node.destroy(); }); this.nodes=[]; this.cards=[]; this.detailNodes=[]; this.state.close(); this.isOpen=false; this.replacement=false; this.replacementConfig=null; this.detailTop=500; this.detailBottom=742; this.debugText=null; this.previewVisibility=null; }
 }
