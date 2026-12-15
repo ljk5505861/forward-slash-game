@@ -142,7 +142,9 @@ for(const mode of ['normal','test']){
       assert.equal(icon.kind,'skill-icons');assert.equal(icon.frame.name,id);
       assert.equal(quality.text,rarity.name);assert.equal(quality.style.color,rarity.uiColor);
       assert.ok(quality.y-quality.height/2>=panel.layout.hudBottom,'quality label outside HUD');
-      assert.ok(quality.y+quality.height/2<card.y-card.height/2);
+      // Measure the top rail, excluding the transparent PNG margin.
+      const railTop=card.y-card.height/2+14*card.height/162;
+      assert.ok(quality.y+quality.height/2<railTop);
       assert.ok(card.y+card.height/2<panel.detailTop);
       const border=card.nodes[3];
       assert.equal(border.kind,'skill-frames');
@@ -152,15 +154,34 @@ for(const mode of ['normal','test']){
     }
   }
   checkCards(options);
+  assert.equal(panel.nodes.some(n=>n.text==='技能三选一'),false);
+  assert.deepEqual(panel.cards.map(c=>c.x),[120,360,600]);
+  assert.equal(panel.cards[0].nodes[2].style.fontSize,'18px');
   const picked=options[0],root=panel.cards[0].root;
   root.emit('pointerdown');
   assert.equal(panel.state.selectedIndex,0);
-  assert.equal(panel.cards[0].nodes[1].displayWidth,96,'selection retains pixel-art display size');
+  assert.equal(panel.cards[0].nodes[1].displayWidth,101,'selection retains pixel-art display size');
   assert.ok(panel.cards[0].root.rects.some(r=>r.y>panel.cards[0].y+panel.cards[0].height/2),'rarity colored selection marker');
+  const gap=root.rects[0].y-(panel.cards[0].y+panel.cards[0].height/2-10);
+  assert.ok(gap>=5&&gap<=9);
   assert.equal(panel.cards[1].nodes[1].alpha,0.6);
   assert.ok(panel.detailNodes.some(n=>n.text===SKILLS[picked.skillId].name));
   root.emit('pointerdown');
   assert.equal(confirmed,picked);assert.equal(panel.isOpen,false);
+  for(const level of [1,2,3,5,8]){
+    scene.playerData.skills=[{id:'shadow_fist',level}];
+    panel.show({options:['shadow_fist','spirit_wolves','sword_wave'].map((skillId,i)=>({skillId,type:i?'newSkill':'skillLevel'}))});
+    panel.select(0);
+    const bang=panel.detailNodes.find(n=>n.text==='!');
+    assert.equal(bang.x,676);
+    for(const threshold of [3,6,9]){
+      const line=panel.detailNodes.find(n=>n.text?.startsWith('Lv.'+threshold+'  '));
+      assert.equal(line.x,44);
+      assert.equal(line.style.color,level+1===threshold?'#ffd166':'#a2b6ca');
+    }
+    panel.hide();
+  }
+  scene.playerData.skills=[];
   // Force each registered skill through the actual choice UI and the six-slot
   // display, regardless of whether it is eligible for a specific Normal roll.
   const ids=Object.keys(SKILLS);

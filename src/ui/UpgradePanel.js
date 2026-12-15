@@ -17,9 +17,11 @@ export default class UpgradePanel{
   show(titleOrConfig,optionsArg,onPickArg){
     const config=typeof titleOrConfig==='object'?titleOrConfig:{title:titleOrConfig,options:optionsArg,onConfirm:onPickArg};
     this.hide(); this.lastConfig=config; this.isOpen=true; this.state.open(); this.options=config.options||[]; this.mode=resolveSelectionMode(this.options,config.mode); this.onConfirm=config.onConfirm; this.onCancel=config.onCancel; this.skillLayout=this.mode==='card'; this.formatted=this.options.map(option=>this.mode==='icon'?formatArtifactSelectionOption(option):formatSkillSelectionOption(option,this.scene.playerData,this.scene.runMode));
-    this.layout=choiceLayout(this.scene.uiLayout?.position,{count:this.formatted.length,hideTitle:config.hideTitle,canCancel:!!this.onCancel});
+    this.skillTrio=this.skillLayout&&!this.onCancel&&this.options.length===3&&
+      this.options.every(o=>['startingSkill','newSkill','skillLevel'].includes(o.type));
+    this.layout=choiceLayout(this.scene.uiLayout?.position,{count:this.formatted.length,skillTrio:this.skillTrio,hideTitle:config.hideTitle,canCancel:!!this.onCancel});
     const bg=this.scene.add.rectangle(DESIGN_WIDTH/2,DESIGN_HEIGHT/2,DESIGN_WIDTH,DESIGN_HEIGHT,0x07101f,0.18).setScrollFactor(0).setDepth(DEPTH);
-    const label=config.hideTitle?null:this.scene.add.text(this.onCancel&&this.skillLayout?270:DESIGN_WIDTH/2,this.skillLayout?this.layout.titleY:120,config.title||'选择奖励',{fontFamily:'Arial',fontSize:this.skillLayout?'25px':'36px',color:'#fff',stroke:'#000',strokeThickness:4}).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+1);
+    const label=this.skillTrio||config.hideTitle?null:this.scene.add.text(this.onCancel&&this.skillLayout?270:DESIGN_WIDTH/2,this.skillLayout?this.layout.titleY:120,config.title||'选择奖励',{fontFamily:'Arial',fontSize:this.skillLayout?'25px':'36px',color:'#fff',stroke:'#000',strokeThickness:4}).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+1);
     this.nodes.push(bg); if(label){label.setScale?.(Math.min(1,(this.onCancel&&this.skillLayout?480:650)/Math.max(1,label.width)));this.nodes.push(label);}
     if(config.onCancel) this.createCancelButton(config.cancelText||'取消 / 返回');
     this.createIconOptions();
@@ -48,8 +50,8 @@ export default class UpgradePanel{
       let group;
       if(skillArt){
         const rarity=getRarity(formatted.rarityId);
-        const icon=addSkillIcon(this.scene,x,y,formatted.skillId,rows>1?80:96).setScrollFactor(0).setDepth(DEPTH+2);
-        const quality=this.scene.add.text(x,y-height/2-20,rarity.name,{fontFamily:'Arial',fontSize:'20px',fontStyle:'bold',color:rarity.uiColor,stroke:'#172333',strokeThickness:4})
+        const icon=addSkillIcon(this.scene,x,y,formatted.skillId,this.skillTrio?101:rows>1?80:96).setScrollFactor(0).setDepth(DEPTH+2);
+        const quality=this.scene.add.text(x,l.qualityY+row*gapY,rarity.name,{fontFamily:'Arial',fontSize:this.skillTrio?'18px':'20px',fontStyle:'bold',color:rarity.uiColor,stroke:'#172333',strokeThickness:4})
           .setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+3);
         const border=addSkillFrame(this.scene,x,y,width,height,rarity.id).setScrollFactor(0).setDepth(DEPTH+1);
         group=[frame,icon,quality,border];
@@ -74,7 +76,7 @@ export default class UpgradePanel{
     if(!this.state.select(index,this.options[index])) return;
     this.cards.forEach((card,i)=>{
       const selected=i===index;
-      card.redraw(card.root,{x:card.x,y:card.y,width:card.width,height:card.height,rarity:card.rarityId,selected,alpha:selected?1:0.55});
+      card.redraw(card.root,{x:card.x,y:card.y,width:card.width,height:card.height,rarity:card.rarityId,selected,skillTrio:this.skillTrio,alpha:selected?1:0.55});
       card.nodes.forEach(node=>node.setAlpha?.(selected?1:card.skillArt?0.6:0.52));
       // A named atlas sprite already has its display scale set to the pixel grid.
       // The rarity-colored selection marker and opacity provide the feedback.
@@ -124,26 +126,31 @@ export default class UpgradePanel{
   }
   createDetails(formatted){
     this.clearDetails();this.watchDetailShutdown();
+    const upgrade=this.skillTrio&&formatted?.type==='skillLevel';
     const top=this.detailTop,bottom=this.detailBottom||742;
     const title=this.detailText(44,top,formatted?.title||'点击选项查看技能',{
-      fontSize:formatted?'28px':'22px',fontStyle:'bold',color:WHITE,wordWrap:{width:540,useAdvancedWrap:true}});
+      fontSize:formatted?(this.skillTrio?'30px':'28px'):'22px',fontStyle:'bold',color:WHITE,wordWrap:{width:540,useAdvancedWrap:true}});
     if(!formatted)return;
-    const info=makeInteractive(this.detailRect(643,top+18,64,48,0x324b64,.96,DEPTH+4).setStrokeStyle(2,0xb6d5ed,1));
-    const bang=this.detailText(635,top+1,'!',{fontSize:'30px',fontStyle:'bold',wordWrap:{width:24}},DEPTH+5);
+    const info=this.skillTrio
+      ?makeInteractive(this.detailRect(654,top+18,64,48,0,0,DEPTH+4))
+      :makeInteractive(this.detailRect(643,top+18,64,48,0x324b64,.96,DEPTH+4).setStrokeStyle(2,0xb6d5ed,1));
+    const bang=this.skillTrio
+      ?this.detailText(DESIGN_WIDTH-44,top+18,'!',{fontSize:'24px',fontStyle:'bold'},DEPTH+5).setOrigin(1,0.5)
+      :this.detailText(635,top+1,'!',{fontSize:'30px',fontStyle:'bold',wordWrap:{width:24}},DEPTH+5);
     makeInteractive(bang);
     const open=(_p,_x,_y,event)=>{event?.stopPropagation?.();this.showInfo(formatted);};
     info.on('pointerdown',open);bang.on('pointerdown',open);
-    const bodyTop=top+Math.max(title.height,40)+7;
+    const bodyTop=top+Math.max(title.height,40)+(upgrade?3:7);
     const moving=[];let y=bodyTop;
-    const append=(value,style={})=>{if(!value)return;const node=this.detailText(44,y,value,style);moving.push({node,y});y+=node.height+6;};
+    const append=(value,style={})=>{if(!value)return;const node=this.detailText(44,y,value,style);moving.push({node,y});y+=node.height+(upgrade?3:6);};
     const preview=formatted.preview;
     if(preview){
-      append(shortLine(preview.description||preview.effect,60),{fontStyle:'bold',fontSize:'23px'});
+      append(shortLine(preview.description||preview.effect,60),{fontStyle:'bold',fontSize:this.skillTrio?'25px':'23px'});
       if(formatted.type==='skillLevel'){
         const changes=preview.changes.slice(0,3);
         append(`Lv.${formatted.currentLevel} → Lv.${preview.level}${changes.length?'  '+changes.join(' · '):''}`,{color:'#fff1aa'});
       }else if(formatted.type==='myriadCopySkill')append(`复制 Lv.${preview.level}`);
-      for(const row of formatted.milestoneRows||[])append(`Lv.${row.level}  ${shortLine(row.text,32)}${row.activatesNow?'（本次激活）':''}`,{color:row.activatesNow?'#ffd166':'#f2f6ff',fontSize:'20px'});
+      for(const row of formatted.milestoneRows||[])append(`Lv.${row.level}  ${shortLine(row.text,32)}${row.activatesNow?'（本次激活）':''}`,{color:row.activatesNow?'#ffd166':this.skillTrio?'#a2b6ca':WHITE,fontSize:this.skillTrio?'22px':'20px'});
     }else append((formatted.detailLines||[]).slice(1).join('\n'));
     this.scrollDetail(moving,bodyTop,Math.max(bodyTop+1,bottom-21),DEPTH+3);
   }
