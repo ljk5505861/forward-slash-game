@@ -66,7 +66,7 @@ for(const id of ids){
   const f=fixture(),sys=f.s.shopSystem;sys.visits=2;
   const unit=f.buy(id),duplicate=f.offer(id),gold=f.s.playerData.gold;
   sys.currentItems=[duplicate];assert(!sys.canBuy(duplicate));assert(!sys.buy(duplicate.id).ok);
-  assert.equal(f.s.playerData.gold,gold);assert(!sys.toggleLock(duplicate.id));
+  assert.equal(f.s.playerData.gold,gold);assert.equal(sys.toggleLock,undefined);
   for(let i=0;i<40;i++){sys.currentItems=[];sys.generateItems();assert(sys.currentItems.every(o=>o.itemId!==id));}
   f.sell(unit);assert(!sys.hasItem(id));
   assert(f.buy(id));assert.equal(sys.ownedItems().find(o=>o.itemId===id).units,1);f.destroy();
@@ -165,14 +165,14 @@ for(const [id,bounty,expected] of [['elite','bounty_badge',115],['berserker_boss
   s.playerData.gold=0;sys.closeCurrent();sys.open('empty');assert.equal(s.playerData.gold,0);f.destroy();
 }
 
-// Discount quotes are generated once, include skill levels, preserve locks, and refund actual paid prices.
+// Discount quotes are generated once, include skill levels, expire on refresh, and refund actual paid prices.
 {
   const f=fixture(),s=f.s,sys=s.shopSystem,card=f.offer('merchant_gold_card'),locked=f.offer('war_axe'),old=f.offer('giant_blade');
-  sys.currentItems=[card,locked,old];assert(sys.toggleLock(locked.id));
+  sys.currentItems=[card,locked,old];locked.locked=true;
   const before=s.playerData.gold;assert(sys.buy(card.id).ok);assert.equal(s.playerData.gold,before-70);
   assert.equal(locked.price,148);assert.equal(old.price,58,'existing quotes stay fixed');
   const gold=s.playerData.gold;assert(sys.refresh().ok);assert.equal(s.playerData.gold,gold-4);
-  assert.equal(sys.currentItems[1],locked);assert.equal(locked.price,148);
+  assert(!sys.currentItems.includes(locked));assert.equal(locked.price,148);
   for(const o of sys.currentItems.filter(o=>o!==locked)){
     const raw=o.kind==='skill'?SHOP_SKILL_PRICES[o.rarity]+o.fromLevel*2:cfg(o.itemId).price;
     assert.equal(o.price,Math.max(1,Math.floor(raw*.9)));
@@ -187,7 +187,7 @@ for(const [id,bounty,expected] of [['elite','bounty_badge',115],['berserker_boss
   const saleGold=s.playerData.gold;f.sell(unit.id);assert.equal(s.playerData.gold-saleGold,Math.floor(paid/2));
   const cardUnit=sys.inventory.find(o=>o.itemId==='merchant_gold_card');f.sell(cardUnit.id);
   sys.currentItems=[locked];const originalPrice=locked.price;sys.closeCurrent();sys.open('next');
-  assert.equal(sys.currentItems[0],locked);assert.equal(locked.price,originalPrice);
+  assert(!sys.currentItems.includes(locked));assert.equal(locked.price,originalPrice);
   assert(sys.currentItems.filter(o=>o.kind==='item'&&o!==locked).every(o=>o.price===cfg(o.itemId).price));f.destroy();
 }
 // Real shop text shows the transaction quote and each complete mechanism fits the three-line item area.
@@ -197,8 +197,8 @@ for(const [id,bounty,expected] of [['elite','bounty_badge',115],['berserker_boss
   f.buy('merchant_gold_card');s.shopSystem.visits=2;s.shopSystem.currentItems=[];s.shopSystem.generateItems();
   const o=s.shopSystem.currentItems.find(o=>o.kind==='item');panel.show({items:s.shopSystem.currentItems,reason:'fixture'});
   panel.selectedId=o.id;panel.render();const column=s.shopSystem.currentItems.indexOf(o);
-  assert(panel.nodes.some(n=>n.y===418&&n.x===155+150*column&&n.text===String(o.price)),'discounted quote under the selected product');
-  assert(panel.nodes.some(n=>n.x===615&&n.y===546&&n.text==='购买'));
+  assert(panel.nodes.some(n=>n.y===448&&n.x===120+170*column&&n.text===String(o.price)),'discounted quote under the selected product');
+  assert(panel.nodes.some(n=>n.x===615&&n.y===596&&n.text==='购买'));
   panel.hide({resume:false});assert.equal(panel.nodes.length,0);f.destroy();
 }
 
@@ -218,4 +218,4 @@ for(const [id,bounty,expected] of [['elite','bounty_badge',115],['berserker_boss
   assert(s.shopSystem.currentItems.every(o=>LEGACY_SHOP_ITEMS.some(old=>old.id===o.id&&old.price===o.price)));
   assert.equal(s.shopSystem.discountPrice(100),100);f.destroy();
 }
-console.log('PASS 01163: 4 unique economic goods; cumulative waves/elites/rushes/live-cap queues; real kill income/risk penalty; once-only interest/cap; discount/skills/locks/refunds/UI; sale, restart and legacy isolation.');
+console.log('PASS 01163: 4 unique economic goods; cumulative waves/elites/rushes/live-cap queues; real kill income/risk penalty; once-only interest/cap; discount/skills/refresh/refunds/UI; sale, restart and legacy isolation.');

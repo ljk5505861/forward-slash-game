@@ -4,6 +4,7 @@
     ".github/validation-plan.json",
     "docs/skill-trio-lv3.png",
     "docs/skill-trio.png",
+    "scripts/validate-01176-ui-layout.mjs",
     "scripts/validate-01174-skill-art.mjs",
     "src/ui/UpgradePanel.js",
     "src/ui/selectionFrameRenderer.js",

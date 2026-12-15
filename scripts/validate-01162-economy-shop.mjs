@@ -128,11 +128,11 @@ function fixture(mode='normal'){
 // Locks preserve identity and original price even after fresh offers stop; refunds cannot retrigger income.
 {
   const f=fixture(),sys=f.s.shopSystem;sys.visits=4;
-  const o=f.offer('boss_contract');assert(sys.toggleLock(o.id));const slot=sys.currentItems.indexOf(o);
+  const o=f.offer('boss_contract');o.locked=true;const slot=sys.currentItems.indexOf(o);
   const gold=f.s.playerData.gold;assert(sys.refresh().ok);assert.equal(f.s.playerData.gold,gold-4);
-  assert.equal(sys.currentItems[slot],o);sys.closeCurrent();sys.visits=5;assert(sys.open('last'));
-  assert.equal(sys.currentItems[slot],o);assert.equal(o.price,48);
-  assert(sys.buy(o.id).ok);assert.equal(sys.ownedItems()[0].price,24);
+  assert(!sys.currentItems.includes(o));sys.closeCurrent();sys.visits=5;assert(sys.open('last'));
+  assert(!sys.currentItems.includes(o));assert.equal(o.price,48);
+  assert(sys.buy(f.offer('boss_contract').id).ok);assert.equal(sys.ownedItems()[0].price,24);
   assert.equal(f.s.runStats.stats.goldEarned,0);f.destroy();
 }
 
@@ -150,4 +150,4 @@ function fixture(mode='normal'){
   assert.equal(f.kill('berserker_boss').gold,0);assert.equal(f.kill('mid_boss').gold,40);
   assert.equal(f.s.runStats.stats.goldSources.shopBounty,undefined);f.destroy();
 }
-console.log('PASS 01162: 3 economic goods, real shop gating/budget/locks, kill-gold ledger, stacking/refunds/removal, summons, duplicate deaths, shared Boss victory, restart and legacy mode.');
+console.log('PASS 01162: 3 economic goods, real shop gating/budget/refresh, kill-gold ledger, stacking/refunds/removal, summons, duplicate deaths, shared Boss victory, restart and legacy mode.');

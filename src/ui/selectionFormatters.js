@@ -17,6 +17,58 @@ const meaningfulKeys=['新增','传播','穿透','击退','护盾','治疗','召
 export const isMeaningfulMilestoneChange=(changeText='')=>meaningfulKeys.some(key=>text(changeText).includes(key));
 export const extractMilestoneChanges=(skill={},fromLevel=0)=>{ const max=skill.maxLevel||skill.levels?.length||0,out=[]; for(let level=Math.max(1,fromLevel+1);level<=max;level+=1){ const data=skill.levels?.[level-1]; const explicit=lines(data?.milestoneText||data?.milestones); const inferred=explicit.length?explicit:(data?.milestone===false?[]:lines(data?.changes).filter(isMeaningfulMilestoneChange)); unique(inferred).forEach(change=>out.push(`Lv.${level}：${change.replace(/^新增：?/,'')}`)); } return out; };
 const attrLabels={attack_15:['攻击强化','属性升级','攻击力 +15%'],hp_20:['生命强化','属性升级','最大生命 +20'],as_10:['速度强化','属性升级','攻击速度 +10%'],skill_15:['技能强化','属性升级','技能伤害 +15%'],cdr_8:['冷却强化','属性升级','冷却缩减 +8%'],crit_5:['暴击强化','属性升级','暴击率 +5%']};
+const choiceSummaries = {
+  fireball: '火球追击最近的敌人并附加灼烧',
+  healing: '永久提高防御',
+  poison_cloud: '毒针贯穿前方敌人并使其中毒',
+  sword_wave: '召出飞剑自动斩击敌人',
+  shadow_fist: '提高攻击速度和闪避率',
+  spirit_wolves: '召唤两只灵狼协助战斗',
+  spirit_bird: '灵鸟治疗生命比例最低的友方',
+  spirit_slime: '灵泥附着自身或召唤物提供强化',
+  fire_seed: '火种分裂并给敌人叠加灼烧',
+  burn_burst: '投出燃烧弹，持续灼烧区域内的敌人',
+  solar_flame: '太阳持续灼烧敌人并强化火种',
+  sword_sheath: '温养飞剑，出匣后贯穿敌阵',
+  sword_tomb: '魂斩残血敌人，吸魂强化剑术',
+  giant_force: '增加力量，力量还会提高生命上限',
+  spinning_blade: '普攻向前发出贯穿敌人的冲击波',
+  bloodthirst: '直接物理伤害可以吸血',
+  last_stand: '提高物理伤害、暴击率和暴击伤害',
+  thorn_armor: '受击时按防御对攻击者造成反伤',
+  guardian_shield: '获得护盾，破碎后自动充能',
+  traceless: '提高闪避率，闪避时回复生命',
+  phantom_step: '闪避后生成自动攻击的残影',
+  instant_step: '额外攻速转为闪避，闪避后生成残影',
+  myriad_afterimage: '常驻残影可复制普攻或已有技能',
+  parasitic_gu: '寄生蛊叠毒并吸收毒伤来分裂',
+  poison_chain: '毒链施毒并禁锢普通和精英敌人',
+  poison_king: '毒王撕咬上毒，吸收毒伤成长',
+  lightning_enchant: '青雷周期性强化武器攻击',
+  lightning_mark: '武器命中叠加雷印，叠满引发雷爆',
+  lightning_tribulation: '每轮武器攻击命中后降下雷电',
+  gravity_crush: '在密集敌群上方落下重力柱',
+  gravity_reversal: '将敌群拉向空中再重重摔落',
+  gravity_orb: '引力弹爆炸并拉动附近敌人',
+  black_hole: '黑洞牵引并持续伤害敌人',
+  neutron_star: '周期性发射单体脉冲并横扫敌群',
+  white_dwarf: '星体环绕减伤并撞击敌人',
+  super_speed: '提高移动速度和攻击速度',
+  laser_eyes: '持续发射贯穿敌人的光束',
+  freezing_breath: '喷出寒气，冻结普通和精英敌人',
+  human_god: '持续强化力量、防御、生命和速度',
+  ninefold_dao: '自动积累修为，突破修仙境界',
+  alchemy: '收集击杀材料炼丹，回复生命和法力',
+  sky_covering_palm: '向密集敌群拍下巨掌',
+  soul_destroying_needle: '飞针重创威胁最高的敌人',
+  mantra_heavenly_book: '自动施放真言，可随时切换',
+  charged_slam: '连续普攻后震击目标周围的敌人',
+  kinetic_release: '移动、普攻和闪避蓄满动能后释放冲击波',
+  spell_tide: '每施放三次主动技能，缩短主动技能冷却',
+  powered_armor: '提高生命上限、防御和减伤',
+  shoulder_missile: '发射导弹轰击密集的敌群',
+  overload_core: '普攻和施法充能，过载时普攻追加能量炮',
+};
 export function formatSkillSelectionOption(option={},playerData={},runMode=null){
   const skill=getLaserEyesConfigForMode(option.skillId?SKILLS[option.skillId]:null,runMode);
   const isCopyChoice=option.type==='myriadCopySkill';
@@ -38,7 +90,7 @@ export function formatSkillSelectionOption(option={},playerData={},runMode=null)
   // Neutron star embeds a future-level preview in desc; the structured milestone block owns it.
   const effectDescription=skill.id==='neutron_star' ? text(data.desc).split('Lv3同目标第二发加成')[0].trim() : data.desc;
   const detail=unique([displayTitle,isCopyChoice?`锁定当前 Lv.${target} 的实际技能效果供残影复制`:action,effectDescription||skill.description,cooldownText(skill,data),...milestoneLines]);
-  return {...option,kind:'skill',title:displayTitle,subtitle:currentMark?'当前':(rarity.name||skill.rarity||'普通'),iconText:skill.short||skill.name?.[0]||'技',iconColor:skill.color,rarity:rarity.name||skill.rarity||'普通',rarityId:skill.rarity,rarityColor:rarity.color||0x5278c8,rarityUiColor:rarity.uiColor,levelText:isCopyChoice?(currentMark?'当前':`Lv.${target}`):option.type==='skillLevel'?`Lv.${current} → Lv.${target}`:'获得',optionLines:[currentMark?'当前':(rarity.name||skill.rarity||'普通'),isCopyChoice?`Lv.${target}`:option.type==='skillLevel'?`Lv.${current} → Lv.${target}`:'获得'],detailLines:detail,purposeLines:unique([skill.description||data.desc]),effectLines:unique([isCopyChoice?`锁定当前 Lv.${target} 的实际技能效果供残影复制`:'',effectDescription,cooldownText(skill,data)]).filter(line=>line!==(skill.description||data.desc)),milestoneRows,preview,targetLevel:target,currentLevel:current,confirmText:''};
+  return {...option,kind:'skill',choiceSummary:choiceSummaries[skill.id],title:displayTitle,subtitle:currentMark?'当前':(rarity.name||skill.rarity||'普通'),iconText:skill.short||skill.name?.[0]||'技',iconColor:skill.color,rarity:rarity.name||skill.rarity||'普通',rarityId:skill.rarity,rarityColor:rarity.color||0x5278c8,rarityUiColor:rarity.uiColor,levelText:isCopyChoice?(currentMark?'当前':`Lv.${target}`):option.type==='skillLevel'?`Lv.${current} → Lv.${target}`:'获得',optionLines:[currentMark?'当前':(rarity.name||skill.rarity||'普通'),isCopyChoice?`Lv.${target}`:option.type==='skillLevel'?`Lv.${current} → Lv.${target}`:'获得'],detailLines:detail,purposeLines:unique([skill.description||data.desc]),effectLines:unique([isCopyChoice?`锁定当前 Lv.${target} 的实际技能效果供残影复制`:'',effectDescription,cooldownText(skill,data)]).filter(line=>line!==(skill.description||data.desc)),milestoneRows,preview,targetLevel:target,currentLevel:current,confirmText:''};
 }
 export function formatArtifactSelectionOption(option={}){
   if(option.type==='fallback'){ const titleLines=lines(option.title||'保底奖励'),name=titleLines[0].split('｜')[0]; return {...option,kind:'artifact',title:name,detailLines:[name,...titleLines.slice(1)],iconFrame:option.id,levelText:'',confirmText:''}; }

@@ -117,15 +117,19 @@ for(const mode of ['normal','test']){
  let rolls=0;restarted.upgradeSystem.rollOptions=()=>{rolls++;return offers;};
  restarted.upgradeSystem.requestSkillReward();
  const panel=restarted.upgradePanel;assert.ok(panel.isOpen&&restarted.isGameplayPaused());
+ assert(!panel.detailNodes.some(n=>n.text==='!'||n.text?.includes('点击选项')));
+ assert.equal(panel.detailNodes.length,6);
  click(panel.cards[0].nodes[3]);assert.equal(panel.state.selectedIndex,0);
- assert.equal(panel.cards[1].nodes[3].alpha,0.6);
+ assert.equal(panel.cards[1].nodes[3].alpha??1,1);
  const oldY=panel.cards[0].y;
  click(restarted.hud.settingsButton);click(setting(restarted,'调整界面'));assert.equal(panel.cards[0].root.visible,false);
  click(restarted.hudSettings.hudHandle,{id:9,x:360,y:100,isDown:true});restarted.input.emit('pointermove',{id:9,y:900,isDown:true});restarted.input.emit('pointerup');
  click(setting(restarted,'保存'));assert.ok(panel.cards[0].root.visible);assert.ok(panel.cards[0].y>oldY);assert.equal(panel.state.selectedIndex,0);assert.equal(rolls,1);assert.deepEqual(panel.options,offers);
  click(setting(restarted,'2×'));click(setting(restarted,'返回'));assert.ok(restarted.isGameplayPaused());assert.equal(restarted.upgradeSystem.pending,1);assert.equal(restarted.playerData.skills.length,0);
- const info=panel.detailNodes.find(n=>n.text==='!');click(info);assert.ok(panel.infoOpen);panel.select(0);assert.equal(restarted.playerData.skills.length,0);
- const close=panel.detailNodes.find(n=>n.text==='×');click(close);assert.equal(panel.infoOpen,false);assert.equal(panel.state.selectedIndex,0);assert.ok(restarted.isGameplayPaused());
+ const info=panel.detailNodes.find(n=>n.text==='!');click(info);assert.ok(panel.infoOpen);
+ panel.select(0);assert.equal(restarted.playerData.skills.length,0);
+ click(panel.detailNodes.find(n=>n.text==='×'));assert.equal(panel.infoOpen,false);
+ assert.equal(panel.state.selectedIndex,0);assert.ok(restarted.isGameplayPaused());
  click(panel.cards[0].root);assert.equal(restarted.playerData.skills[0].id,'fire_seed');assert.equal(rolls,1);assert.equal(restarted.upgradeSystem.pending,0);assert.equal(restarted.advances,1);
  // Layout changes do not displace the skill icon, name, badges or hit area relative to its cell.
  restarted.skillBar.update();const slot=restarted.skillBar.slotNodes[0];assert.equal(slot.icon.frame.name,'fire_seed');assert.equal(slot.text.x-slot.box.x,32);assert.equal(slot.box.y,slot.frame.y);
@@ -148,4 +152,4 @@ if(process.env.UI_LAYOUT_PREVIEW){
  click(setting(s,'调整界面'));preview.editor=dump();
  writeFileSync(process.env.UI_LAYOUT_PREVIEW,JSON.stringify(preview));
 }
-console.log('PASS 01176: bounded layout/safe-area model, frame selection, live settings and legal game speed, normalized drag/save/cancel/default/restart, no early reward confirm, detail modal and target-level data');
+console.log('PASS 01176: bounded layout/safe-area model, frame selection, live settings and legal game speed, normalized drag/save/cancel/default/restart, no early reward confirm, inline reward summaries and target-level data');

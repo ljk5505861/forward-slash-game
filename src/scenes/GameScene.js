@@ -66,7 +66,7 @@ export default class GameScene extends Phaser.Scene {
     if(!this.textures.exists('skill-slot-frame')) this.load.image('skill-slot-frame',slotFrameUrl);
     if(!this.textures.exists('cozy-combat')) this.load.spritesheet('cozy-combat',combatArtUrl,{frameWidth:48,frameHeight:48});
     if(!this.textures.exists('roadside-props')) this.load.spritesheet('roadside-props',propsArtUrl,{frameWidth:160,frameHeight:160});
-    if(!this.textures.exists('shop-goods')) this.load.spritesheet('shop-goods',new URL('../assets/shop-goods.png',import.meta.url).href,{frameWidth:24,frameHeight:24});
+    if(!this.textures.exists('shop-goods')) this.load.spritesheet('shop-goods',new URL('../assets/shop-goods.png',import.meta.url).href,{frameWidth:96,frameHeight:96});
     if(!this.textures.exists('vendor-cart')) this.load.image('vendor-cart',new URL('../assets/vendor-cart.png',import.meta.url).href);
     if(!this.textures.exists('cozy-path')) this.load.image('cozy-path',pathArtUrl);
   }
@@ -91,10 +91,10 @@ export default class GameScene extends Phaser.Scene {
   configureWorld(){ const width=BALANCE.stageWorldWidth||12400; this.physics.world.setBounds(0,0,width,DESIGN_HEIGHT); this.cameras.main.setBounds(0,0,width,DESIGN_HEIGHT); }
   configurePlayerCamera(){ const camera=this.cameras.main; const anchor=this.balance.camera?.playerScreenAnchorX ?? 0.5; const offsetX=DESIGN_WIDTH*(anchor-0.5); camera.startFollow(this.player,false,1,0,offsetX,0); installSmoothCameraRendering(this); }
   configurePixelArt(){
-    if(this.textures.exists('shop-goods')) this.textures.get('shop-goods').setFilter(Phaser.Textures.FilterMode.NEAREST);
+    if(this.textures.exists('shop-goods')) this.textures.get('shop-goods').setFilter(Phaser.Textures.FilterMode.LINEAR);
     if(this.textures.exists('vendor-cart')) this.textures.get('vendor-cart').setFilter(Phaser.Textures.FilterMode.NEAREST);
     if(this.textures.exists('relic-icons')) this.textures.get('relic-icons').setFilter(Phaser.Textures.FilterMode.NEAREST);
-    if(this.textures.exists('skill-icons')) this.textures.get('skill-icons').setFilter(Phaser.Textures.FilterMode.NEAREST);
+    if(this.textures.exists('skill-icons')) this.textures.get('skill-icons').setFilter(Phaser.Textures.FilterMode.LINEAR);
     if(this.textures.exists('cozy-combat')) this.textures.get('cozy-combat').setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
   createScrollingBackdrop(){

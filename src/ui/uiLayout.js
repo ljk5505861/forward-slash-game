@@ -68,11 +68,12 @@ export function choiceLayout(position={}, {count=3,hideTitle=false,canCancel=fal
       qualityY:firstY-height/2-4,firstY,detailTop:firstY+128,
       detailBottom:Math.min(742,trayTop-18),hudBottom,trayTop};
   }
-  const width=rows>1?112:144,height=rows>1?126:162;
+  const three=count===3;
+  const width=three?160:rows>1?112:144,height=three?180:rows>1?126:162;
   const titleY=hudBottom+17;
   const qualityY=hudBottom+(hideTitle&&!canCancel?18:47);
   const firstY=qualityY+20+height/2;
-  const gapY=height+50,gapX=190;
-  const detailTop=firstY+(rows-1)*gapY+height/2+25;
+  const gapY=height+50,gapX=rows===1?236:190;
+  const detailTop=three?516:firstY+(rows-1)*gapY+height/2+(rows===1?62:25);
   return {columns,rows,width,height,titleY,qualityY,firstY,gapX,gapY,startX:360-gapX*(columns-1)/2,detailTop,detailBottom:Math.min(728,trayTop-18),hudBottom,trayTop};
 }
