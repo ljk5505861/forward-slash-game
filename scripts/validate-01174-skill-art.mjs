@@ -1,3 +1,4 @@
+import { formatSkillSelectionOption } from '../src/ui/selectionFormatters.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
@@ -165,13 +166,13 @@ for(const mode of ['normal','test']){
     const [,icon,quality,border]=card.nodes;
     assert.equal(panel.detailNodes.length,0);
     assert.equal(quality.visible,false);
-    assert.deepEqual([border.displayWidth,border.displayHeight,icon.displayWidth],[152,170,101]);
+    assert.deepEqual([border.displayWidth,border.displayHeight,icon.displayWidth],[134,170,90]);
     assert.ok([quality,icon,border].every(n=>n.x===card.x));
   }
   const picked=options[0],root=panel.cards[0].root;
   root.emit('pointerdown');
   assert.equal(panel.state.selectedIndex,0);
-  assert.equal(panel.cards[0].nodes[1].displayWidth,101,'selection retains pixel-art display size');
+  assert.equal(panel.cards[0].nodes[1].displayWidth,90,'selection retains pixel-art display size');
   assert.equal(root.rects.length,2);
   for(const t of root.rects)assert.ok(t.color===0xffffff&&t.x===140&&t.y<t.b&&t.b===t.h&&t.x===(t.l+t.r)/2);
   const gap=root.rects[0].y-(panel.cards[0].y+panel.cards[0].height/2-10);
@@ -193,15 +194,17 @@ for(const mode of ['normal','test']){
     panel.show({options:['shadow_fist','spirit_wolves','sword_wave'].map((skillId,i)=>({skillId,type:i?'newSkill':'skillLevel'}))});
     panel.select(0);
     const bang=panel.detailNodes.find(n=>n.text==='!');
-    assert.equal(bang.x,656);
+    assert.equal(bang.x,647);
     assert.ok(!panel.detailNodes.some(n=>/→|本次激活/.test(n.text)));
-    let previous=panel.detailNodes.find(n=>n.text===panel.formatted[0].preview.description);
+    let previous=panel.detailNodes.find(n=>n.text===panel.formatted[0].choiceEffect);
+    assert.equal(previous.style.strokeThickness,0);
+    assert.equal(previous.style.color,'#ffffff');
     for(const threshold of [3,6,9]){
       const line=panel.detailNodes.find(n=>n.text?.startsWith('Lv.'+threshold+'  '));
-      assert.equal(line.x,64);
+      assert.equal(line.x,73);
       assert.ok(line.y-previous.y-previous.height>=(threshold===3?20:13));
       previous=line;
-      assert.equal(line.style.color,level+1===threshold?'#ffffff':'#c3d6e7');
+      assert.equal(line.style.color,level+1===threshold?'#ffffff':'#143452');
     }
     panel.hide();
   }
@@ -209,6 +212,15 @@ for(const mode of ['normal','test']){
   // Force each registered skill through the actual choice UI and the six-slot
   // display, regardless of whether it is eligible for a specific Normal roll.
   const ids=Object.keys(SKILLS);
+  for(const skillId of ids){
+    for(let level=0;level<SKILLS[skillId].maxLevel;level++){
+      const {choiceEffect}=formatSkillSelectionOption({skillId,type:level?'skillLevel':'newSkill'},{skills:[{id:skillId,level}]},mode);
+      assert.match(choiceEffect,/\d/,skillId);
+      assert.doesNotMatch(choiceEffect,/undefined|NaN|→/,skillId);
+      if(skillId==='healing')assert.ok(choiceEffect.includes(SKILLS.healing.levels[level].defense+'点防御'));
+      if(skillId==='giant_force')assert.ok(choiceEffect.includes(SKILLS.giant_force.levels[level].strength+'点'));
+    }
+  }
   const bar=new SkillBar(scene);
   for(let i=0;i<ids.length;i+=3){
     const opts=ids.slice(i,i+3).map(skillId=>({type:'newSkill',skillId}));
@@ -219,7 +231,7 @@ for(const mode of ['normal','test']){
       if(panel.skillTrio){
         panel.select(j);
         assert.ok(panel.detailNodes.some(n=>n.text===option.title));
-        assert.ok(panel.detailNodes.some(n=>n.text===(option.preview.description||option.preview.effect)));
+        assert.ok(panel.detailNodes.some(n=>n.text===option.choiceEffect));
         assert.ok(!panel.detailMove&&!panel.detailMask);
       }else assert.equal(panel.detailNodes[j*2+1].text,option.choiceSummary);
     }

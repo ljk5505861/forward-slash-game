@@ -61,7 +61,7 @@ export function choiceLayout(position={}, {count=3,hideTitle=false,canCancel=fal
   const {hudBottom,trayTop}=uiBounds(position);
   const columns=Math.min(3,Math.max(1,count)),rows=Math.max(1,Math.ceil(count/columns));
   if(skillTrio){
-    const inset=64,width=152,height=170,gapX=(720-2*inset-width)/2;
+    const inset=73,width=134,height=170,gapX=(720-2*inset-width)/2;
     // The frame texture includes transparent margins above and below the rails.
     const firstY=hudBottom+182;
     return {columns,rows,width,height,inset,gapX,gapY:0,startX:inset+width/2,
