@@ -82,9 +82,9 @@ assert.deepEqual(SHOP_ITEMS.slice(24).map(x=>x.price),[58,64,54,76,50,58,56,54,1
   assert.equal(seen.size,47,'every declared item can actually appear');
   sys.visits=5;sys.currentItems=[];
   for(let i=0;!sys.currentItems.some(x=>x.price>=300)&&i<100;i++){sys.currentItems=[];sys.generateItems();}
-  const rare=sys.currentItems.find(x=>x.price>=300);assert(rare);assert(sys.toggleLock(rare.id));
+  const rare=sys.currentItems.find(x=>x.price>=300);assert(rare);rare.locked=true;
   const slot=sys.currentItems.indexOf(rare),price=rare.price;sys.closeCurrent();assert(sys.open('next_visit'));
-  assert.equal(sys.currentItems[slot],rare);assert.equal(rare.price,price,'cross-shop lock preserves price and identity');
+  assert(!sys.currentItems.includes(rare));assert.equal(rare.price,price,'expired quote unchanged');
   f.destroy();
 }
 
@@ -197,4 +197,4 @@ for(const id of ['grunt','elite','boss']){
   for(const n of panel.content)assert((n.y??442)<850,'new resource page fits before the buttons');
   panel.flip(1);assert.equal(panel.pageText.text,'3/3');panel.flip(1);assert.equal(panel.pageText.text,'1/3');panel.hide();assert.equal(panel.nodes.length,0);f.destroy();
 }
-console.log('PASS 01158: all 47 items reachable within visit limits; locks and budget choices; fractional regen/life steal, healing modifiers, no pre-shop heal, pause/speed/death/reset; normal/elite/boss penetration; actual range/movement/strength/mana and 3-page panel.');
+console.log('PASS 01158: all 47 items reachable within visit limits; refresh and budget choices; fractional regen/life steal, healing modifiers, no pre-shop heal, pause/speed/death/reset; normal/elite/boss penetration; actual range/movement/strength/mana and 3-page panel.');

@@ -37,35 +37,29 @@ export default class ShopSystem {
     const cfg=SKILLS[choice.skillId], current=this.ownedSkill(cfg.id)?.level||0;
     return {id:'offer_'+(++this.serial),itemId:cfg.id,skillId:cfg.id,kind:'skill',name:cfg.name,
       rarity:cfg.rarity,color:cfg.color,icon:cfg.short||cfg.name[0],description:cfg.description,
-      price:this.discountPrice(SHOP_SKILL_PRICES[cfg.rarity]+current*2),locked:false,...choice,fromLevel:current,toLevel:current+1};
+      price:this.discountPrice(SHOP_SKILL_PRICES[cfg.rarity]+current*2),...choice,fromLevel:current,toLevel:current+1};
   }
   generateItems(count=4) {
     if(!this.normal) {
       this.currentItems=Phaser.Utils.Array.Shuffle([...LEGACY_SHOP_ITEMS]).slice(0,count).map(item=>({...item}));
     } else {
-      const slots=Array.from({length:4},(_,index)=>{
-        const offer=this.currentItems[index];
-        return offer?.locked && !this.purchased.has(offer.id) ? this.syncSkillOffer(offer) : null;
-      });
-      const free=slots.map((o,i)=>o?null:i).filter(i=>i!==null);
-      if(free.length && !slots.some(o=>o?.kind==='skill') && this.random()<SHOP_SKILL_CHANCE) {
+      const slots=Array(4).fill(null);
+      if(this.random()<SHOP_SKILL_CHANCE) {
         const skill=this.skillOffer();
-        if(skill) slots[free[Math.floor(this.random()*free.length)]]=skill;
+        if(skill) slots[Math.floor(this.random()*slots.length)]=skill;
       }
-      const used=new Set(slots.filter(Boolean).map(o=>o.itemId));
       const visit=Math.max(1,this.visits);
-      const pool=this.shuffle(SHOP_ITEMS.filter(item=>!used.has(item.id)&&(item.minVisit||1)<=visit&&(!item.maxVisit||visit<=item.maxVisit)&&(!item.unique||!this.hasItem(item.id))));
-      let basicNeeded=Math.min(slots.filter(o=>!o).length,Math.max(0,2-slots.filter(o=>o?.kind==='item'&&o.price<=16).length));
-      let hasStarter=slots.some(o=>o?.kind==='item'&&o.price<=12);
-      this.currentItems=slots.map(offer=>offer||(()=>{
-        // Reserve affordable choices where locks leave room; never replace a player lock.
+      const pool=this.shuffle(SHOP_ITEMS.filter(item=>(item.minVisit||1)<=visit&&(!item.maxVisit||visit<=item.maxVisit)&&(!item.unique||!this.hasItem(item.id))));
+      let basicNeeded=2,hasStarter=false;
+      this.currentItems=slots.map(offer=>{
+        if(offer)return offer;
         const limit=hasStarter?16:12;
         const basicIndex=basicNeeded>0?pool.findLastIndex(item=>item.price<=limit):-1;
         const item=basicIndex>=0?pool.splice(basicIndex,1)[0]:pool.pop();
         if(basicNeeded>0)basicNeeded--;
         if(item.price<=12)hasStarter=true;
-        return {...item,itemId:item.id,id:'offer_'+(++this.serial),price:this.discountPrice(item.price),locked:false};
-      })());
+        return {...item,itemId:item.id,id:'offer_'+(++this.serial),price:this.discountPrice(item.price)};
+      });
     }
     this.purchased.clear();
     return this.currentItems;
@@ -110,23 +104,16 @@ export default class ShopSystem {
         item.effect(p);
         if(this.normal) this.inventory.push({id:'owned_'+(++this.serial),itemId:item.itemId,paidPrice:item.price});
       }
-      p.gold-=item.price; item.locked=false; this.purchased.add(offerId);
+      p.gold-=item.price; this.purchased.add(offerId);
       this.scene.runStats?.recordShopPurchase?.({...item,id:item.itemId||item.id});
       this.scene.eventBus?.emit(CombatEvents.SHOP_PURCHASED,{itemId:item.itemId||item.id,item});
       this.scene.hud?.update();
       return {ok:true,message:item.name+' 已购买'};
     } finally { this.trading=false; }
   }
-  toggleLock(id) {
-    const item=this.currentItems.find(o=>o.id===id);
-    if(!this.normal||!this.currentShopReason||this.trading||!item||this.purchased.has(id)||!this.syncSkillOffer(item)) return false;
-    item.locked=!item.locked; return true;
-  }
   get refreshPrice() { return shopRefreshPrice(this.refreshCount); }
   refresh() {
     if(!this.normal||!this.currentShopReason||this.trading) return {ok:false,reason:'暂时无法刷新'};
-    const validLocked=this.currentItems.filter(o=>o.locked&&!this.purchased.has(o.id)&&this.syncSkillOffer(o));
-    if(validLocked.length===4) return {ok:false,reason:'请先解锁一件商品'};
     const price=this.refreshPrice, p=this.scene.playerData;
     if(p.gold<price) return {ok:false,reason:'金币不足'};
     p.gold-=price; this.refreshCount++; this.generateItems(4); this.scene.hud?.update();

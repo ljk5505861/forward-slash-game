@@ -30,41 +30,19 @@ assert.equal(fmt('skillLevel',3).milestoneRows[0].active,true);
 const neutron=formatSkillSelectionOption({type:'newSkill',skillId:'neutron_star'},{skills:[]});
 assert.ok(neutron.effectLines.join('\n').includes('单体脉冲72'));assert.ok(!neutron.effectLines.join('\n').includes('Lv3'));
 assert.equal(neutron.milestoneRows.length,3);assert.ok(neutron.milestoneRows.every(row=>row.text.length>0));
-panel.detailTop=448;panel.detailBottom=742;
-panel.createDetails(upgrade);
-assert.ok(!panel.detailNodes.some(n=>!n.text&&n.height>400),'no opaque detail backdrop over battlefield');
-assert.ok(panel.detailNodes.find(n=>n.text==='!'));
-assert.ok(!panel.detailNodes.some(n=>n.text==='等级成长'||n.text==='获得'));
-assert.ok(panel.detailNodes.find(n=>n.text?.startsWith('Lv.3')).text.includes('本次激活'));
-assert.equal(panel.detailNodes.find(n=>n.text?.startsWith('Lv.6')).style.color,'#f2f6ff');
-const summary=panel.detailNodes.filter(n=>n.text&&!['!','火种'].includes(n.text));
-assert.ok(summary.every(n=>n.mask||n.y+n.height<=742),'summary has a clipped safe area');
-for(const top of [448,572,640]){
+panel.skillLayout=true;
+panel.cards=[124,360,596].map(x=>({x}));
+panel.formatted=[upgrade,neutron,fmt('newSkill',0)];
+for(const top of [448,510]){
  panel.detailTop=top;panel.detailBottom=742;
- const long={...upgrade,preview:{...upgrade.preview,description:'长说明'.repeat(300),parameters:['伤害：100','冷却时间：4秒','法力消耗：8',...Array(80).fill('详细范围与机制')]},milestoneRows:upgrade.milestoneRows};
- panel.state.open();panel.state.select(0,{id:'same'});
- panel.createDetails(long);
- const summaryNodes=[...panel.detailNodes],info=summaryNodes.find(n=>n.text==='!');
- info.emit('pointerdown',{id:1},0,0,{stopPropagation(){}});
- assert.equal(panel.infoOpen,true);assert.equal(panel.state.selectedIndex,0);
- assert.ok(summaryNodes.every(n=>n.destroyed));
- assert.ok(panel.detailNodes.some(n=>n.text?.includes('冷却时间：4秒')));
- const mask=panel.detailMask,clip=panel.detailClip,oldNodes=[...panel.detailNodes],hit=oldNodes.find(n=>n.listenerCount('pointerdown')&&n.height>100&&n.width===672);
- assert.ok(hit&&mask&&clip);
- const last=oldNodes.find(n=>n.text?.startsWith('Lv.9'));
- const origin=last.y;
- // Mask remains screen-space as the camera moves: no shifted/clipped right edge.
- for(const worldScroll of [0,120,720,2400]){
-   const factor=clip.setScrollFactorArgs[0],textFactor=last.setScrollFactorArgs[0];
-   assert.equal(factor,0);assert.equal(textFactor,0);
-   assert.equal(24-worldScroll*factor,24);assert.ok(last.x+632-worldScroll*textFactor<=696);
+ panel.createDetails();
+ assert.equal(panel.detailNodes.length,6);
+ for(const [i,n] of panel.detailNodes.entries()){
+   assert.equal(n.x,panel.cards[Math.floor(i/2)].x);
+   assert.deepEqual(n.setOriginArgs,[.5,0]);
+   assert.ok(n.text&&n.text!=='!'&&n.y+n.height<=742,n.text);
  }
- hit.emit('pointerdown',{id:7,y:650});scene.input.emit('pointermove',{id:7,y:-10000,isDown:true});scene.input.emit('pointerup');
- assert.ok(last.y<origin&&last.y+last.height<=880,'last real milestone reachable');
- const close=oldNodes.find(n=>n.text==='×');close.emit('pointerdown',{id:1},0,0,{stopPropagation(){}});
- assert.equal(panel.infoOpen,false);assert.equal(panel.state.selectedIndex,0);assert.ok(oldNodes.every(n=>n.destroyed));assert.ok(mask.destroyed&&clip.destroyed);
+ assert.ok(panel.detailNodes[1].text.includes(upgrade.preview.changes[0]));
+ const old=panel.detailNodes.slice();panel.clearDetails();assert(old.every(n=>n.destroyed));
 }
-panel.hide();assert.deepEqual(scene.input.listeners('pointermove'),[unrelated]);
-assert.equal(scene.input.listenerCount('pointerup'),0);assert.equal(scene.events.listenerCount('shutdown'),0);
-panel.createDetails(upgrade);const remaining=[...panel.detailNodes];scene.events.emit('shutdown');assert.ok(remaining.every(n=>n.destroyed));
-console.log('PASS 01116: bounded concise summary, complete level detail, camera-safe scroll, close preserves choice, cleanup');
+console.log('PASS: aligned skill summaries, level changes and cleanup');

@@ -86,14 +86,14 @@ for(const item of SHOP_ITEMS) {
 }
 {
   const s=harness(),sys=s.shopSystem;
-  const locked=sys.currentItems[1];assert.equal(sys.toggleLock(locked.id),true);
+  const locked=sys.currentItems[1];locked.locked=true;assert.equal(sys.toggleLock,undefined);
   const gold=s.playerData.gold;assert.equal(sys.refresh().ok,true);assert.equal(s.playerData.gold,gold-4);
-  assert.equal(sys.currentItems[1],locked);assert.equal(sys.refreshPrice,6);
+  assert(!sys.currentItems.includes(locked));assert.equal(sys.refreshPrice,6);
   sys.closeCurrent();sys.closeCurrent();assert.equal(s.closed,1);
   assert.equal(sys.buy(locked.id).ok,false,'closed shop cannot transact');
-  assert.equal(sys.open('second'),true);assert.equal(sys.currentItems[1],locked);assert.equal(sys.refreshPrice,4);
-  for(const item of sys.currentItems)if(!item.locked)sys.toggleLock(item.id);
-  const allGold=s.playerData.gold;assert.equal(sys.refresh().ok,false);assert.equal(s.playerData.gold,allGold);
+  assert.equal(sys.open('second'),true);assert(!sys.currentItems.includes(locked));assert.equal(sys.refreshPrice,4);
+  const previous=sys.currentItems.slice();previous.forEach(item=>item.locked=true);
+  const allGold=s.playerData.gold;assert(sys.refresh().ok);assert.equal(s.playerData.gold,allGold-4);assert(sys.currentItems.every(i=>!i.locked&&!previous.includes(i)));
   sys.reset();assert.equal(sys.inventory.length,0);assert.equal(sys.currentItems.length,0);
 }
 function skillOffer(s,id) {
@@ -106,9 +106,9 @@ function skillOffer(s,id) {
   const s=harness(),sys=s.shopSystem,o=skillOffer(s,'healing');
   assert.equal(sys.buy(o.id).ok,true);assert.equal(s.skillSystem.getLevel('healing'),1);
   sys.purchased.clear();o.locked=true;
-  // A free reward between visits upgrades the locked skill; next purchase follows current level.
+  // A new quote must reflect the intervening free level.
   s.skillSystem.addOrLevel('healing');sys.closeCurrent();sys.open('second');
-  assert.equal(sys.currentItems[0].price,20);assert.equal(sys.currentItems[0].fromLevel,2);
+  assert(!sys.currentItems.includes(o));const fresh=skillOffer(s,'healing');assert.equal(fresh.price,20);assert.equal(fresh.fromLevel,2);
   assert.equal(sys.buy(o.id).ok,true);assert.equal(s.skillSystem.getLevel('healing'),3);
   // Exhaust the skill while the offer remains locked: next visit releases it.
   sys.purchased.clear();o.locked=true;s.playerData.skills.find(x=>x.id==='healing').level=SKILLS.healing.maxLevel;
@@ -136,18 +136,18 @@ function skillOffer(s,id) {
   }
   assert(skillRounds>190&&skillRounds<310,'roughly 25% contain one skill');
   const o=skillOffer(s,'healing');s.playerData.level=13;
-  for(let i=0;i<100;i++){sys.generateItems();assert.equal(sys.currentItems[0],o);assert.equal(sys.currentItems.filter(o=>o.kind==='skill').length,1);}
+  for(let i=0;i<100;i++){sys.generateItems();assert(!sys.currentItems.includes(o));assert(sys.currentItems.filter(o=>o.kind==='skill').length<=1);}
   s.playerData.gold=0;const before=sys.currentItems.slice();assert.equal(sys.refresh().ok,false);assert.deepEqual(sys.currentItems,before);
   assert.equal(sys.buy(o.id).ok,false);
 }
 {
   const s=harness('test'),sys=s.shopSystem;
   assert(sys.currentItems.every(item=>LEGACY_SHOP_ITEMS.some(old=>old.id===item.id&&old.price===item.price)));
-  assert.equal(sys.toggleLock(sys.currentItems[0].id),false);assert.equal(sys.refresh().ok,false);
+  assert.equal(sys.toggleLock,undefined);assert.equal(sys.refresh().ok,false);
   const item=sys.currentItems[0];assert.equal(sys.buy(item.id).ok,true);assert.equal(sys.inventory.length,0);
 }
 // Exercise actual panel callbacks with inert Phaser nodes, including all 6 replacement slots,
-// inventory paging, lock hit targets and disposal; browser smoke separately checks rendering.
+// inventory paging, card hit targets and disposal; browser smoke separately checks rendering.
 function node(kind,args){
   const target={kind,args,text:kind==='text'?args[2]:'',callbacks:{},dead:false,width:args[2]||100,height:52,
     on(event,fn){this.callbacks[event]=fn;return proxy;},destroy(){this.dead=true;},
@@ -164,25 +164,25 @@ const ShopPanel=vm.runInNewContext(panelSource,{DESIGN_WIDTH:720,DESIGN_HEIGHT:1
   const initial=panel.nodes.slice();
   assert(initial.some(n=>n.args[2]==='vendor-cart'&&!n.callbacks.pointerdown));
   assert(!initial.some(n=>n.text==='铁刃'));
-  tap(138,380);assert.equal(panel.selectedId,entry.id);assert(initial.every(n=>n.dead));
-  assert.equal(panel.nodes.filter(n=>n.args[4]===0xffe595).length,8);
-  assert(panel.nodes.some(n=>n.text===String(s.shopSystem.refreshPrice)&&n.args[0]===645&&n.args[1]===620));
+  tap(105,395);assert.equal(panel.selectedId,entry.id);assert(initial.every(n=>n.dead));
+  assert.equal(panel.nodes.filter(n=>n.args[4]===0xffe595).length,0);
+  assert(panel.nodes.some(n=>n.text===String(s.shopSystem.refreshPrice)&&n.args[0]===645&&n.args[1]===668));
   const hits=panel.nodes.filter(n=>n.callbacks.pointerdown&&n.args[2]===206);
   assert.equal(hits.length,3);
   assert(hits.every(n=>n.args[3]===64&&n.args[0]+103<=720));
-  assert.deepEqual([...hits.map(n=>n.args[1])].sort(),[546,620,694]);
-  tap(163,284);assert(entry.locked);assert.equal(panel.selectedId,entry.id);tap(615,620);
-  assert.equal(s.shopSystem.currentItems[0],entry);
-  tap(138,380);
+  assert.deepEqual([...hits.map(n=>n.args[1])].sort(),[596,668,740]);
+  assert(!panel.nodes.some(n=>n.args[1]===285));
+
+
   assert.equal(panel.nodes.filter(n=>n.kind==='text'&&n.text==='铁刃').length,1,'only the selected description carries the name');
-  tap(615,546);assert.equal(s.shopSystem.inventory.length,1);
-  tap(96,722);assert.equal(panel.mode,'sell');tap(138,375);
+  tap(615,596);assert.equal(s.shopSystem.inventory.length,1);
+  tap(106,784);assert.equal(panel.mode,'sell');tap(105,395);
   assert(panel.nodes.some(n=>n.text==='出售一件 · 4 金币'));
-  tap(615,546);assert.equal(s.shopSystem.inventory.length,0);
+  tap(615,596);assert.equal(s.shopSystem.inventory.length,0);
   s.playerData.gold=100000;
   for(const item of SHOP_ITEMS)assert(s.shopSystem.buy(offer(s,item.id).id).ok);
   panel.page=11;panel.selectedId=null;panel.render();assert.equal(panel.page,11);
-  tap(615,694);panel.hide();assert.equal(s.closed,1);assert.equal(panel.nodes.length,0);
+  tap(615,740);panel.hide();assert.equal(s.closed,1);assert.equal(panel.nodes.length,0);
   for(const item of [...SHOP_ITEMS,...LEGACY_SHOP_ITEMS])assert.ok(drawShopIcon(s,0,0,item.id).args[3]>=0,item.id);
 }
-console.log('growth shop: 47 reversible items / 27 item categories, prices, locks, refunds, skills, six-slot replacement, probabilities, legacy and 12-page inventory lifecycle PASS');
+console.log('growth shop: 47 reversible items / 27 item categories, prices, refresh, refunds, skills, six-slot replacement, probabilities, legacy and 12-page inventory lifecycle PASS');

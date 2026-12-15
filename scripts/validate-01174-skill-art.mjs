@@ -79,7 +79,7 @@ const texture=manager.addAtlas('skill-icons',{width,height},atlas);
 const hashes=new Set();
 for(const [id,{frame:{x,y,w,h}}] of Object.entries(atlas.frames)){
   assert.ok(texture.has(id));
-  assert.deepEqual([texture.get(id).width,texture.get(id).height],[32,32]);
+  assert.deepEqual([texture.get(id).width,texture.get(id).height],[96,96]);
   assert.ok(x>=0&&y>=0&&x+w<=width&&y+h<=height);
   const bytes=Buffer.concat(Array.from({length:h},(_,i)=>pixels.subarray(((y+i)*width+x)*4,((y+i)*width+x+w)*4)));
   const opaque=Array.from(bytes).filter((_,i)=>i%4===3).filter(a=>a===255).length;
@@ -107,7 +107,7 @@ function fixture(mode){
   const scene={runMode:mode,playerData:createPlayerRuntime(),input:new EventEmitter(),events:new EventEmitter(),tweens:{add(){}},
     textures:{exists:key=>fakeTextures.has(key),get:()=>({getSourceImage:()=>({width:1,height:1})}),
       createCanvas(key){return {getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray([200,145,90,255])}),putImageData(){fakeTextures.set(key,true);}}),refresh(){}};}},
-    add:{rectangle:(x,y,w,h)=>node('rect',x,y,w,h),
+    add:{rectangle:(x,y,w,h,color,alpha)=>node('rect',x,y,w,h).setFillStyle(color,alpha),
       text:(x,y,t,style)=>node('text',x,y,style?.wordWrap?.width||100,30,t,style),
       graphics:()=>node('graphics'),image:(x,y,key,id)=>node(key,x,y,32,32).setFrame(id)},
     make:{graphics:()=>node('graphics')},getGameplayTime:()=>0,shopSystem:{purchased:new Set(),normal:false}};
@@ -122,7 +122,7 @@ function fixture(mode){
   GameScene.prototype.preload.call(scene);
   const goods=sheets.find(([key])=>key==='shop-goods');
   assert.match(goods[1],/shop-goods\.png$/);
-  assert.deepEqual(goods[2],{frameWidth:24,frameHeight:24});
+  assert.deepEqual(goods[2],{frameWidth:96,frameHeight:96});
   const sheet=sheets.find(([key])=>key==='skill-frames');
   assert.match(sheet[1],/skill-frames\.png$/);
   assert.deepEqual(sheet[2],{frameWidth:144,frameHeight:162});
@@ -152,12 +152,24 @@ for(const mode of ['normal','test']){
     }
   }
   checkCards(options);
+  assert.equal(panel.nodes[0].fillAlpha,0);
+  assert(panel.nodes[0].interactive);
+  assert(!panel.nodes.some(n=>n.text==='技能三选一'));
+  assert.deepEqual(panel.cards.map(c=>c.x),[124,360,596]);
+  assert(panel.formatted.every(o=>o.choiceSummary));
   const picked=options[0],root=panel.cards[0].root;
   root.emit('pointerdown');
   assert.equal(panel.state.selectedIndex,0);
-  assert.equal(panel.cards[0].nodes[1].displayWidth,96,'selection retains pixel-art display size');
+  for(const [i,card] of panel.cards.entries()){
+    const [,icon,quality,border]=card.nodes;
+    const [title,summary]=panel.detailNodes.slice(i*2,i*2+2);
+    assert.deepEqual([border.displayWidth,border.displayHeight,icon.displayWidth],[160,180,106]);
+    assert.ok([quality,icon,border,title,summary].every(n=>n.x===card.x));
+    assert.deepEqual([title.y,summary.y],[516,562]);
+    assert.ok(summary.x-summary.width/2>=12&&summary.x+summary.width/2<=708);
+  }
   assert.ok(panel.cards[0].root.rects.some(r=>r.y>panel.cards[0].y+panel.cards[0].height/2),'rarity colored selection marker');
-  assert.equal(panel.cards[1].nodes[1].alpha,0.6);
+  assert.equal(panel.cards[1].nodes[1].alpha??1,1);
   assert.ok(panel.detailNodes.some(n=>n.text===SKILLS[picked.skillId].name));
   root.emit('pointerdown');
   assert.equal(confirmed,picked);assert.equal(panel.isOpen,false);
@@ -169,6 +181,10 @@ for(const mode of ['normal','test']){
     const opts=ids.slice(i,i+3).map(skillId=>({type:'newSkill',skillId}));
     panel.show({hideTitle:true,options:opts,onConfirm(){}});
     checkCards(opts);
+    for(const [j,option] of panel.formatted.entries()){
+      assert.ok(option.choiceSummary?.length<=22,option.skillId);
+      assert.equal(panel.detailNodes[j*2+1].text,option.choiceSummary);
+    }
     scene.playerData.skills=opts.map(o=>({id:o.skillId,level:1}));bar.update();
     for(let j=0;j<opts.length;j++){
       const cardIcon=panel.cards[j].nodes[1],slot=bar.slotNodes[j];
@@ -193,14 +209,21 @@ for(const mode of ['normal','test']){
   shop.card({id:'offer_1',skillId:'fire_seed',kind:'skill',name:'火种',rarity:'RARE',price:8},0,false);
   const displayed=shop.nodes.find(n=>n.kind==='skill-icons');
   assert.equal(displayed.frame.name,'fire_seed');
-  shop.hide({resume:false});
+  const frame=shop.nodes.find(n=>n.kind==='skill-frames');
+  assert.equal(frame.displayWidth,82);assert.equal(displayed.alpha,.8);
+  shop.selectedId='offer_1';shop.clearNodes();
+  shop.card({id:'offer_1',skillId:'fire_seed',kind:'skill',name:'火种',rarity:'RARE',price:8},0,false);
+  assert.equal(shop.nodes.find(n=>n.kind==='skill-icons').alpha,1);
+  const selected=shop.nodes.find(n=>n.kind==='skill-frames');
+  assert.deepEqual([selected.alpha,selected.frame.name],[frame.alpha,frame.frame.name]);
+  shop.clearNodes();
   bar.destroy();
 }
 console.log(`PASS 01174: ${hashes.size} unique transparent named icons, actual Phaser atlas, all skills in both mode card/slot surfaces, selection details, copy and shop`);
 
 // Check the frame selected by the live buy/sell paths, including test-only goods.
 {
-  const rgba=decodeRGBA(readFileSync(new URL('../src/assets/shop-goods.png',import.meta.url)),144,240);
+  const rgba=decodeRGBA(readFileSync(new URL('../src/assets/shop-goods.png',import.meta.url)),768,672);
   const distinct=new Set(), entries=[...SHOP_ITEMS,...LEGACY_SHOP_ITEMS];
   for(const item of entries){
     const normal=SHOP_ITEMS.includes(item);
@@ -209,22 +232,22 @@ console.log(`PASS 01174: ${hashes.size} unique transparent named icons, actual P
     const show=(selling)=>{
       const panel=new ShopPanel(scene);
       panel.card(normal?{...item,id:selling?item.id:'offer_1',itemId:item.id,units:1}:item,0,selling);
-      const frame=panel.nodes.find(n=>n.kind==='shop-goods'&&n.y===350)?.frame.name;
-      assert.ok(Number.isInteger(frame)&&frame>=0&&frame<60,item.id);
-      assert.ok(panel.nodes.some(n=>n.kind==='shop-goods'&&n.y===418&&n.frame.name===4),'coin and real price');
-      assert.equal(panel.nodes.some(n=>n.kind==='shop-goods'&&n.y===285),normal&&!selling);
+      const frame=panel.nodes.find(n=>n.kind==='shop-goods'&&n.y===368)?.frame.name;
+      assert.ok(Number.isInteger(frame)&&frame>=0&&frame<55,item.id);
+      assert.ok(panel.nodes.some(n=>n.kind==='shop-goods'&&n.y===448&&n.frame.name===40),'coin and real price');
+      assert.equal(panel.nodes.some(n=>n.kind==='shop-goods'&&n.y===285),false);
       return frame;
     };
     const id=show(false);
     if(normal) assert.equal(show(true),id,item.id+' resale');
     const tile=[];
-    for(let row=0;row<24;row++){
-      const offset=((Math.floor(id/6)*24+row)*144+id%6*24)*4;
-      tile.push(rgba.subarray(offset,offset+96));
+    for(let row=0;row<96;row++){
+      const offset=((Math.floor(id/8)*96+row)*768+id%8*96)*4;
+      tile.push(rgba.subarray(offset,offset+384));
     }
     const pixels=Buffer.concat(tile);
     const alpha=pixels.filter((_,i)=>i%4===3);
-    assert.ok(alpha.includes(0)&&alpha.filter(a=>a===255).length>65,item.id+' transparent pixel art');
+    assert.ok(alpha.includes(0)&&alpha.filter(a=>a===255).length>65,item.id+' transparent illustration');
     distinct.add(createHash('sha256').update(pixels).digest('hex'));
   }
   assert.equal(entries.length,55);assert.equal(distinct.size,entries.length);

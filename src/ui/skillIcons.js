@@ -1,4 +1,4 @@
-// All skill surfaces use the named frames from the same transparent pixel atlas.
+// All skill surfaces use the named frames from the same transparent atlas.
 export const SKILL_ICON_TEXTURE = 'skill-icons';
 
 export function addSkillIcon(scene, x, y, skillId, size) {
