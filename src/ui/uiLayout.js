@@ -57,9 +57,17 @@ export default class UiLayout{
 }
 
 // Keep selection content above the combatant's zone regardless of user offsets.
-export function choiceLayout(position={}, {count=3,hideTitle=false,canCancel=false}={}){
+export function choiceLayout(position={}, {count=3,hideTitle=false,canCancel=false,skillTrio=false}={}){
   const {hudBottom,trayTop}=uiBounds(position);
   const columns=Math.min(3,Math.max(1,count)),rows=Math.max(1,Math.ceil(count/columns));
+  if(skillTrio){
+    const inset=44,width=152,height=170,gapX=(720-2*inset-width)/2;
+    // The frame texture includes transparent margins above and below the rails.
+    const firstY=hudBottom+182;
+    return {columns,rows,width,height,gapX,gapY:0,startX:inset+width/2,
+      qualityY:firstY-height/2-4,firstY,detailTop:firstY+128,
+      detailBottom:Math.min(742,trayTop-18),hudBottom,trayTop};
+  }
   const three=count===3;
   const width=three?160:rows>1?112:144,height=three?180:rows>1?126:162;
   const titleY=hudBottom+17;

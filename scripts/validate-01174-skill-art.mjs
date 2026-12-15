@@ -142,7 +142,9 @@ for(const mode of ['normal','test']){
       assert.equal(icon.kind,'skill-icons');assert.equal(icon.frame.name,id);
       assert.equal(quality.text,rarity.name);assert.equal(quality.style.color,rarity.uiColor);
       assert.ok(quality.y-quality.height/2>=panel.layout.hudBottom,'quality label outside HUD');
-      assert.ok(quality.y+quality.height/2<card.y-card.height/2);
+      // Measure the top rail, excluding the transparent PNG margin.
+      const railTop=card.y-card.height/2+14*card.height/162;
+      assert.ok(quality.y+quality.height/2<railTop);
       assert.ok(card.y+card.height/2<panel.detailTop);
       const border=card.nodes[3];
       assert.equal(border.kind,'skill-frames');
@@ -155,24 +157,46 @@ for(const mode of ['normal','test']){
   assert.equal(panel.nodes[0].fillAlpha,0);
   assert(panel.nodes[0].interactive);
   assert(!panel.nodes.some(n=>n.text==='技能三选一'));
-  assert.deepEqual(panel.cards.map(c=>c.x),[124,360,596]);
+  assert.deepEqual(panel.cards.map(c=>c.x),[120,360,600]);
+  assert.equal(panel.cards[0].nodes[2].style.fontSize,'18px');
   assert(panel.formatted.every(o=>o.choiceSummary));
-  const picked=options[0],root=panel.cards[0].root;
-  root.emit('pointerdown');
-  assert.equal(panel.state.selectedIndex,0);
   for(const [i,card] of panel.cards.entries()){
     const [,icon,quality,border]=card.nodes;
     const [title,summary]=panel.detailNodes.slice(i*2,i*2+2);
-    assert.deepEqual([border.displayWidth,border.displayHeight,icon.displayWidth],[160,180,106]);
+    assert.deepEqual([border.displayWidth,border.displayHeight,icon.displayWidth],[152,170,101]);
     assert.ok([quality,icon,border,title,summary].every(n=>n.x===card.x));
-    assert.deepEqual([title.y,summary.y],[516,562]);
+    assert.deepEqual([title.y,summary.y],[514,560]);
     assert.ok(summary.x-summary.width/2>=12&&summary.x+summary.width/2<=708);
   }
+  const picked=options[0],root=panel.cards[0].root;
+  root.emit('pointerdown');
+  assert.equal(panel.state.selectedIndex,0);
+  assert.equal(panel.cards[0].nodes[1].displayWidth,101,'selection retains pixel-art display size');
   assert.ok(panel.cards[0].root.rects.some(r=>r.y>panel.cards[0].y+panel.cards[0].height/2),'rarity colored selection marker');
+  const gap=root.rects[0].y-(panel.cards[0].y+panel.cards[0].height/2-10);
+  assert.ok(gap>=5&&gap<=9);
   assert.equal(panel.cards[1].nodes[1].alpha??1,1);
   assert.ok(panel.detailNodes.some(n=>n.text===SKILLS[picked.skillId].name));
   root.emit('pointerdown');
   assert.equal(confirmed,picked);assert.equal(panel.isOpen,false);
+  for(const level of [1,2,3,5,8]){
+    scene.playerData.skills=[{id:'shadow_fist',level}];
+    panel.show({options:['shadow_fist','spirit_wolves','sword_wave'].map((skillId,i)=>({skillId,type:i?'newSkill':'skillLevel'}))});
+    panel.select(0);
+    const bang=panel.detailNodes.find(n=>n.text==='!');
+    assert.equal(bang.x,676);
+    assert.ok(!panel.detailNodes.some(n=>/→|本次激活/.test(n.text)));
+    let previous=panel.detailNodes.find(n=>n.text==='提高攻击速度与闪避率');
+    for(const threshold of [3,6,9]){
+      const line=panel.detailNodes.find(n=>n.text?.startsWith('Lv.'+threshold+'  '));
+      assert.equal(line.x,44);
+      assert.ok(line.y-previous.y-previous.height>=(threshold===3?20:13));
+      previous=line;
+      assert.equal(line.style.color,level+1===threshold?'#ffffff':'#c3d6e7');
+    }
+    panel.hide();
+  }
+  scene.playerData.skills=[];
   // Force each registered skill through the actual choice UI and the six-slot
   // display, regardless of whether it is eligible for a specific Normal roll.
   const ids=Object.keys(SKILLS);

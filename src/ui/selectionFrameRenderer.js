@@ -39,13 +39,14 @@ export function addSkillFrame(scene,x,y,width,height,rarity){
     .setDisplaySize(width,height);
 }
 
-export function drawSkillMarker(graphics,{x,y,height,rarity,selected}){
+export function drawSkillMarker(graphics,{x,y,height,rarity,selected,skillTrio}){
   graphics.clear();
   if(selected){
     graphics.fillStyle(getRarity(rarity).color,1);
-    graphics.fillRect(x-10,y+height/2+3,20,3);
-    graphics.fillRect(x-6,y+height/2+6,12,3);
-    graphics.fillRect(x-2,y+height/2+9,4,3);
+    const top=y+height/2+(skillTrio?-4:3);
+    graphics.fillRect(x-10,top,20,3);
+    graphics.fillRect(x-6,top+3,12,3);
+    graphics.fillRect(x-2,top+6,4,3);
   }
   return graphics;
 }
