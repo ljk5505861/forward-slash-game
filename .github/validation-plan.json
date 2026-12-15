@@ -1,7 +1,8 @@
 {
-  "reason": "技能三选一的图文对齐、品质和三角间距、等级高亮、详情点击与重排，回归技能替换、遗物和复制选择。",
+  "reason": "验证技能三选一初始隐藏文字、内收对齐、选中品质浮动与双箭头、切换变暗、完整显示说明及详情，回归其他选择界面。",
   "files": [
     ".github/validation-plan.json",
+    "docs/skill-trio-start.png",
     "docs/skill-trio-lv3.png",
     "docs/skill-trio.png",
     "scripts/validate-01176-ui-layout.mjs",

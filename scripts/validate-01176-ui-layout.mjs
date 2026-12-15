@@ -31,12 +31,14 @@ function node(kind,x=0,y=0,w=0,h=0,fill=0,fillAlpha=1,style={},text=''){
  };
  Object.assign(n,{kind,x,y,width:w,height:h,displayWidth:w,displayHeight:h,fill,fillAlpha,style,text,active:true,visible:true,originX:.5,originY:.5,alpha:1,depth:0,rects:[],texture:{key:kind},frame:{name:''},
   setPosition(x,y){this.x=x;this.y=y;return this;},setOrigin(x,y=x){this.originX=x;this.originY=y;return this;},setDepth(d){this.depth=d;return this;},setScrollFactor(v){this.scrollFactor=v;return this;},
+  setWordWrapWidth(width){this.wrapWidth=width;return this;},
   setDisplaySize(w,h){this.displayWidth=w;this.displayHeight=h;return this;},setScale(x,y=x){this.displayWidth=this.width*x;this.displayHeight=this.height*y;return this;},
   setText(v){this.text=v;measure();return this;},setVisible(v){this.visible=v;return this;},setAlpha(v){this.alpha=v;return this;},
   setInteractive(){this.interactive=true;return this;},disableInteractive(){this.interactive=false;return this;},
   setStrokeStyle(w,c,a=1){this.stroke=[w,c,a];return this;},setFillStyle(c,a=1){this.fill=c;this.fillAlpha=a;return this;},
   setTexture(k){this.texture.key=k;return this;},setFrame(f){this.frame.name=f;return this;},
   clear(){this.rects=[];return this;},fillStyle(c,a=1){this.color=c;this.drawAlpha=a;return this;},
+  fillTriangle(){return this;},
   fillRect(x,y,w,h){this.rects.push({x,y,w,h,c:this.color,a:this.drawAlpha});return this;},
   fillRoundedRect(x,y,w,h,r){this.rects.push({x,y,w,h,r,c:this.color,a:this.drawAlpha});return this;},
   setMask(m){this.mask=m;return this;},createGeometryMask(){return {destroy(){this.destroyed=true;}};},
@@ -118,15 +120,15 @@ for(const mode of ['normal','test']){
  restarted.upgradeSystem.requestSkillReward();
  const panel=restarted.upgradePanel;assert.ok(panel.isOpen&&restarted.isGameplayPaused());
  assert(!panel.detailNodes.some(n=>n.text==='!'||n.text?.includes('点击选项')));
- assert.equal(panel.detailNodes.length,6);
+ assert.equal(panel.detailNodes.length,0);
  click(panel.cards[0].nodes[3]);assert.equal(panel.state.selectedIndex,0);
- assert.equal(panel.cards[1].nodes[3].alpha??1,1);
+ assert.equal(panel.cards[1].nodes[3].alpha,.45);
  const oldY=panel.cards[0].y;
  click(restarted.hud.settingsButton);click(setting(restarted,'调整界面'));assert.equal(panel.cards[0].root.visible,false);
  click(restarted.hudSettings.hudHandle,{id:9,x:360,y:100,isDown:true});restarted.input.emit('pointermove',{id:9,y:900,isDown:true});restarted.input.emit('pointerup');
  click(setting(restarted,'保存'));assert.ok(panel.cards[0].root.visible);assert.ok(panel.cards[0].y>oldY);assert.equal(panel.state.selectedIndex,0);assert.equal(rolls,1);assert.deepEqual(panel.options,offers);
  click(setting(restarted,'2×'));click(setting(restarted,'返回'));assert.ok(restarted.isGameplayPaused());assert.equal(restarted.upgradeSystem.pending,1);assert.equal(restarted.playerData.skills.length,0);
- const info=panel.detailNodes.find(n=>n.text==='!');click(info);assert.ok(panel.infoOpen);
+ const info=panel.detailNodes.find(n=>n.text==='!');click(info);assert.ok(panel.infoOpen);assert.ok(!panel.detailMove&&!panel.detailMask);
  panel.select(0);assert.equal(restarted.playerData.skills.length,0);
  click(panel.detailNodes.find(n=>n.text==='×'));assert.equal(panel.infoOpen,false);
  assert.equal(panel.state.selectedIndex,0);assert.ok(restarted.isGameplayPaused());

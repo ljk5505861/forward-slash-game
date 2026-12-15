@@ -98,13 +98,14 @@ function node(kind,x=0,y=0,w=0,h=0,text='',style={}){
     setVisible(v){this.visible=v;return this;},setScale(){return this;},setText(v){this.text=v;return this;},setMask(){return this;},setInteractive(){this.interactive=true;return this;},disableInteractive(){this.interactive=false;return this;},
     setFillStyle(c,a){this.fillColor=c;this.fillAlpha=a;return this;},setStrokeStyle(w,c){this.strokeWidth=w;this.strokeColor=c;return this;},
     fillStyle(c,a){this.color=c;this.fillAlpha=a;return this;},clear(){this.rects=[];return this;},
+    fillTriangle(x,y,l,b,r,h){this.rects.push({x,y,l,b,r,h,color:this.color});return this;},
     fillRect(x,y,w,h){this.rects.push({x,y,w,h,color:this.color});return this;},
     createGeometryMask(){return {destroy(){}};},destroy(){this.destroyed=true;this.removeAllListeners();}});
   return n;
 }
 function fixture(mode){
   const fakeTextures=new Map();
-  const scene={runMode:mode,playerData:createPlayerRuntime(),input:new EventEmitter(),events:new EventEmitter(),tweens:{add(){}},
+  const scene={runMode:mode,playerData:createPlayerRuntime(),input:new EventEmitter(),events:new EventEmitter(),tweens:{add(config){return {...config,remove(){this.removed=true;}};}},
     textures:{exists:key=>fakeTextures.has(key),get:()=>({getSourceImage:()=>({width:1,height:1})}),
       createCanvas(key){return {getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray([200,145,90,255])}),putImageData(){fakeTextures.set(key,true);}}),refresh(){}};}},
     add:{rectangle:(x,y,w,h,color,alpha)=>node('rect',x,y,w,h).setFillStyle(color,alpha),
@@ -157,25 +158,33 @@ for(const mode of ['normal','test']){
   assert.equal(panel.nodes[0].fillAlpha,0);
   assert(panel.nodes[0].interactive);
   assert(!panel.nodes.some(n=>n.text==='技能三选一'));
-  assert.deepEqual(panel.cards.map(c=>c.x),[120,360,600]);
+  assert.deepEqual(panel.cards.map(c=>c.x),[140,360,580]);
   assert.equal(panel.cards[0].nodes[2].style.fontSize,'18px');
   assert(panel.formatted.every(o=>o.choiceSummary));
   for(const [i,card] of panel.cards.entries()){
     const [,icon,quality,border]=card.nodes;
-    const [title,summary]=panel.detailNodes.slice(i*2,i*2+2);
+    assert.equal(panel.detailNodes.length,0);
+    assert.equal(quality.visible,false);
     assert.deepEqual([border.displayWidth,border.displayHeight,icon.displayWidth],[152,170,101]);
-    assert.ok([quality,icon,border,title,summary].every(n=>n.x===card.x));
-    assert.deepEqual([title.y,summary.y],[514,560]);
-    assert.ok(summary.x-summary.width/2>=12&&summary.x+summary.width/2<=708);
+    assert.ok([quality,icon,border].every(n=>n.x===card.x));
   }
   const picked=options[0],root=panel.cards[0].root;
   root.emit('pointerdown');
   assert.equal(panel.state.selectedIndex,0);
   assert.equal(panel.cards[0].nodes[1].displayWidth,101,'selection retains pixel-art display size');
-  assert.ok(panel.cards[0].root.rects.some(r=>r.y>panel.cards[0].y+panel.cards[0].height/2),'rarity colored selection marker');
+  assert.equal(root.rects.length,2);
+  for(const t of root.rects)assert.ok(t.color===0xffffff&&t.x===140&&t.y<t.b&&t.b===t.h&&t.x===(t.l+t.r)/2);
   const gap=root.rects[0].y-(panel.cards[0].y+panel.cards[0].height/2-10);
   assert.ok(gap>=5&&gap<=9);
-  assert.equal(panel.cards[1].nodes[1].alpha??1,1);
+  assert.deepEqual(panel.cards.map(c=>c.nodes[2].visible),[true,false,false]);
+  for(const k of [1,3])assert.deepEqual(panel.cards.map(c=>c.nodes[k].alpha),[1,.45,.45]);
+  const tween=panel.qualityTween;
+  assert.ok(tween.targets===panel.cards[0].nodes[2]&&tween.yoyo&&tween.repeat===-1);
+  panel.select(1);
+  assert.ok(tween.removed);
+  assert.equal(root.rects.length,0);
+  assert.deepEqual(panel.cards.map(c=>c.nodes[2].visible),[false,true,false]);
+  panel.select(0);
   assert.ok(panel.detailNodes.some(n=>n.text===SKILLS[picked.skillId].name));
   root.emit('pointerdown');
   assert.equal(confirmed,picked);assert.equal(panel.isOpen,false);
@@ -184,12 +193,12 @@ for(const mode of ['normal','test']){
     panel.show({options:['shadow_fist','spirit_wolves','sword_wave'].map((skillId,i)=>({skillId,type:i?'newSkill':'skillLevel'}))});
     panel.select(0);
     const bang=panel.detailNodes.find(n=>n.text==='!');
-    assert.equal(bang.x,676);
+    assert.equal(bang.x,656);
     assert.ok(!panel.detailNodes.some(n=>/→|本次激活/.test(n.text)));
-    let previous=panel.detailNodes.find(n=>n.text==='提高攻击速度与闪避率');
+    let previous=panel.detailNodes.find(n=>n.text===panel.formatted[0].preview.description);
     for(const threshold of [3,6,9]){
       const line=panel.detailNodes.find(n=>n.text?.startsWith('Lv.'+threshold+'  '));
-      assert.equal(line.x,44);
+      assert.equal(line.x,64);
       assert.ok(line.y-previous.y-previous.height>=(threshold===3?20:13));
       previous=line;
       assert.equal(line.style.color,level+1===threshold?'#ffffff':'#c3d6e7');
@@ -207,7 +216,12 @@ for(const mode of ['normal','test']){
     checkCards(opts);
     for(const [j,option] of panel.formatted.entries()){
       assert.ok(option.choiceSummary?.length<=22,option.skillId);
-      assert.equal(panel.detailNodes[j*2+1].text,option.choiceSummary);
+      if(panel.skillTrio){
+        panel.select(j);
+        assert.ok(panel.detailNodes.some(n=>n.text===option.title));
+        assert.ok(panel.detailNodes.some(n=>n.text===(option.preview.description||option.preview.effect)));
+        assert.ok(!panel.detailMove&&!panel.detailMask);
+      }else assert.equal(panel.detailNodes[j*2+1].text,option.choiceSummary);
     }
     scene.playerData.skills=opts.map(o=>({id:o.skillId,level:1}));bar.update();
     for(let j=0;j<opts.length;j++){

@@ -42,8 +42,15 @@ export function addSkillFrame(scene,x,y,width,height,rarity){
 export function drawSkillMarker(graphics,{x,y,height,rarity,selected,skillTrio}){
   graphics.clear();
   if(selected){
+    if(skillTrio){
+      graphics.fillStyle(0xffffff,1);
+      for(const tip of [y+height/2-4,y+height/2+13]){
+        graphics.fillTriangle(x,tip,x-21,tip+17,x+21,tip+17);
+      }
+      return graphics;
+    }
     graphics.fillStyle(getRarity(rarity).color,1);
-    const top=y+height/2+(skillTrio?-4:3);
+    const top=y+height/2+3;
     graphics.fillRect(x-10,top,20,3);
     graphics.fillRect(x-6,top+3,12,3);
     graphics.fillRect(x-2,top+6,4,3);
