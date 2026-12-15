@@ -35,7 +35,7 @@ export default class UpgradePanel{
     const count=this.formatted.length;
     const columns=Math.min(3,Math.max(1,count)),rows=Math.max(1,Math.ceil(count/columns));
     const l=this.layout, gapX=this.skillLayout?l.gapX:190,gapY=this.skillLayout?l.gapY:178;
-    const startX=DESIGN_WIDTH/2-gapX*(columns-1)/2;
+    const startX=this.skillLayout?l.startX:DESIGN_WIDTH/2-gapX*(columns-1)/2;
     const width=this.skillLayout?l.width:148,height=this.skillLayout?l.height:148;
     const startY=this.skillLayout?l.firstY:rows>1?254:294;
     this.detailTop=this.skillLayout?l.detailTop:rows>1?650:500;
@@ -49,8 +49,8 @@ export default class UpgradePanel{
       let group;
       if(skillArt){
         const rarity=getRarity(formatted.rarityId);
-        const icon=addSkillIcon(this.scene,x,y,formatted.skillId,rows>1?80:96).setScrollFactor(0).setDepth(DEPTH+2);
-        const quality=this.scene.add.text(x,y-height/2-20,rarity.name,{fontFamily:'Arial',fontSize:'20px',fontStyle:'bold',color:rarity.uiColor,stroke:'#172333',strokeThickness:4})
+        const icon=addSkillIcon(this.scene,x,y,formatted.skillId,count===3?106:rows>1?80:96).setScrollFactor(0).setDepth(DEPTH+2);
+        const quality=this.scene.add.text(x,y-height/2-20,rarity.name,{fontFamily:'Arial',fontSize:count===3?'22px':'20px',fontStyle:'bold',color:rarity.uiColor,stroke:'#172333',strokeThickness:4})
           .setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+3);
         const border=addSkillFrame(this.scene,x,y,width,height,rarity.id).setScrollFactor(0).setDepth(DEPTH+1);
         group=[frame,icon,quality,border];
@@ -126,16 +126,24 @@ export default class UpgradePanel{
     this.clearDetails();this.watchDetailShutdown();
     const top=this.detailTop,bottom=this.detailBottom||742;
     if(this.skillLayout){
-      const singleRow=this.cards.length<=3;
+      const three=this.cards.length===3, singleRow=this.cards.length<=3;
       const options=singleRow?this.formatted:formatted?[formatted]:[];
       options.forEach((f,i)=>{
         const x=singleRow?this.cards[i].x:360;
-        const width=singleRow?210:620;
-        const title=this.detailText(x,top,f.title,{fontStyle:'bold',fontSize:'25px',align:'center',wordWrap:{width,useAdvancedWrap:true}}).setOrigin(.5,0);
+        const width=three?218:singleRow?210:620;
+        const title=this.detailText(x,top,f.title,{fontStyle:'bold',fontSize:three?'27px':'25px',align:'center',wordWrap:{width,useAdvancedWrap:true}}).setOrigin(.5,0);
         const change=f.type==='skillLevel'&&f.preview?.changes?.[0];
         const effect=change?f.levelText+'  '+change:f.choiceSummary||f.preview?.description||f.purposeLines?.[0]||f.detailLines?.[1];
-        const y=top+title.height+9;
-        const summary=this.detailText(x,y,shortLine(effect,singleRow?32:48),{fontSize:'22px',strokeThickness:2,lineSpacing:3,align:'center',wordWrap:{width,useAdvancedWrap:true}}).setOrigin(.5,0);
+        const y=top+(three?46:title.height+9);
+        const line=shortLine(effect,singleRow?32:48);
+        // Balance the Chinese summary within its column without changing the text or its anchor.
+        let wrapWidth=width;
+        if(three&&!change&&line.length>8){
+          let chars=Math.ceil(line.length/Math.ceil(line.length/8));
+          if(line[chars]==='，'&&chars<9)chars++;
+          wrapWidth=chars*24+2;
+        }
+        const summary=this.detailText(x,y,line,{fontSize:three?'24px':'22px',strokeThickness:2,lineSpacing:3,align:'center',wordWrap:{width:wrapWidth,useAdvancedWrap:true}}).setOrigin(.5,0);
         if(summary.height>bottom-y)summary.setScale?.(Math.max(0,bottom-y)/summary.height);
       });
       return;

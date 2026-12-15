@@ -160,7 +160,14 @@ for(const mode of ['normal','test']){
   const picked=options[0],root=panel.cards[0].root;
   root.emit('pointerdown');
   assert.equal(panel.state.selectedIndex,0);
-  assert.equal(panel.cards[0].nodes[1].displayWidth,96,'selection retains icon display size');
+  for(const [i,card] of panel.cards.entries()){
+    const [,icon,quality,border]=card.nodes;
+    const [title,summary]=panel.detailNodes.slice(i*2,i*2+2);
+    assert.deepEqual([border.displayWidth,border.displayHeight,icon.displayWidth],[160,180,106]);
+    assert.ok([quality,icon,border,title,summary].every(n=>n.x===card.x));
+    assert.deepEqual([title.y,summary.y],[516,562]);
+    assert.ok(summary.x-summary.width/2>=12&&summary.x+summary.width/2<=708);
+  }
   assert.ok(panel.cards[0].root.rects.some(r=>r.y>panel.cards[0].y+panel.cards[0].height/2),'rarity colored selection marker');
   assert.equal(panel.cards[1].nodes[1].alpha??1,1);
   assert.ok(panel.detailNodes.some(n=>n.text===SKILLS[picked.skillId].name));
