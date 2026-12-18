@@ -86,14 +86,14 @@ export function attachMotion(scene,actor,type){
   let defeatedAt, attack=-Infinity, hurt=-Infinity, phase=0, last=now();
   const strike=()=>{ attack=now(); };
   const offAttack=hero?scene.eventBus.on(CombatEvents.PLAYER_ATTACK,strike):null;
-  if(!hero) actor.playMelee=strike;
+  if(!hero) actor.playAttack=strike;
   const offHit=scene.eventBus.on(hero?CombatEvents.PLAYER_DAMAGED:CombatEvents.ENEMY_HIT,event=>{
     if(hero?event.hpDamage>0:event.enemy===actor && event.damage>0) hurt=now();
   });
   image.once('destroy',()=>{
     offAttack?.();
     offHit();
-    if(!hero) delete actor.playMelee;
+    if(!hero) delete actor.playAttack;
   });
   return ()=>{
     const t=now(), elapsed=t-last;
@@ -104,11 +104,15 @@ export function attachMotion(scene,actor,type){
       defeatedAt??=scene.time.now;
       return frame('fall',Math.floor((scene.time.now-defeatedAt)/45));
     }
-    if(actor.isDefeated) return frame('fall',Math.floor((1-actor.alpha)*6));
-    if(!hero && actor.coldSources?.size && isEnemyFrozen(actor,t)) return;
-    // Finish the swing even when both actors hit in the same update.
     const age=t-attack;
+    // The queued strike can resolve after a lethal counter-hit. Show the cut
+    // during the original fade, without keeping the enemy alive any longer.
+    if(actor.isDefeated){
+      if(age<120) return frame('attack',Math.floor(age/20));
+      return frame('fall',Math.floor((1-actor.alpha)*6));
+    }
     if(age<240) return frame('attack',Math.floor(age/40));
+    if(!hero && actor.coldSources?.size && isEnemyFrozen(actor,t)) return;
     const recoil=t-Math.max(hurt,attack+240);
     if(hurt>=attack && recoil<105) return frame('hurt',Math.floor(recoil/35));
     if(!elapsed) return;

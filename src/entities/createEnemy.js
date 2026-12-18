@@ -24,6 +24,14 @@ function attachEnemyVisual(scene, enemy, config) {
   enemy.visual = visual;
   const scale = visual.scaleX;
   const animate = config.id==='grunt' ? attachMotion(scene,enemy,'grunt') : null;
+  // Single-frame enemies lean into a strike, or recoil on a ranged hit.
+  // Only the sprite moves. Targeting, hitboxes and UI keep their world position.
+  let contactAt=-Infinity, direction=0;
+  if(!animate) enemy.playAttack=type=>{
+    contactAt=scene.getGameplayTime();
+    const facing=scene.player.x>enemy.x?1:-1;
+    direction=(type==='projectile'||type==='spell'||type==='ground'||type==='bomb')?-facing:facing;
+  };
   let lastX=enemy.x, lastY=enemy.y, lastVelocity=0, lastSpeed=1, lastRemainder=0;
   const syncVisual = (_time, delta) => {
     if (!visual.active) return;
@@ -66,7 +74,16 @@ function attachEnemyVisual(scene, enemy, config) {
       .setVisible(enemy.active && enemy.visible).setRotation(enemy.rotation)
       .setScale(scale * enemy.scaleX, scale * enemy.scaleY)
       .setFlipX(scene.player?.x > enemy.x);
-    animate?.();
+    if(animate) animate();
+    else if(direction){
+      const age=scene.getGameplayTime()-contactAt;
+      if(age>=180) direction=0;
+      else {
+        const amount=direction*(1-age/180)**2;
+        visual.setPosition(x+amount*Math.min(14,size*0.14),enemy.y)
+          .setRotation(enemy.rotation+amount*0.21);
+      }
+    }
     if (visual.depth !== enemy.depth + 0.5) visual.setDepth(enemy.depth + 0.5);
     // Preserve legacy charge/rage colors as a backdrop instead of hiding them.
     enemy.isFilled = enemy.fillColor !== enemy.baseColor;
@@ -75,6 +92,7 @@ function attachEnemyVisual(scene, enemy, config) {
   scene.events.on('postupdate', syncVisual);
   enemy.once('destroy', () => {
     scene.events.off('postupdate', syncVisual);
+    if(!animate) delete enemy.playAttack;
     if (visual.active) visual.destroy();
   });
   syncVisual();

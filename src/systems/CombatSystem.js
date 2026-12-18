@@ -169,6 +169,8 @@ export default class CombatSystem {
     const s=this.scene;
     if(s.isGameplayPaused?.()||s.playerData.hp<=0) return;
     const directAttack=isDirectEnemyAttack(enemy,meta);
+    // A released attack is visible even if dodge, a skill or a shield prevents all HP loss.
+    if(directAttack || meta.attackType==='ground' || meta.attackType==='bomb') enemy?.playAttack?.(meta.attackType);
     if(this.canDodge(meta)&&Math.random()<Math.max(0,Math.min(0.70,(s.playerData.dodgeChance||0)+sumBonuses(s.playerData.dodgeChanceBonuses)))){
       s.floatText(s.player.x,s.player.y-86,'闪避','#b7f7ff');
       s.eventBus.emit(CombatEvents.PLAYER_DODGED,{ enemy, rawDamage, attackType:meta.attackType||meta.source||'unknown', forced:false, directAttack, ...meta });
@@ -320,5 +322,5 @@ export default class CombatSystem {
     entity.body?.reset?.(x,entity.y??target.y);
   }
   damageTargetsInRadius(x,y,radius,amount,meta={},options={}){ return this.getAttackableTargets(meta.enemy,options).filter(target=>target.isAlive?.()&&Math.hypot(target.x-x,target.y-y)<=radius).map(target=>({ target, damage:this.damageAttackTarget(target,amount,{...meta,singleTarget:false,targetType:target.type}) })); }
-  updateEnemyAttack(enemy,time){ const s=this.scene; if(!s.targeting.valid(enemy)||enemy.isKnockbackActive||isEnemyLandingStunned(enemy,time)||isAttackRecovering(enemy,time)||isGravityReversalControlled(enemy)||isEnemyFrozen(enemy,time)) { if(isEnemyFrozen(enemy,time)) enemy.body?.setVelocityX?.(0); return; } if(BEHAVIOR_ATTACKERS.has(enemy.behavior)) return; if(enemy.isBoss && !enemy.enraged && enemy.hp <= enemy.maxHp/2){ enemy.enraged=true; enemy.attackIntervalMs=enemy.enragedAttackIntervalMs; s.hud?.setStatus('Boss 半血狂暴：攻击速度提升！'); } const target=this.chooseEnemyAttackTarget(enemy,enemy.attackRange); if(!target) return; if(time < enemy.nextAttackAt) return; enemy.nextAttackAt=time+getEnemyAttackDelay(enemy,enemy.attackIntervalMs,time); this.startEnemyAttackRecovery(enemy,time); enemy.playMelee?.(); this.damageAttackTarget(target, enemy.damage, { enemy, source:'enemyMelee', attackType:'melee', dodgeable:true, singleTarget:true }); }
+  updateEnemyAttack(enemy,time){ const s=this.scene; if(!s.targeting.valid(enemy)||enemy.isKnockbackActive||isEnemyLandingStunned(enemy,time)||isAttackRecovering(enemy,time)||isGravityReversalControlled(enemy)||isEnemyFrozen(enemy,time)) { if(isEnemyFrozen(enemy,time)) enemy.body?.setVelocityX?.(0); return; } if(BEHAVIOR_ATTACKERS.has(enemy.behavior)) return; if(enemy.isBoss && !enemy.enraged && enemy.hp <= enemy.maxHp/2){ enemy.enraged=true; enemy.attackIntervalMs=enemy.enragedAttackIntervalMs; s.hud?.setStatus('Boss 半血狂暴：攻击速度提升！'); } const target=this.chooseEnemyAttackTarget(enemy,enemy.attackRange); if(!target) return; if(time < enemy.nextAttackAt) return; enemy.nextAttackAt=time+getEnemyAttackDelay(enemy,enemy.attackIntervalMs,time); this.startEnemyAttackRecovery(enemy,time); if(target.type!=='player') enemy.playAttack?.('melee'); this.damageAttackTarget(target, enemy.damage, { enemy, source:'enemyMelee', attackType:'melee', dodgeable:true, singleTarget:true }); }
 }

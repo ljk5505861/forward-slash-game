@@ -59,14 +59,14 @@ function check(t,expected){
 check(10,'ready1');
 time=130;
 events.emit(CombatEvents.PLAYER_ATTACK,{enemy});
-enemy.playMelee();
+enemy.playAttack();
 events.emit(CombatEvents.PLAYER_DAMAGED,{hpDamage:1});
 events.emit(CombatEvents.ENEMY_HIT,{enemy,damage:1});
 for(let i=0;i<6;i++) check(130+40*i,'attack'+i);
 check(370,'hurt0');
 for(const a of [player,enemy]) a.visual.emit('destroy');
 assert.equal(events.eventNames().length,0);
-assert.equal(enemy.playMelee,undefined);
+assert.equal(enemy.playAttack,undefined);
 console.log('PASS independent boots, boot and weapon attachments, full simultaneous swings, recoil and cleanup');
 
 const hero={body:{top:160,height:71,width:32},visual:{texture:{key:'duel-hero'}}};
