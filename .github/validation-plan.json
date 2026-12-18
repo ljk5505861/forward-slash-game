@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.79 斗篷主角和骷髅战士，检查武器、双脚、受击动作、血条、出手时序和版本一致性。",
+  "reason": "v0.11.80 主角短腿小跑与大跑，检查步幅、头部和剑的稳定性、速度切换、暂停、战斗衔接及版本。",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
@@ -12,9 +12,7 @@
     "scripts/validate-hero-grip.mjs",
     "src/config/version.js",
     "src/entities/duelArt.js",
-    "src/entities/duelMotion.js",
-    "src/systems/CombatSystem.js",
-    "src/ui/PlayerHealthBar.js"
+    "src/entities/duelMotion.js"
   ],
   "tests": [
     "scripts/validate-hero-grip.mjs",
