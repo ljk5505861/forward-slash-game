@@ -1,24 +1,14 @@
 {
-  "reason": "验证三选一边框与图标尺寸、无描边文字、等级高亮及普通和测试模式全部技能的目标等级数值，回归其他选择界面。",
+  "reason": "验证主角与普通战士的像素图同步、销毁清理、倍速移动及近战同时出手，回归其他怪物显示与攻击判定。",
   "files": [
     ".github/validation-plan.json",
-    "docs/skill-trio-start.png",
-    "docs/skill-trio-lv3.png",
-    "docs/skill-trio.png",
-    "scripts/validate-01174-skill-art.mjs",
-    "src/ui/UpgradePanel.js",
-    "src/ui/selectionFormatters.js",
-    "src/ui/uiLayout.js"
+    "src/entities/createEnemy.js",
+    "src/entities/createPlayer.js",
+    "src/entities/duelMotion.js",
+    "src/systems/CombatSystem.js"
   ],
   "tests": [
-    "scripts/validate-01174-skill-art.mjs",
-    "scripts/validate-01176-ui-layout.mjs",
-    "scripts/validate-selection-ui.mjs",
-    "scripts/validate-01125-replacement-cancel.mjs",
-    "scripts/validate-01116-selection-detail-layout.mjs",
-    "scripts/validate-01123-restart-hud.mjs",
-    "scripts/validate-01175-relics.mjs",
-    "scripts/validate-gameplay-entry.mjs",
-    "scripts/validate-01067-myriad-detail-touch.mjs"
+    "scripts/validate-01164-cozy-pixel-art.mjs",
+    "scripts/validate-01159-same-frame-melee.mjs"
   ]
 }
