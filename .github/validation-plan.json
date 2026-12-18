@@ -1,13 +1,18 @@
 {
-  "reason": "验证主角右手挥剑时臂长固定、剑与前靴分离，回归像素动作与近战时序。",
+  "reason": "重做主角、战士分层动作与头顶血条，覆盖跑步、同时攻击、武器握持、血条位置和开始界面。",
   "files": [
     ".github/validation-plan.json",
     "src/entities/duelMotion.js",
-    "scripts/validate-hero-grip.mjs"
+    "scripts/validate-hero-grip.mjs",
+    "src/entities/duelArt.js",
+    "src/scenes/GameScene.js",
+    "src/ui/PlayerHealthBar.js"
   ],
   "tests": [
     "scripts/validate-hero-grip.mjs",
     "scripts/validate-01164-cozy-pixel-art.mjs",
-    "scripts/validate-01159-same-frame-melee.mjs"
+    "scripts/validate-01159-same-frame-melee.mjs",
+    "scripts/validate-01121-start-menu.mjs",
+    "scripts/validate-selection-ui.mjs"
   ]
 }
