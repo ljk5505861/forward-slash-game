@@ -1,11 +1,19 @@
 {
-  "reason": "重做主角、战士分层动作与头顶血条，覆盖跑步、同时攻击、武器握持、血条位置和开始界面。",
+  "reason": "v0.11.79 斗篷主角和骷髅战士，检查武器、双脚、受击动作、血条、出手时序和版本一致性。",
   "files": [
     ".github/validation-plan.json",
-    "src/entities/duelMotion.js",
+    "package-lock.json",
+    "package.json",
+    "scripts/validate-01061-player-info-panel.mjs",
+    "scripts/validate-01067-myriad-detail-touch.mjs",
+    "scripts/validate-01100-version.mjs",
+    "scripts/validate-01101-ninefold-dao.mjs",
+    "scripts/validate-01115-game-speed.mjs",
     "scripts/validate-hero-grip.mjs",
+    "src/config/version.js",
     "src/entities/duelArt.js",
-    "src/scenes/GameScene.js",
+    "src/entities/duelMotion.js",
+    "src/systems/CombatSystem.js",
     "src/ui/PlayerHealthBar.js"
   ],
   "tests": [
@@ -13,6 +21,8 @@
     "scripts/validate-01164-cozy-pixel-art.mjs",
     "scripts/validate-01159-same-frame-melee.mjs",
     "scripts/validate-01121-start-menu.mjs",
-    "scripts/validate-selection-ui.mjs"
+    "scripts/validate-selection-ui.mjs",
+    "scripts/validate-01100-version.mjs",
+    "scripts/validate-01115-game-speed.mjs"
   ]
 }

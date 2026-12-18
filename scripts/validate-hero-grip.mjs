@@ -1,41 +1,41 @@
 import {playerHealthBarY,playerHealthBarSize} from '../src/ui/PlayerHealthBar.js';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
-import {rightArm,legPose,drawFighter} from '../src/entities/duelArt.js';
+import {drawFighter} from '../src/entities/duelArt.js';
 import {attachMotion} from '../src/entities/duelMotion.js';
 import {CombatEvents} from '../src/core/CombatEvents.js';
 
-const distance=([x,y],[u,v])=>Math.hypot(x-u,y-v);
-for(let i=0;i<12;i++){
-  const angle=i*Math.PI/6, lift=Math.cos(angle);
-  for(const side of [-1,1]){
-    const {hip,knee,ankle}=legPose(side,Math.sin(angle),lift,Math.abs(lift),true);
-    assert.ok(Math.abs(distance(hip,knee)-5.5)<1e-6);
-    assert.ok(Math.abs(distance(knee,ankle)-5.5)<1e-6);
-    if(side*lift<=0) assert.equal(ankle[1],21);
-  }
+// Track rendered layers, including their parents, across every baked pose.
+globalThis.document={createElement:()=>({getContext:()=>({fillRect(){}})})};
+function render(hero,pose){
+  const stack=[],images=[];
+  const ctx={
+    save(){stack.push({});},restore(){stack.pop();},scale(){},
+    translate(x,y){if(stack.length) Object.assign(stack.at(-1),{x,y});},
+    rotate(angle){stack.at(-1).angle=angle;},
+    drawImage(layer,x,y){images.push({layer,x,y,parent:stack.at(-1)});}
+  };
+  drawFighter(ctx,hero,pose);
+  return images;
 }
-
-// Record the actual local attachment points. Boots must never be children of the wrist.
 for(const hero of [true,false]){
-  for(const upper of [0.15,0.7,1.36]){
-    const lower=-0.35;
-    const {elbow,wrist}=rightArm(upper,lower);
-    assert.ok(Math.abs(distance([0,0],elbow)-7)<1e-6);
-    assert.ok(Math.abs(distance(elbow,wrist)-7)<1e-6);
-    const stack=[],boots=[],grip=[];
-    const ctx={
-      save(){stack.push([]);},restore(){stack.pop();},scale(){},rotate(){},
-      translate(x,y){if(stack.length)stack[stack.length-1]=[x,y];},
-      getTransform(){return {a:1,d:1,e:0,f:0};},setTransform(){},
-      fillRect(x,y,w,h){
-        if(x===2 && y===0 && w===3 && h===3) boots.push(stack.at(-1));
-        if(x===-5 && y===-1 && w===10 && h===3) grip.push(stack.at(-1));
-      }
-    };
-    drawFighter(ctx,hero,{upper,lower});
-    assert.deepEqual(grip,[wrist.map(Math.round)]);
-    assert.deepEqual(boots,[[4,21],[-4,21]]);
+  const idle=render(hero,{});
+  const hurt=render(hero,{turn:-0.16,lean:-0.09});
+  assert.deepEqual(hurt.slice(0,2),idle.slice(0,2),'no recoil displacement of the boots');
+  assert.notEqual(hurt.find(i=>i.layer.height===12).parent.angle,0);
+  for(let i=0;i<12;i++){
+    const phase=i*Math.PI/6;
+    const feet=render(hero,{running:true,step:Math.sin(phase),lift:Math.cos(phase)}).slice(0,2);
+    assert.equal(Math.max(...feet.map(f=>f.y)),-4);
+    feet.forEach((foot,j)=>assert.equal(foot.layer,idle[j].layer,'boots keep their full image'));
+  }
+  for(const blade of [0,1.16,1.57,1.68]){
+    const parts=render(hero,{blade,reach:1});
+    const [weapon,hand]=parts.slice(-2);
+    assert.equal(weapon.layer,idle.at(-2).layer);
+    assert.equal(weapon.parent,hand.parent,'hand follows grip');
+    assert.equal(weapon.parent.angle,blade);
+    assert.equal(weapon.x+2,hand.x+2);
   }
 }
 
@@ -67,11 +67,11 @@ check(370,'hurt0');
 for(const a of [player,enemy]) a.visual.emit('destroy');
 assert.equal(events.eventNames().length,0);
 assert.equal(enemy.playMelee,undefined);
-console.log('PASS rigid legs, boot and weapon attachments, full simultaneous swings, recoil and cleanup');
+console.log('PASS independent boots, boot and weapon attachments, full simultaneous swings, recoil and cleanup');
 
 const hero={body:{top:160,height:71,width:32},visual:{texture:{key:'duel-hero'}}};
-const topOfHair=hero.body.top+71-32*121/48;
+const topOfHood=hero.body.top+71-40*121/48;
 const y=playerHealthBarY(hero);
-assert.ok(y+playerHealthBarSize(hero).outlineHeight/2+6<topOfHair);
+assert.ok(y+playerHealthBarSize(hero).outlineHeight/2+6<topOfHood);
 hero.visual.y=140;
 assert.equal(playerHealthBarY(hero),y,'pose must not move the health bar');

@@ -218,7 +218,7 @@ export default class CombatSystem {
     }
     const totalShieldAfter=Math.max(0,s.playerData.shield||0);
     const shieldDepleted=totalShieldBefore>0&&totalShieldAfter<=0;
-    s.floatText(s.player.x,s.player.y-80,absorbed&&hpDmg?`盾-${absorbed} -${hpDmg}`:absorbed?`盾-${absorbed}`:`-${hpDmg}`,absorbed?'#8fd7ff':'#ff7777');
+    s.floatText(s.player.x,s.player.y-106,absorbed&&hpDmg?`盾-${absorbed} -${hpDmg}`:absorbed?`盾-${absorbed}`:`-${hpDmg}`,absorbed?'#8fd7ff':'#ff7777');
     s.eventBus.emit(CombatEvents.PLAYER_DAMAGED,{
       enemy,
       damage,
