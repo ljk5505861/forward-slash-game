@@ -79,19 +79,19 @@ assert.equal(playerHealthBarY(hero),y,'pose must not move the health bar');
 // Observe the actual baked hero frames, including translation inherited from
 // the body. No stepping motion may lift the head or the upright sword.
 const baked=new Map(), stack=[];
-let x=0,yOffset=0,parts=[];
+let x=0,yOffset=0,angle=0,parts=[];
 const context={
-  save(){stack.push([x,yOffset]);},
-  restore(){[x,yOffset]=stack.pop();},
+  save(){stack.push([x,yOffset,angle]);},
+  restore(){[x,yOffset,angle]=stack.pop();},
   translate(dx,dy){x+=dx;yOffset+=dy;},
-  rotate(){},scale(){},fillRect(){},
-  drawImage(layer,dx,dy){parts.push({height:layer.height,x:x+dx,y:yOffset+dy});},
+  rotate(delta){angle+=delta;},scale(){},fillRect(){},
+  drawImage(layer,dx,dy){parts.push({height:layer.height,x:x+dx,y:yOffset+dy,angle});},
 };
 scene.textures={
   exists:()=>false,get:()=>({source:[{scaleMode:1}]}),
   createCanvas:()=>({getContext:()=>context,refresh(){},setFilter(){},
     add(name,_,left,top){
-      baked.set(name,parts.map(p=>({height:p.height,x:p.x-left,y:p.y-top})));
+      baked.set(name,parts.map(p=>({...p,x:p.x-left,y:p.y-top})));
       parts=[];
     }}),
 };
@@ -129,3 +129,20 @@ assert.match(move(129.5,32),/^walk/);
 assert.match(move(0,16),/^idle/);
 player.visual.emit('destroy');
 console.log('PASS steady hood and sword, stride length, speed transition, pause and stop');
+
+
+// Measure the weapon in the baked player frames, not a second copy of the pose table.
+const swordAngle=name=>Math.round(baked.get(name).find(p=>p.height===14).angle*180/Math.PI);
+assert.equal(swordAngle('ready2'),-40);
+assert.equal(swordAngle('attack2'),135);
+assert.ok(swordAngle('attack0')<90 && swordAngle('attack1')>90);
+assert.ok(swordAngle('attack3')<swordAngle('attack2'));
+const hoodX=name=>baked.get(name).find(p=>p.height===12).x;
+assert.ok(hoodX('attack0')<hoodX('idle0'),'head stays back at contact');
+for(const clip of ['ready','attack']){
+  const count=clip==='ready'?4:6;
+  for(let i=0;i<count;i++){
+    assert.deepEqual(baked.get(clip+i).slice(0,2),baked.get('idle0').slice(0,2),'feet stay planted');
+  }
+}
+console.log('PASS player sword arc, contact pose and planted feet');
