@@ -6,26 +6,23 @@ import { drawFighter } from './duelArt.js';
 const size=112;
 const cycle=i=>Math.sin(i*Math.PI/6);
 const clips={
-  idle:Array.from({length:12},(_,i)=>({bob:cycle(i)*0.6,blade:0.29+cycle(i)*0.05})),
+  idle:Array.from({length:12},(_,i)=>({raise:Math.max(0,Math.round(cycle(i)*0.6))})),
   walk:Array.from({length:12},(_,i)=>({
-    running:true,step:cycle(i),lift:cycle(i+3),bob:Math.abs(cycle(i+3)),lean:0.12,
-    upper:1.3+0.18*cycle(i),lower:-0.34+0.12*cycle(i),blade:0.16+0.1*cycle(i+2),
+    running:true,step:cycle(i),lift:cycle(i+3),bob:0.6*Math.abs(cycle(i+3)),
+    raise:Math.round(cycle(i)*0.55),
   })),
   ready:[
-    {upper:1.13,lower:-0.66,blade:-0.35},
-    {upper:0.89,lower:-1,blade:-0.94,lean:-0.05},
-    {upper:0.48,lower:-0.97,blade:-1.18,lean:-0.05},
-    {upper:0.11,lower:-0.8,blade:-1.39,lean:0.02},
+    {raise:1},{raise:2,blade:-0.08},{raise:3,blade:-0.19},{raise:4,blade:-0.22,lean:-0.05},
   ],
   attack:[
-    {upper:0.15,lower:-0.35,blade:-0.21,lean:0.22,step:0.6},
-    {upper:-0.08,lower:-0.31,blade:0.04,lean:0.33,step:0.84},
-    {upper:0.16,lower:-0.39,blade:0.32,lean:0.32,step:0.84},
-    {upper:0.41,lower:-0.56,blade:0.5,lean:0.24,step:0.72},
-    {upper:0.7,lower:-0.54,blade:0.46,lean:0.17,step:0.5},
-    {upper:1,lower:-0.4,blade:0.36,lean:0.08,step:0.25},
+    {raise:3,blade:1.16,reach:1},
+    {raise:1,blade:1.57,reach:1},
+    {raise:1,blade:1.68,reach:1},
+    {raise:0,blade:1.43,reach:1},
+    {raise:0,blade:0.91},
+    {raise:0,blade:0.34},
   ],
-  hurt:[-0.24,-0.16,-0.08].map(lean=>({lean,blade:-0.27,lower:-0.52})),
+  hurt:[1,0.75,0.35].map(amount=>({turn:-0.16*amount,lean:-0.09*amount,blade:0.25*amount})),
   fall:[0.16,0.35,0.58,0.88,1.2,1.48].map(fall=>({fall,blade:0.34})),
 };
 
@@ -37,6 +34,11 @@ function bake(scene,hero,key){
     ctx.save();
     ctx.translate(col*size+size/2,row*size+size/2);
     drawFighter(ctx,hero,pose);
+    if(name==='hurt'){
+      ctx.globalCompositeOperation='source-atop';
+      ctx.fillStyle='rgba(238,28,57,'+[0.58,0.42,0.22][col]+')';
+      ctx.fillRect(-size/2,-size/2,size,size);
+    }
     ctx.restore();
     atlas.add(name+col,0,col*size,row*size,size,size);
   }));
@@ -99,7 +101,7 @@ export function attachMotion(scene,actor,type){
     const speed=Math.abs(actor.body.velocity.x);
     if(speed>1 && !actor.isKnockbackActive && !actor.gravityPull){
       distance+=speed*elapsed/1000;
-      return frame('walk',Math.floor(distance/4)%12);
+      return frame('walk',Math.floor(distance/5)%12);
     }
     frame('idle',Math.floor(t/120)%12);
   };
