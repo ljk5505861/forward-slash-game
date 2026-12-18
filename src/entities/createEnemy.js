@@ -1,3 +1,4 @@
+import { attachMotion } from './duelMotion.js';
 import { ENEMIES } from '../config/enemies.js';
 import { createEnemyStatusIndicators, updateEnemyStatusIndicators, ENEMY_UI_LAYOUT } from '../ui/EnemyStatusIndicators.js';
 
@@ -22,6 +23,7 @@ function attachEnemyVisual(scene, enemy, config) {
     .setOrigin(0.5, 1 - config.height / 2 / size);
   enemy.visual = visual;
   const scale = visual.scaleX;
+  const animate = config.id==='grunt' ? attachMotion(scene,enemy,'grunt') : null;
   let lastX=enemy.x, lastY=enemy.y, lastVelocity=0, lastSpeed=1, lastRemainder=0;
   const syncVisual = (_time, delta) => {
     if (!visual.active) return;
@@ -64,6 +66,7 @@ function attachEnemyVisual(scene, enemy, config) {
       .setVisible(enemy.active && enemy.visible).setRotation(enemy.rotation)
       .setScale(scale * enemy.scaleX, scale * enemy.scaleY)
       .setFlipX(scene.player?.x > enemy.x);
+    animate?.();
     if (visual.depth !== enemy.depth + 0.5) visual.setDepth(enemy.depth + 0.5);
     // Preserve legacy charge/rage colors as a backdrop instead of hiding them.
     enemy.isFilled = enemy.fillColor !== enemy.baseColor;

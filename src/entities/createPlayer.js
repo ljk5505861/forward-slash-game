@@ -1,3 +1,4 @@
+import { attachMotion } from './duelMotion.js';
 export default function createPlayer(scene, cfg, groundTopY) {
   const player = scene.add
     .rectangle(
@@ -34,6 +35,7 @@ export default function createPlayer(scene, cfg, groundTopY) {
     .setDepth(player.depth + 1);
   const scale = visual.scaleX;
   player.visual = visual;
+  const animate = attachMotion(scene,player,'hero');
   player.setFillStyle(0xffffff, 0).setStrokeStyle(0, 0x000000, 0);
 
   const syncVisual = () => {
@@ -41,6 +43,7 @@ export default function createPlayer(scene, cfg, groundTopY) {
     visual.setPosition(player.x, player.y).setAlpha(player.alpha)
       .setVisible(player.visible).setRotation(player.rotation)
       .setScale(scale * player.scaleX, scale * player.scaleY);
+    animate?.();
     if (visual.depth !== player.depth + 1) visual.setDepth(player.depth + 1);
   };
   const cleanup = () => {
