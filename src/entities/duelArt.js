@@ -124,7 +124,7 @@ export function drawFighter(ctx,hero,pose){
       const up=Math.round(1.5*Math.max(0,lift*side));
       pixels(hero?boot:foot,x-2,-4-up);
     }
-    part(0,-3-Math.round(bob),lean,()=>{
+    part(pose.shift??0,-3-Math.round(bob),lean,()=>{
       part(4,-3,Math.atan2(-raise,4+reach),()=>{
         pixels(hero?sleeve:bone,0,-1);
       });

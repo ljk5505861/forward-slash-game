@@ -27,7 +27,18 @@ const clips={
 };
 
 const runCycle=fast=>Array.from({length:12},(_,strideFrame)=>({strideFrame,fast}));
-const heroClips={...clips,walk:runCycle(false),sprint:runCycle(true)};
+// Pose offsets are local to the sprite. Combat still owns range and hit timing.
+const cut=(degrees,raise,reach,shift)=>({blade:degrees*Math.PI/180,raise,reach,shift});
+const heroClips={
+  ...clips,walk:runCycle(false),sprint:runCycle(true),
+  ready:[
+    cut(-12,1,0,-0.5),cut(-27,3,0,-1),cut(-40,4,1,-2),cut(14,3.5,0,-2),
+  ],
+  attack:[
+    cut(68,2,-1,-2),cut(102,2,-1,-1.5),cut(135,2.5,-1,-1),
+    cut(125,2,-1,-0.5),cut(80,1,0,0),cut(32,0,0,0),
+  ],
+};
 
 function bake(scene,hero,key){
   const posesByName=hero?heroClips:clips;
