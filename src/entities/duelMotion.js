@@ -3,7 +3,7 @@ import { isEnemyFrozen } from '../systems/EnemyColdControl.js';
 
 // Source coordinates in each 48px cell. The blade angles are relative to the grip.
 const rigs = {
-  hero: { cell:0, facing:1, hip:41, split:24, neck:28, grip:[31,39], blade:[30,37,18,11], shoulder:[20,32] },
+  hero: { cell:0, facing:1, blade:[30,37,18,5] },
   grunt: { cell:1, facing:-1, hip:41, split:31, neck:31, grip:[21,40], blade:[0,34,22,10], shoulder:[27,34] },
 };
 const size=80, pad=(size-48)/2;
@@ -26,6 +26,69 @@ const clips={
   fall:[0.16,0.35,0.58,0.88,1.2,1.48].map(angle=>({angle,sword:angle*0.4})),
 };
 
+// Facing right, the near shoulder belongs to the sword arm. Keep the hand
+// and sword in the same wrist transform, including during recoil and falls.
+export function rightArm(reach) {
+  const swing=reach/6;
+  const upper=1.35-1.03*swing, lower=-0.20-0.41*swing;
+  const elbow=[19+6*Math.cos(upper),32+6*Math.sin(upper)];
+  const wrist=[elbow[0]+7*Math.cos(lower),elbow[1]+7*Math.sin(lower)];
+  return {upper,lower,elbow,wrist};
+}
+
+function drawHero(ctx,body,weapon,pivot,{rise=0,step=0,lift=0,lean=0,reach=0,sword=0}){
+  // The belt follows the torso. Boots stay planted unless that leg is lifting.
+  const bob=Math.round(rise);
+  for(const side of [-1,1]){
+    const x=side<0?15:25;
+    const dx=Math.round(side*step*3), dy=-Math.round(Math.max(0,side*lift)*2);
+    const ankle=x+dx+4;
+    const hip=24+side*3;
+    const height=6+dy+bob;
+    for(let row=0;row<=height;row++){
+      const center=Math.round(hip+(ankle-hip)*row/height);
+      ctx.fillStyle='#38292f';
+      ctx.fillRect(center-3,38-bob+row,6,1);
+      ctx.fillStyle='#745145';
+      ctx.fillRect(center-2,38-bob+row,4,1);
+    }
+    ctx.drawImage(body,x,43,9,5,x+dx,43+dy,9,5);
+  }
+  ctx.translate(0,-bob);
+  pivot(24,41,lean,()=>{
+    ctx.drawImage(body,0,28,48,15,0,28,48,15);
+    pivot(24,28,-lean*0.6,()=>ctx.drawImage(body,0,0,48,29,0,0,48,29));
+    const {upper,lower,elbow,wrist}=rightArm(reach);
+    function sleeve(x,y,angle,length,color){
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(angle);
+      ctx.fillStyle='#402c30';
+      ctx.fillRect(-2,-3,length+4,6);
+      ctx.fillStyle=color;
+      ctx.fillRect(-1,-2,length+2,4);
+      ctx.restore();
+    }
+    sleeve(19,32,upper,6,'#f5d4b5');
+    sleeve(...elbow,lower,7,'#855d50');
+    ctx.translate(...wrist);
+    ctx.rotate(sword-0.06*reach);
+    ctx.drawImage(weapon,-29,-38);
+    ctx.fillStyle='#402c30';
+    ctx.fillRect(-2,-2,5,5);
+    ctx.fillStyle='#f4cea7';
+    ctx.fillRect(-1,-1,3,3);
+  });
+}
+
+export function separateHeroSword(ink,blade){
+  // Below the guard the front boot occupies columns 25–33.
+  for(const rect of [rigs.hero.blade,[34,42,14,6]]){
+    blade.drawImage(ink.canvas,...rect,...rect);
+    ink.clearRect(...rect);
+  }
+}
+
 function bake(scene,rig,key) {
   const src=scene.textures.get('cozy-combat').getSourceImage();
   const body=document.createElement('canvas');
@@ -35,8 +98,16 @@ function bake(scene,rig,key) {
   const {hip,split,neck,blade,grip,shoulder,facing:d}=rig;
   const weapon=document.createElement('canvas');
   weapon.width=weapon.height=48;
-  weapon.getContext('2d').drawImage(body,...blade,...blade);
-  ink.clearRect(...blade);
+  if(rig===rigs.hero){
+    separateHeroSword(ink,weapon.getContext('2d'));
+    ink.clearRect(29,34,7,8);
+    ink.clearRect(15,31,7,10);
+    ink.fillStyle='#4d3435';
+    ink.fillRect(18,31,4,9);
+  } else {
+    weapon.getContext('2d').drawImage(body,...blade,...blade);
+    ink.clearRect(...blade);
+  }
 
   // Bake the joint hierarchy once. All warriors share the same texture and draw once each.
   const atlas=scene.textures.createCanvas(key,12*size,Object.keys(clips).length*size);
@@ -50,9 +121,11 @@ function bake(scene,rig,key) {
     draw();
     ctx.restore();
   }
-  function pose({rise=0,step=0,lift=0,lean=0,reach=0,sword=0,angle=0}){
+  function pose(p){
+    const {rise=0,step=0,lift=0,lean=0,reach=0,sword=0,angle=0}=p;
     ctx.translate(0,-Math.round(9*Math.sin(angle)));
     pivot(24,47,-d*angle,()=>{
+      if(rig===rigs.hero) return drawHero(ctx,body,weapon,pivot,p);
       for(const side of [-1,1]){
         const x=side<0?0:split, w=side<0?split:48-split;
         pivot(split+side*4,hip,-side*step*0.40,()=>{
@@ -71,10 +144,10 @@ function bake(scene,rig,key) {
           ctx.moveTo(...shoulder);
           ctx.lineTo(grip[0]+d*reach,grip[1]-reach*0.65);
           ctx.lineWidth=5; ctx.strokeStyle='#392930'; ctx.stroke();
-          ctx.lineWidth=3; ctx.strokeStyle=d===1?'#956553':'#837050'; ctx.stroke();
+          ctx.lineWidth=3; ctx.strokeStyle='#837050'; ctx.stroke();
         }
         ctx.translate(d*reach,-reach*0.65);
-        pivot(...grip,d*sword*(d===1?1:0.62),()=>ctx.drawImage(weapon,0,0));
+        pivot(...grip,d*sword*0.62,()=>ctx.drawImage(weapon,0,0));
       });
     });
   }

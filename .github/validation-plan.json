@@ -1,13 +1,12 @@
 {
-  "reason": "验证主角与普通战士的像素图同步、销毁清理、倍速移动及近战同时出手，回归其他怪物显示与攻击判定。",
+  "reason": "验证主角右手挥剑时臂长固定、剑与前靴分离，回归像素动作与近战时序。",
   "files": [
     ".github/validation-plan.json",
-    "src/entities/createEnemy.js",
-    "src/entities/createPlayer.js",
     "src/entities/duelMotion.js",
-    "src/systems/CombatSystem.js"
+    "scripts/validate-hero-grip.mjs"
   ],
   "tests": [
+    "scripts/validate-hero-grip.mjs",
     "scripts/validate-01164-cozy-pixel-art.mjs",
     "scripts/validate-01159-same-frame-melee.mjs"
   ]
