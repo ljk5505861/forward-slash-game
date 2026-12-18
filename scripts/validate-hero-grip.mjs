@@ -75,3 +75,57 @@ const y=playerHealthBarY(hero);
 assert.ok(y+playerHealthBarSize(hero).outlineHeight/2+6<topOfHood);
 hero.visual.y=140;
 assert.equal(playerHealthBarY(hero),y,'pose must not move the health bar');
+
+// Observe the actual baked hero frames, including translation inherited from
+// the body. No stepping motion may lift the head or the upright sword.
+const baked=new Map(), stack=[];
+let x=0,yOffset=0,parts=[];
+const context={
+  save(){stack.push([x,yOffset]);},
+  restore(){[x,yOffset]=stack.pop();},
+  translate(dx,dy){x+=dx;yOffset+=dy;},
+  rotate(){},scale(){},fillRect(){},
+  drawImage(layer,dx,dy){parts.push({height:layer.height,x:x+dx,y:yOffset+dy});},
+};
+scene.textures={
+  exists:()=>false,get:()=>({source:[{scaleMode:1}]}),
+  createCanvas:()=>({getContext:()=>context,refresh(){},setFilter(){},
+    add(name,_,left,top){
+      baked.set(name,parts.map(p=>({height:p.height,x:p.x-left,y:p.y-top})));
+      parts=[];
+    }}),
+};
+scene.balance={player:{speedX:185}};
+scene.runMode='normal';
+scene.currentTarget=null;
+player.visual.scaleX=121/48;
+const run=attachMotion(scene,player,'hero');
+const spans=[];
+for(const clip of ['walk','sprint']){
+  const hood=[],sword=[],feet=[];
+  for(let i=0;i<12;i++){
+    const layers=baked.get(clip+i);
+    hood.push(layers.find(p=>p.height===12).y);
+    sword.push(layers.find(p=>p.height===14).y);
+    feet.push(layers.filter(p=>p.height===4)[1].x);
+  }
+  assert.equal(new Set(hood).size,1);
+  assert.equal(new Set(sword).size,1);
+  spans.push(Math.max(...feet)-Math.min(...feet));
+}
+assert.ok(spans[1]>spans[0] && spans[0]>0);
+function move(speed,ms){
+  player.body.velocity.x=speed;
+  time+=ms;
+  run();
+  return player.visual.frame;
+}
+assert.match(move(129.5,180),/^walk/);
+assert.match(move(154,32),/^walk/);
+const fastFrame=move(156,16);
+assert.match(fastFrame,/^sprint[1-9]/,'speed transitions preserve the step phase');
+assert.equal(move(0,0),fastFrame,'pause holds the frame');
+assert.match(move(129.5,32),/^walk/);
+assert.match(move(0,16),/^idle/);
+player.visual.emit('destroy');
+console.log('PASS steady hood and sword, stride length, speed transition, pause and stop');

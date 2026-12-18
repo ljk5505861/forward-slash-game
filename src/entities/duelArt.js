@@ -63,6 +63,20 @@ function layer(rows){
   return canvas;
 }
 
+// One boot cycle in atlas pixels: contact, push-off, heel lift, recovery,
+// knee drive and reach. The opposite boot is exactly half a cycle ahead.
+const jog=[
+  [6,0,0],[3,0,0],[1,0,0],[-2,0,0],[-5,0,0],[-7,1,0.18],
+  [-7,3,0.48],[-5,5,0.72],[-1,5,0.48],[3,4,0.05],[6,3,-0.26],[7,1,-0.12],
+];
+const sprint=[
+  [8,0,0],[4,0,0],[0,0,0],[-4,0,0],[-8,0,0],[-11,3,0.42],
+  [-10,6,0.85],[-7,7,1.02],[-2,6,0.65],[5,5,0.08],[10,4,-0.38],[11,2,-0.24],
+];
+const farBoot=[' ### ','#dd# ','#ddd#','#####'];
+const runCoat=[' ####### ','#hvvvvvv#','#hvvvvvv#','#ddddddd#','#vvvvvvv#','#########'];
+const shin=['###','###','###'];
+
 export function drawFighter(ctx,hero,pose){
   const {step=0,lift=0,bob=0,lean=0,blade=0,reach=0,raise=0,turn=0,fall=0}=pose;
   function part(x,y,angle,draw){
@@ -75,8 +89,34 @@ export function drawFighter(ctx,hero,pose){
   function pixels(rows,x,y){
     ctx.drawImage(layer(rows),x,y);
   }
+  function run(index,fast){
+    const stride=fast?sprint:jog;
+    for(const far of [true,false]){
+      const [x,up,angle]=stride[(index+(far?6:0))%12];
+      const ankleY=-2-up/2;
+      // Short legs stay behind the tunic. Rotate each intact boot around its ankle.
+      part(x/4,ankleY-0.5,Math.atan2(x,8),()=>pixels(shin,-1.5,-1.5));
+      part(x/2,ankleY,angle,()=>pixels(far?farBoot:boot,-2,-2));
+    }
+    const phase=index*Math.PI/6;
+    const swing=Math.cos(phase+0.48);
+    const forward=fast?1.5:0.5;
+    part(0,-3,0,()=>{
+      pixels(sleeve,4+forward,-4);
+      part(forward/2,-6,fast?0.16:0,()=>pixels(runCoat,-4,0));
+      pixels(hood,-8+forward,-16);
+      part(forward,-5,Math.sin(phase)*0.09+(fast?0.12:0),()=>pixels(scarf,-11,-1));
+      const hand=-5-Math.round((fast?3:2)*swing);
+      pixels(sleeve,Math.round((hand-5)/2),-4);
+      pixels(glove,hand,-3.5+Math.round(swing));
+      // The sword and hood stay level, independently of the stride.
+      pixels(sword,7+forward,-16);
+      pixels(glove,7+forward,-5);
+    });
+  }
   ctx.translate(0,24);
   ctx.scale(hero?2:-2,2);
+  if(hero && pose.strideFrame!==undefined) return run(pose.strideFrame,pose.fast);
   part(0,-Math.round(5*Math.sin(fall)),-fall,()=>{
     // Both feet keep their shape and remain on the floor during a hit.
     for(const side of [1,-1]){

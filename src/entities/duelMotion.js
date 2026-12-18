@@ -26,11 +26,15 @@ const clips={
   fall:[0.16,0.35,0.58,0.88,1.2,1.48].map(fall=>({fall,blade:0.34})),
 };
 
+const runCycle=fast=>Array.from({length:12},(_,strideFrame)=>({strideFrame,fast}));
+const heroClips={...clips,walk:runCycle(false),sprint:runCycle(true)};
+
 function bake(scene,hero,key){
-  const atlas=scene.textures.createCanvas(key,12*size,Object.keys(clips).length*size);
+  const posesByName=hero?heroClips:clips;
+  const atlas=scene.textures.createCanvas(key,12*size,Object.keys(posesByName).length*size);
   const ctx=atlas.getContext();
   ctx.imageSmoothingEnabled=false;
-  Object.entries(clips).forEach(([name,poses],row)=>poses.forEach((pose,col)=>{
+  Object.entries(posesByName).forEach(([name,poses],row)=>poses.forEach((pose,col)=>{
     ctx.save();
     ctx.translate(col*size+size/2,row*size+size/2);
     drawFighter(ctx,hero,pose);
@@ -63,11 +67,12 @@ export function attachMotion(scene,actor,type){
   if(!scene.textures.createCanvas) return;
   const hero=type==='hero', key='duel-'+type;
   if(!scene.textures.exists(key)) bake(scene,hero,key);
+  const posesByName=hero?heroClips:clips;
   const image=actor.visual;
   const anchor=(image.originY-0.5)*48;
   image.setTexture(key,'idle0').setOrigin(0.5,0.5+anchor/size);
   const now=()=>scene.getGameplayTime();
-  let defeatedAt, attack=-Infinity, hurt=-Infinity, distance=0, last=now();
+  let defeatedAt, attack=-Infinity, hurt=-Infinity, phase=0, last=now();
   const strike=()=>{ attack=now(); };
   const offAttack=hero?scene.eventBus.on(CombatEvents.PLAYER_ATTACK,strike):null;
   if(!hero) actor.playMelee=strike;
@@ -82,7 +87,7 @@ export function attachMotion(scene,actor,type){
   return ()=>{
     const t=now(), elapsed=t-last;
     last=t;
-    const frame=(clip,index)=>image.setFrame(clip+Math.min(index,clips[clip].length-1));
+    const frame=(clip,index)=>image.setFrame(clip+Math.min(index,posesByName[clip].length-1));
     if(hero && scene.runState===RunStates.DEFEAT){
       // Gameplay time stops on defeat. Finish the pose under the result panel.
       defeatedAt??=scene.time.now;
@@ -100,8 +105,12 @@ export function attachMotion(scene,actor,type){
     if(ready>=0) return frame('ready',ready);
     const speed=Math.abs(actor.body.velocity.x);
     if(speed>1 && !actor.isKnockbackActive && !actor.gravityPull){
-      distance+=speed*elapsed/1000;
-      return frame('walk',Math.floor(distance/5)%12);
+      const base=hero?scene.balance.player.speedX*(scene.runMode==='normal'?0.7:1):0;
+      const fast=hero && speed>=base*1.2;
+      // Preserve foot phase through speed changes. Game time already includes playback speed.
+      const stride=hero?(fast?40:32)*image.scaleX:60;
+      phase=(phase+speed*elapsed/(1000*stride))%1;
+      return frame(fast?'sprint':'walk',Math.floor(phase*12));
     }
     frame('idle',Math.floor(t/120)%12);
   };
