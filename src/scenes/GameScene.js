@@ -170,7 +170,13 @@ export default class GameScene extends Phaser.Scene {
     panel.add(this.add.image(360,750,'cozy-path').setDisplaySize(720,1280).setInteractive());
     panel.add(this.add.rectangle(360,510,720,1020,0x519bd1).setInteractive());
     panel.add(this.add.rectangle(360,1188,720,184,0x2b2a3f));
-    panel.add(this.add.image(108,1033,'cozy-combat',0).setOrigin(.5,1).setDisplaySize(132,132));
+    const hero=this.player?.visual;
+    if(hero?.texture?.key==='duel-hero'){
+      const size=hero.width;
+      panel.add(this.add.image(108,1033,'duel-hero','idle0').setOrigin(.5,.5+24/size).setScale(132/48));
+    }else{
+      panel.add(this.add.image(108,1033,'cozy-combat',0).setOrigin(.5,1).setDisplaySize(132,132));
+    }
     panel.add(this.add.image(652,1030,'roadside-props',2).setOrigin(.5,1).setDisplaySize(78,78));
     const label=(x,y,text,size,weight='normal',color='#fff9eb')=>this.add.text(x,y,text,{
       fontSize:size+'px',fontStyle:weight,color,stroke:'#244868',strokeThickness:size<30?1:0,
