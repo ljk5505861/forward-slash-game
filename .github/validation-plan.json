@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.81 仅调整主角普攻举剑和劈砍姿势，检查挥剑弧度、落脚位置、同时出手、倍速播放及版本。",
+  "reason": "v0.11.82 怪物出手与攻击判定同步，覆盖护盾吸收、技能抵挡、冻结和同帧击杀，检查动画、战斗时序、倍速与版本。",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
@@ -9,10 +9,12 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01115-game-speed.mjs",
+    "scripts/validate-01159-same-frame-melee.mjs",
     "scripts/validate-hero-grip.mjs",
     "src/config/version.js",
-    "src/entities/duelArt.js",
-    "src/entities/duelMotion.js"
+    "src/entities/createEnemy.js",
+    "src/entities/duelMotion.js",
+    "src/systems/CombatSystem.js"
   ],
   "tests": [
     "scripts/validate-hero-grip.mjs",

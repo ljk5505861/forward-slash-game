@@ -1,3 +1,5 @@
+import StatusEffectSystem,{StatusEffects} from '../src/systems/StatusEffectSystem.js';
+import {attachMotion} from '../src/entities/duelMotion.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -226,4 +228,41 @@ for(const distance of [80,86]){
 {
   const f=fixture('test','grunt',86);assert.equal(f.s.combatSystem.chooseEnemyAttackTarget(f.e),null,'legacy distance remains Euclidean');f.destroy();
 }
-console.log('PASS 01159: real 86px boundary and simultaneous basic strikes; 13 authored melee AI releases; blocked controls/cooldowns, fatal trades, reset/pause/reflect/death/replacement; frontline/ranged/AOE geometry, one AI update per real scene frame at 1/1.5/2x and legacy test mode.');
+// Animation follows the incoming attack, including attacks with zero HP loss.
+for(const shield of [0,3,100]){
+  const f=fixture(),{s,e}=f;
+  s.statusEffects=new StatusEffectSystem(s);
+  if(shield) s.statusEffects.add(StatusEffects.SHIELD,s.playerData,{value:shield,durationMs:10000,sourceId:'test'});
+  s.textures={exists:()=>true,createCanvas(){}};
+  e.visual={originY:.5,once(){},setTexture(){return this;},setOrigin(){},setFrame(name){this.frame=name;}};
+  const animate=attachMotion(s,e,'grunt');
+  if(shield!==3) e.hp=1;
+  e.damage=20;
+  f.step(0);
+  const [hit]=enemyHits(f);
+  if(shield===3) e.coldSources=new Map([[1,{frozenUntil:500,expiresAt:800}]]);
+  else assert.ok(e.isDefeated);
+  assert.equal(hit.payload.shieldAbsorbed,Math.min(shield,hit.payload.damage));
+  assert.equal(hit.payload.hpDamage,Math.max(0,hit.payload.damage-shield));
+  const frames=shield===3 ? [[0,'attack0'],[80,'attack2'],[200,'attack5']] : [[0,'attack0'],[80,'attack4'],[140,'fall0']];
+  for(const [time,pose] of frames){
+    s.gameSpeed.gameplayTimeMs=time;
+    animate();
+    assert.equal(e.visual.frame,pose);
+  }
+  f.destroy();
+}
+{
+  const f=fixture('normal','archer'),{s,e}=f,attacks=[];
+  e.playAttack=type=>attacks.push(type);
+  s.skillSystem.beforePlayerDamage=()=>({blocked:true});
+  for(const attackType of ['projectile','spell','ground','bomb','dot']){
+    s.combatSystem.damagePlayer(e,20,{attackType,dodgeable:false});
+  }
+  assert.ok(enemyHits(f).every(hit=>hit.payload.blocked && !hit.payload.hpDamage));
+  s.paused=true;
+  s.combatSystem.damagePlayer(e,20,{attackType:'melee'});
+  assert.deepEqual(attacks,['projectile','spell','ground','bomb']);
+  f.destroy();
+}
+console.log('PASS 01159: shield and blocked animations; real 86px boundary and simultaneous basic strikes; 13 authored melee AI releases; blocked controls/cooldowns, fatal trades, reset/pause/reflect/death/replacement; frontline/ranged/AOE geometry, one AI update per real scene frame at 1/1.5/2x and legacy test mode.');
