@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.86 主角原件站立与走路帧；保留战斗时序、对手素材和界面。",
+  "reason": "v0.11.87：仅撤销 #278，恢复此前主角外观与动画。",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
