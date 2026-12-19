@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.85 主角与普通战士 B 风格试装。验证两套图集帧、脚底对齐、同步攻击、血条、盾挡、倍速和版本。",
+  "reason": "v0.11.86 主角原件站立与走路帧；保留战斗时序、对手素材和界面。",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
@@ -11,23 +11,16 @@
     "scripts/validate-01115-game-speed.mjs",
     "scripts/validate-hero-grip.mjs",
     "src/assets/duel-hero.png",
-    "src/assets/duel-warrior.png",
     "src/config/version.js",
-    "src/entities/createPlayer.js",
     "src/entities/duelMotion.js",
-    "src/entities/duelSheet.js",
-    "src/entities/enemyMotion.js",
-    "src/scenes/GameScene.js",
-    "src/systems/CombatSystem.js",
-    "src/ui/PlayerHealthBar.js"
+    "src/entities/duelSheet.js"
   ],
   "tests": [
     "scripts/validate-hero-grip.mjs",
     "scripts/validate-01164-cozy-pixel-art.mjs",
     "scripts/validate-01159-same-frame-melee.mjs",
-    "scripts/validate-01121-start-menu.mjs",
-    "scripts/validate-selection-ui.mjs",
     "scripts/validate-01100-version.mjs",
-    "scripts/validate-01115-game-speed.mjs"
+    "scripts/validate-01115-game-speed.mjs",
+    "scripts/validate-01121-start-menu.mjs"
   ]
 }

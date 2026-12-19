@@ -82,7 +82,6 @@ export function attachMotion(scene,actor,type){
   if(!scene.textures.exists(key)) bake(scene,hero,key);
   const posesByName=hero?heroClips:clips;
   const image=actor.visual;
-  const originalScale=image.scaleX;
   const anchor=(image.originY-0.5)*48;
   if(illustrated){
     actor.artHeight=130; // Floor to raised sword tip, constant across the cycle.
@@ -127,12 +126,17 @@ export function attachMotion(scene,actor,type){
     const speed=Math.abs(actor.body.velocity.x);
     if(speed>1 && !actor.isKnockbackActive && !actor.gravityPull){
       const base=hero?scene.balance.player.speedX*(scene.runMode==='normal'?0.7:1):0;
+      if(illustrated){
+        // Keep the supplied 8 × 90 ms cadence at normal movement speed.
+        phase=(phase+elapsed*speed/(720*base))%1;
+        return frame('walk',Math.floor(phase*8));
+      }
       const fast=hero && speed>=base*1.2;
       // Preserve foot phase through speed changes. Game time already includes playback speed.
-      const stride=hero?(fast?40:32)*(illustrated?originalScale:image.scaleX):60;
+      const stride=hero?(fast?40:32)*image.scaleX:60;
       phase=(phase+speed*elapsed/(1000*stride))%1;
       return frame(fast?'sprint':'walk',Math.floor(phase*12));
     }
-    frame('idle',Math.floor(t/120)%12);
+    frame('idle',illustrated?Math.floor(t/190)%4:Math.floor(t/120)%12);
   };
 }
