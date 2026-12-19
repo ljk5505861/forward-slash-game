@@ -1,3 +1,4 @@
+import { bindDuelSheet, duelCell, duelFeet } from './duelSheet.js';
 import { cell, floor, paint, roster } from './enemyArt.js';
 import { isEnemyFrozen } from '../systems/EnemyColdControl.js';
 
@@ -59,9 +60,12 @@ function bake(textures,key,id){
 export function attachEnemyMotion(scene,e){
   const id=e.enemyId,key='actor-'+id,image=e.visual;
   const [height,units,,,,reach]=roster[id],scale=height/units;
+  const illustrated=id==='grunt' && bindDuelSheet(scene.textures,key,false);
   if(!scene.textures.exists(key)) bake(scene.textures,key,id);
   e.artHeight=height;
-  image.setTexture(key,'idle0').setOrigin(.5,(floor-e.height/2/scale)/cell).setScale(scale);
+  if(illustrated){
+    image.setTexture(key,'idle0').setOrigin(.5,(duelFeet-e.height/2)/duelCell).setScale(1);
+  }else image.setTexture(key,'idle0').setOrigin(.5,(floor-e.height/2/scale)/cell).setScale(scale);
   let started=-Infinity,action='attack',last=scene.getGameplayTime(),phase=0;
   e.playPose=(clip='attack',targetX=scene.player.x)=>{
     started=scene.getGameplayTime();

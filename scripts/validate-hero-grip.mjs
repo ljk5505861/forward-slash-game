@@ -1,3 +1,7 @@
+import {readFileSync} from 'node:fs';
+import {attachEnemyMotion} from '../src/entities/enemyMotion.js';
+import {duelCell,duelFeet} from '../src/entities/duelSheet.js';
+import {playerHitTextY} from '../src/ui/PlayerHealthBar.js';
 import {playerHealthBarY,playerHealthBarSize} from '../src/ui/PlayerHealthBar.js';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
@@ -146,3 +150,46 @@ for(const clip of ['ready','attack']){
   }
 }
 console.log('PASS player sword arc, contact pose and planted feet');
+
+// Exercise named frames on the shipped illustrated sheets as well as the
+// procedural fallback above. The two actors release on the same tick.
+{
+  const sheets=new Map([['cozy-combat',{source:[{scaleMode:1}]}]]);
+  for(const [key,file] of [['duel-hero','hero'],['actor-grunt','warrior']]){
+    const bytes=readFileSync(new URL('../src/assets/duel-'+file+'.png',import.meta.url));
+    const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
+    assert.equal(width,4*duelCell);
+    assert.equal(height,width);
+    const frames=new Map();
+    sheets.set(key,{source:[{width}],setFilter(){},has:name=>frames.has(name),frames,
+      add(name,source,x,y,w,h){
+        assert.ok(x>=0&&x+w<=width&&y>=0&&y+h<=height);
+        assert.ok(!frames.has(name));
+        frames.set(name,y/h*4+x/w);
+      }});
+  }
+  const hero=actor(0),foe=actor(86);
+  for(const a of [hero,foe]){
+    a.height=a===hero?78:83;
+    Object.assign(a.visual,{
+      scaleX:121/48,setTexture(key){this.key=key;return this;},
+      setOrigin(x,y){this.originY=y;return this;},setScale(k){this.scaleX=k;return this;},
+      setFrame(name){this.frame=sheets.get(this.key).frames.get(name);assert.notEqual(this.frame,undefined);}
+    });
+  }
+  Object.assign(foe,{enemyId:'grunt',nextAttackAt:0,attackRange:86,alpha:1});
+  const s={...scene,player:hero,currentTarget:foe,textures:{createCanvas(){},exists:k=>sheets.has(k),get:k=>sheets.get(k)}};
+  time=0;
+  const h=attachMotion(s,hero,'hero'),e=attachEnemyMotion(s,foe);
+  for(const a of [hero,foe])assert.ok(Math.abs(duelFeet-duelCell*a.visual.originY-a.height/2)<1e-6);
+  hero.body.top=0;hero.body.height=71;
+  assert.ok(playerHealthBarY(hero)+7<71-hero.artHeight);
+  assert.ok(playerHitTextY(hero,106)+18<playerHealthBarY(hero)-5);
+  events.emit(CombatEvents.PLAYER_ATTACK,{enemy:foe});foe.playAttack('melee');
+  h();e();assert.deepEqual([hero.visual.frame,foe.visual.frame],[8,9]);
+  time=40;h();e();assert.deepEqual([hero.visual.frame,foe.visual.frame],[9,10]);
+  foe.isDefeated=true;foe.alpha=0;time=300;e();assert.equal(foe.visual.frame,15);
+  hero.visual.emit('destroy');foe.visual.emit('destroy');
+  assert.equal(foe.playAttack,undefined);
+}
+console.log('PASS illustrated duel sheet bounds, feet, HUD clearance, contact, death and cleanup');

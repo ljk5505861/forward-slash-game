@@ -18,7 +18,10 @@ export const playerHealthBarSize = player => {
   const height = Math.round(Math.max(MIN_HEIGHT, width * HEIGHT_RATIO));
   return { width, height, outlineWidth:width+OUTLINE_PAD*2, outlineHeight:height+OUTLINE_PAD*2 };
 };
-export const playerHealthBarY = player => playerBodyTop(player)-(player?.visual?.texture?.key==='duel-hero'?46:10);
+export const playerHealthBarY = player => player.artHeight
+  ? playerBodyTop(player)+basePlayerHeight(player)-player.artHeight-12
+  : playerBodyTop(player)-(player?.visual?.texture?.key==='duel-hero'?46:10);
+export const playerHitTextY = (player,offset) => player.artHeight ? playerHealthBarY(player)-26 : player.y-offset;
 
 export default class PlayerHealthBar {
   constructor(scene){

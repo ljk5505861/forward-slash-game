@@ -1,3 +1,4 @@
+import { playerHitTextY } from '../ui/PlayerHealthBar.js';
 import { getEnemyAttackDelay, isGravityReversalControlled } from './EnemyGravityControl.js';
 import { isEnemyFrozen } from './EnemyColdControl.js';
 import { CombatEvents } from '../core/CombatEvents.js';
@@ -172,7 +173,7 @@ export default class CombatSystem {
     // A released attack is visible even if dodge, a skill or a shield prevents all HP loss.
     if(directAttack || meta.attackType==='ground' || meta.attackType==='bomb') enemy?.playAttack?.(meta.attackType);
     if(this.canDodge(meta)&&Math.random()<Math.max(0,Math.min(0.70,(s.playerData.dodgeChance||0)+sumBonuses(s.playerData.dodgeChanceBonuses)))){
-      s.floatText(s.player.x,s.player.y-86,'闪避','#b7f7ff');
+      s.floatText(s.player.x,playerHitTextY(s.player,86),'闪避','#b7f7ff');
       s.eventBus.emit(CombatEvents.PLAYER_DODGED,{ enemy, rawDamage, attackType:meta.attackType||meta.source||'unknown', forced:false, directAttack, ...meta });
       return;
     }
@@ -184,7 +185,7 @@ export default class CombatSystem {
     const intercepted=s.skillSystem?.beforePlayerDamage({ enemy, damage, rawDamage, directAttack, ...meta });
     if(intercepted?.blocked){
       const blocked=intercepted.absorbed||damage;
-      s.floatText(s.player.x,s.player.y-92,'吞弹抵挡','#58d7ff');
+      s.floatText(s.player.x,playerHitTextY(s.player,92),'吞弹抵挡','#58d7ff');
       s.eventBus.emit(CombatEvents.PLAYER_DAMAGED,{
         enemy,
         damage,
@@ -220,7 +221,7 @@ export default class CombatSystem {
     }
     const totalShieldAfter=Math.max(0,s.playerData.shield||0);
     const shieldDepleted=totalShieldBefore>0&&totalShieldAfter<=0;
-    s.floatText(s.player.x,s.player.y-106,absorbed&&hpDmg?`盾-${absorbed} -${hpDmg}`:absorbed?`盾-${absorbed}`:`-${hpDmg}`,absorbed?'#8fd7ff':'#ff7777');
+    s.floatText(s.player.x,playerHitTextY(s.player,106),absorbed&&hpDmg?`盾-${absorbed} -${hpDmg}`:absorbed?`盾-${absorbed}`:`-${hpDmg}`,absorbed?'#8fd7ff':'#ff7777');
     s.eventBus.emit(CombatEvents.PLAYER_DAMAGED,{
       enemy,
       damage,
