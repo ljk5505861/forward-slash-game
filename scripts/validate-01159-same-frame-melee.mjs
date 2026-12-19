@@ -1,3 +1,5 @@
+import {attachEnemyMotion} from "../src/entities/enemyMotion.js";
+import {roster} from "../src/entities/enemyArt.js";
 import StatusEffectSystem,{StatusEffects} from '../src/systems/StatusEffectSystem.js';
 import {attachMotion} from '../src/entities/duelMotion.js';
 import assert from 'node:assert/strict';
@@ -266,3 +268,69 @@ for(const shield of [0,3,100]){
   f.destroy();
 }
 console.log('PASS 01159: shield and blocked animations; real 86px boundary and simultaneous basic strikes; 13 authored melee AI releases; blocked controls/cooldowns, fatal trades, reset/pause/reflect/death/replacement; frontline/ranged/AOE geometry, one AI update per real scene frame at 1/1.5/2x and legacy test mode.');
+
+// Exercise the same atlas/animation path used by normal mode, including
+// graphics formerly drawn by each behavior and delayed projectile hits.
+function outfit(f){
+  const {s,e}=f,frames=new Set();
+  const ctx={save(){},restore(){},translate(){},rotate(){},fillRect(){}};
+  s.textures={exists:()=>false,get:()=>({source:[{}]}),createCanvas:()=>({
+    getContext:()=>ctx,add:name=>frames.add(name),refresh(){},setFilter(){}
+  })};
+  let cleanup;
+  e.visual={
+    once(_,fn){cleanup=fn;},destroy(){cleanup();},
+    setTexture(key){this.key=key;return this;},
+    setOrigin(_,y){this.anchor=y;return this;},setScale(k){this.scale=k;},
+    setFrame(name){assert.ok(frames.has(name),e.enemyId+' missing '+name);this.frame=name;}
+  };
+  const draw=attachEnemyMotion(s,e);
+  return ()=>{
+    const before=[e.x,e.y,e.hp,e.attackRange,e.nextAttackAt,e.body.width,e.body.height];
+    draw();
+    assert.deepEqual([e.x,e.y,e.hp,e.attackRange,e.nextAttackAt,e.body.width,e.body.height],before);
+    return e.visual.frame;
+  };
+}
+assert.equal(Object.keys(roster).length,23);
+for(const id of Object.keys(roster)){
+  const f=fixture('normal',id,65),{s,e}=f,draw=outfit(f);
+  const v=e.visual;
+  assert.ok(Math.abs((46-76*v.anchor)*v.scale-e.height/2)<1e-6,id+' feet');
+  if(e.isBoss)assert.ok(e.artHeight>=160);
+  if(e.isElite)assert.ok(e.artHeight>=130);
+  if(id==='foreseer_orb'){e.foreseerOwner={active:true,hp:10};e.foreseerExpiresAt=Infinity;}
+  s.combatSystem.nextPlayerAttackAt=Infinity;
+  s.playerData.hp=50000;
+  const poses=new Set();
+  for(let t=0;t<12000;t+=32){
+    s.gameSpeed.gameplayTimeMs=t;
+    s.combatSystem.update(t);
+    if(!e.active||e.isDefeated)break;
+    poses.add(draw().replace(/^close/,'').replace(/[0-9]+$/,''));
+  }
+  if(id==='emperor')assert.ok(poses.has('kick')&&poses.has('fire'));
+  if(id==='elite')assert.ok(poses.has('guard'));
+  if(id==='armored_guard')assert.ok(poses.has('throw'));
+  e.isDefeated=true;e.alpha=.2;s.gameSpeed.gameplayTimeMs+=500;
+  assert.equal(draw(),'fall4');
+  v.destroy();assert.equal(e.playPose,undefined);assert.equal(e.playAttack,undefined);f.destroy();
+}
+{
+  const f=fixture(),{s,e}=f,draw=outfit(f);
+  s.statusEffects=new StatusEffectSystem(s);
+  s.statusEffects.add(StatusEffects.SHIELD,s.playerData,{value:100,durationMs:5000,sourceId:'animation'});
+  e.hp=1;f.step(0);
+  assert.equal(enemyHits(f)[0].payload.hpDamage,0);
+  assert.equal(draw(),'attack0');
+  s.gameSpeed.gameplayTimeMs=80;assert.equal(draw(),'attack4');
+  f.destroy();
+}
+console.log('PASS 23 normal-mode sprites, released attacks, skill poses, feet, cleanup and shielded trade');
+for(const [id,pose] of [['emperor','attack'],['elite_golden_guard','thrust'],['uncrowned_king','thrust']]){
+  const f=fixture('normal',id),draw=outfit(f);
+  f.e.playAttack('melee');assert.equal(draw(),'close'+pose+'0');
+  f.e.x=f.s.player.x+f.e.attackRange;
+  f.e.playAttack('melee');assert.equal(draw(),pose+'0');
+  f.destroy();
+}

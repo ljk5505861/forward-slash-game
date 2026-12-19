@@ -1,8 +1,10 @@
+import { roster } from './enemyArt.js';
+import { attachEnemyMotion } from './enemyMotion.js';
 import { attachMotion } from './duelMotion.js';
 import { ENEMIES } from '../config/enemies.js';
 import { createEnemyStatusIndicators, updateEnemyStatusIndicators, ENEMY_UI_LAYOUT } from '../ui/EnemyStatusIndicators.js';
 
-const enemyTop=enemy=>enemy.y-enemy.height/2;
+const enemyTop=enemy=>enemy.y+enemy.height/2-(enemy.artHeight??enemy.height);
 
 // Atlas cells are ordered left-to-right. Similar enemies share a silhouette.
 const PIXEL_FRAMES = {
@@ -22,8 +24,10 @@ function attachEnemyVisual(scene, enemy, config) {
     .setDisplaySize(size, size)
     .setOrigin(0.5, 1 - config.height / 2 / size);
   enemy.visual = visual;
+  const modern=scene.runMode==='normal' && roster[config.id] && scene.textures.createCanvas;
+  const animate = modern ? attachEnemyMotion(scene,enemy) :
+    config.id==='grunt' ? attachMotion(scene,enemy,'grunt') : null;
   const scale = visual.scaleX;
-  const animate = config.id==='grunt' ? attachMotion(scene,enemy,'grunt') : null;
   // Single-frame enemies lean into a strike, or recoil on a ranged hit.
   // Only the sprite moves. Targeting, hitboxes and UI keep their world position.
   let contactAt=-Infinity, direction=0;
@@ -84,9 +88,11 @@ function attachEnemyVisual(scene, enemy, config) {
           .setRotation(enemy.rotation+amount*0.21);
       }
     }
-    if (visual.depth !== enemy.depth + 0.5) visual.setDepth(enemy.depth + 0.5);
+    const striking=modern && /^(close|attack|thrust|fire|kick)/.test(visual.frame.name);
+    const depth=enemy.depth+(striking?1.25:0.5);
+    if (visual.depth !== depth) visual.setDepth(depth);
     // Preserve legacy charge/rage colors as a backdrop instead of hiding them.
-    enemy.isFilled = enemy.fillColor !== enemy.baseColor;
+    enemy.isFilled = !modern && enemy.fillColor !== enemy.baseColor;
     enemy.isStroked = enemy.isFilled;
   };
   scene.events.on('postupdate', syncVisual);
@@ -143,13 +149,13 @@ export default function createEnemy(scene, config, x, groundTopY) {
     poisonChainPrisonUntil:0,
     level:config.level||1,
   });
+  attachEnemyVisual(scene, enemy, config);
   const top=enemyTop(enemy);
   enemy.hpBarBg = scene.add.rectangle(x, top-ENEMY_UI_LAYOUT.hpBarOffsetY, config.width, 8, 0x221111).setDepth(21);
   enemy.hpBar = scene.add.rectangle(x - config.width / 2, top-ENEMY_UI_LAYOUT.hpBarOffsetY, config.width, 8, 0xff4444).setOrigin(0, 0.5).setDepth(22);
   enemy.nameText = scene.add.text(x, top-ENEMY_UI_LAYOUT.nameOffsetY, config.name, { fontFamily:'Arial', fontSize:'18px', color:'#fff', stroke:'#000', strokeThickness:3 }).setOrigin(0.5).setDepth(22);
   enemy.levelText = scene.add.text(x, top-ENEMY_UI_LAYOUT.levelOffsetY, `Lv.${enemy.level}`, { fontFamily:'Arial', fontSize:'15px', color:'#dbeafe', stroke:'#000', strokeThickness:3 }).setOrigin(0.5).setDepth(22);
   createEnemyStatusIndicators(scene, enemy);
-  attachEnemyVisual(scene, enemy, config);
   return enemy;
 }
 function positionEnemyUi(enemy,x) {

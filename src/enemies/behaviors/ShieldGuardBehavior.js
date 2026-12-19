@@ -31,6 +31,7 @@ export default class ShieldGuardBehavior {
     this.expire(this.scene.getGameplayTime?.()||0);
     const g=this.graphics,e=this.e; g.clear();
     if(!alive(e)) return;
+    if(e.playPose)return;
     const raised=this.state==='guard',w=raised?46:34,h=raised?82:66;
     const x=e.x-e.width*0.38-w/2,y=e.y-h/2+(raised?-8:10);
     g.fillStyle(raised?0x94bed8:0x53697e,0.95).fillRoundedRect(x,y,w,h,7);

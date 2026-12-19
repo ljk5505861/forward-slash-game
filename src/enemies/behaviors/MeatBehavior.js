@@ -20,9 +20,11 @@ export default class MeatBehavior {
     const g=this.graphics, hand=this.hand(), blade=this.knife||hand;
     g.clear();
     if(this.knife) g.lineStyle(3,0x888888,1).lineBetween(hand.x,hand.y,blade.x,blade.y);
-    g.fillStyle(this.state==='windup'?0xffdd88:0xcbd5e1,1);
-    g.fillRect(blade.x-32,blade.y-8,32,16);
-    g.fillStyle(0x654321,1).fillRect(blade.x,blade.y-3,12,6);
+    if(!this.e.playPose || this.knife) {
+      g.fillStyle(this.state==='windup'?0xffdd88:0xcbd5e1,1);
+      g.fillRect(blade.x-32,blade.y-8,32,16);
+      g.fillStyle(0x654321,1).fillRect(blade.x,blade.y-3,12,6);
+    }
   }
   delay(ms,t){ return this.h.getEnemyAttackDelay(this.e,ms,t); }
   interrupt(t){
@@ -56,7 +58,7 @@ export default class MeatBehavior {
         const from=this.hand(), dx=this.target.x-from.x, dy=this.target.y-from.y;
         const length=Math.hypot(dx,dy)||1;
         this.from=from; this.to={x:from.x+dx/length*MEAT_TIMING.range,y:from.y+dy/length*MEAT_TIMING.range};
-        this.knife={...from}; this.target=null; this.started=t; this.state='outbound';
+        this.e.playPose?.('throw'); this.knife={...from}; this.target=null; this.started=t; this.state='outbound';
       } else if(this.state==='outbound'){
         const fraction=Math.min(1,(t-this.started)/MEAT_TIMING.flight), previous=this.knife;
         this.knife={x:this.from.x+(this.to.x-this.from.x)*fraction,y:this.from.y+(this.to.y-this.from.y)*fraction};

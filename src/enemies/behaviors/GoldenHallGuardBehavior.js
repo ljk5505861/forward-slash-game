@@ -48,6 +48,7 @@ export default class GoldenHallGuardBehavior {
     const g=this.graphics,e=this.e;
     if(!g)return;
     g.clear(); if(!alive(e))return;
+    if(e.playPose)return;
     const wind=this.state==='windup',dir=this.direction;
     const extended=(this.scene.getGameplayTime?.()||0)<this.effectUntil;
     const handX=e.x+dir*(wind?-6:22),y=e.y-14;

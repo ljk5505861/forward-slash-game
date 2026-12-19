@@ -211,10 +211,12 @@ export default class AbyssApostleBehavior {
     const g=this.graphics,e=this.e;if(!g)return;g.clear();if(!alive(e))return;
     const t=this.scene.getGameplayTime?.()||0,blood=e.abyssBloodUntil>t,dir=this.direction;
     e.setFillStyle?.(this.state.endsWith('Windup')?0x916176:e.baseColor);
-    g.lineStyle(5,blood?0xd34e63:0xb284a9,.9).strokeCircle(e.x,e.y-34,18);
-    for(const offset of [-16,16])g.lineStyle(9,blood?0xd34e63:0x9a7398,1)
-      .lineBetween(e.x+dir*25,e.y+offset,e.x+dir*72,e.y+offset-24)
-      .lineBetween(e.x+dir*72,e.y+offset-24,e.x+dir*130,e.y+offset+20);
+    if(!e.playPose) {
+      g.lineStyle(5,blood?0xd34e63:0xb284a9,.9).strokeCircle(e.x,e.y-34,18);
+      for(const offset of [-16,16])g.lineStyle(9,blood?0xd34e63:0x9a7398,1)
+        .lineBetween(e.x+dir*25,e.y+offset,e.x+dir*72,e.y+offset-24)
+        .lineBetween(e.x+dir*72,e.y+offset-24,e.x+dir*130,e.y+offset+20);
+    }
     if(blood||this.state==='bloodWindup')g.lineStyle(4,0xe36276,.85)
       .strokeRect(e.x-dir*38-26,e.y-58,52,116);
     if(this.area&&['chainWindup','chain'].includes(this.state)) {
@@ -230,7 +232,7 @@ export default class AbyssApostleBehavior {
     if(a) {
       if(this.effect.kind==='slam')g.lineStyle(27,0xd672a5,1).lineBetween(a.x,a.y-190,a.x,a.y+20)
         .lineStyle(4,0xf4a5cb,.85).strokeCircle(a.x,a.y,A.slamRadius);
-      else g.lineStyle(this.effect.kind==='chain'?11:7,blood?0xee697e:0xd8a0c8,1)
+      else if(!e.playPose||this.effect.kind==='chain')g.lineStyle(this.effect.kind==='chain'?11:7,blood?0xee697e:0xd8a0c8,1)
         .lineBetween(a.x,a.y+12,a.x+a.direction*(this.effect.kind==='chain'?A.chainRange:e.attackRange),a.y+12);
     }
   }

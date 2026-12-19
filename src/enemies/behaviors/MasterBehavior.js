@@ -16,8 +16,10 @@ export default class MasterBehavior {
   syncVisual() {
     if(!this.graphics||!alive(this.e))return;
     const g=this.graphics,p=this.hand();g.clear();
-    g.lineStyle(5,this.state==='windup'?0xffdd88:0xd8dce5,1).lineBetween(p.x+6,p.y+18,p.x-12,p.y-36);
-    g.lineStyle(6,0x64432f,1).lineBetween(p.x+6,p.y+18,p.x+10,p.y+30);
+    if(!this.e.playPose) {
+      g.lineStyle(5,this.state==='windup'?0xffdd88:0xd8dce5,1).lineBetween(p.x+6,p.y+18,p.x-12,p.y-36);
+      g.lineStyle(6,0x64432f,1).lineBetween(p.x+6,p.y+18,p.x+10,p.y+30);
+    }
     if(this.wave){
       const w=this.wave,dx=this.to.x-this.from.x,dy=this.to.y-this.from.y,length=Math.hypot(dx,dy)||1;
       const ux=dx/length,uy=dy/length;
@@ -61,7 +63,7 @@ export default class MasterBehavior {
         if(!this.target?.isAlive?.()){this.interrupt(t);return;}
         const from=this.hand(),dx=this.target.x-from.x,dy=this.target.y-from.y,length=Math.hypot(dx,dy)||1;
         this.from=from;this.to={x:from.x+dx/length*MASTER_TIMING.range,y:from.y+dy/length*MASTER_TIMING.range};
-        this.wave={...from};this.target=null;this.started=t;this.state='wave';
+        this.e.playPose?.(); this.wave={...from};this.target=null;this.started=t;this.state='wave';
       }else if(this.state==='wave'){
         const fraction=Math.min(1,(t-this.started)/MASTER_TIMING.flight),previous=this.wave;
         this.wave={x:this.from.x+(this.to.x-this.from.x)*fraction,y:this.from.y+(this.to.y-this.from.y)*fraction};

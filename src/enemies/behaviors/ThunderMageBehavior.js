@@ -22,7 +22,7 @@ export default class ThunderMageBehavior {
     if(!target?.isAlive?.()||this.bolt)return false;
     const from=this.hand(),dx=target.x-from.x,dy=target.y-from.y,length=Math.hypot(dx,dy)||1;
     const to={x:from.x+dx/length*this.e.attackRange,y:from.y+dy/length*this.e.attackRange};
-    this.bolt={from,to,p:{...from},started:t,damage:this.e.damage};
+    this.e.playPose?.(); this.bolt={from,to,p:{...from},started:t,damage:this.e.damage};
     this.h.startAttackRecovery?.(this.scene,this.e,t); return true;
   }
   advanceBolt(t) {
@@ -42,7 +42,7 @@ export default class ThunderMageBehavior {
   strike(t) {
     const point=this.warning,e=this.e;
     this.warning=null; this.impact=point; this.flashUntil=t+THUNDER.flash;
-    this.state='recovery'; this.until=t+THUNDER.recovery;
+    this.e.playPose?.('cast'); this.state='recovery'; this.until=t+THUNDER.recovery;
     this.nextThunder=this.until+this.delay(THUNDER.cooldown,t);
     this.nextNormal=this.until+this.delay(e.attackIntervalMs,t);
     const targets=this.scene.combatSystem.getAttackableTargets(e);
@@ -78,8 +78,10 @@ export default class ThunderMageBehavior {
     if(!g)return;
     g.clear(); if(!alive(e))return;
     const p=this.hand(),charged=this.state==='windup';
-    g.lineStyle(5,0xa4bace,1).lineBetween(p.x,p.y+30,p.x-6,p.y-30);
-    g.lineStyle(4,charged?0xffe078:0x93ddff,1).strokeCircle(p.x-6,p.y-36,8);
+    if(!e.playPose) {
+      g.lineStyle(5,0xa4bace,1).lineBetween(p.x,p.y+30,p.x-6,p.y-30);
+      g.lineStyle(4,charged?0xffe078:0x93ddff,1).strokeCircle(p.x-6,p.y-36,8);
+    }
     if(this.bolt) {
       const b=this.bolt.p;
       g.lineStyle(4,0x9ce8ff,1).lineBetween(b.x+14,b.y-8,b.x,b.y)

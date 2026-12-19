@@ -59,10 +59,12 @@ export default class EliteBerserkerBehavior {
     if(!g)return;
     g.clear(); if(!alive(e))return;
     const wind=this.state==='windup',y=e.y-(wind?30:6);
-    for(const offset of [-24,24]) {
-      const x=e.x+offset;
-      g.lineStyle(5,0x775137,1).lineBetween(x,y+25,x,y-24);
-      g.lineStyle(4,wind?0xffdc87:0xe0d6cd,1).strokeRect(x-12,y-27,24,17);
+    if(!e.playPose) {
+      for(const offset of [-24,24]) {
+        const x=e.x+offset;
+        g.lineStyle(5,0x775137,1).lineBetween(x,y+25,x,y-24);
+        g.lineStyle(4,wind?0xffdc87:0xe0d6cd,1).strokeRect(x-12,y-27,24,17);
+      }
     }
     if((this.scene.getGameplayTime?.()||0)<this.effectUntil) {
       const dir=this.direction,x=e.x+dir*35,y=e.y-8;

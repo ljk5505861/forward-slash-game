@@ -132,10 +132,12 @@ export default class EmperorBehavior {
     const wind=this.state.endsWith('Windup'),raised=this.state==='stabWindup';
     e.setFillStyle?.(wind?0xe0bf7f:e.baseColor);
     const grip={x:e.x+dir*32,y:e.y-18},tip=raised?{x:grip.x,y:e.y-112}:
-      this.state==='attackWindup'?{x:e.x+dir*68,y:e.y-86}:{x:e.x+dir*130,y:e.y+18};
-    if(fire)g.lineStyle(19,0xff7b29,.8).lineBetween(grip.x,grip.y,tip.x,tip.y);
-    g.lineStyle(12,fire?0xffd18b:0xdad5b7,1).lineBetween(grip.x,grip.y,tip.x,tip.y);
-    g.lineStyle(6,0x76572c,1).lineBetween(grip.x-dir*15,grip.y-10,grip.x+dir*15,grip.y+10);
+        this.state==='attackWindup'?{x:e.x+dir*68,y:e.y-86}:{x:e.x+dir*130,y:e.y+18};
+    if(!e.playPose) {
+      if(fire)g.lineStyle(19,0xff7b29,.8).lineBetween(grip.x,grip.y,tip.x,tip.y);
+      g.lineStyle(12,fire?0xffd18b:0xdad5b7,1).lineBetween(grip.x,grip.y,tip.x,tip.y);
+      g.lineStyle(6,0x76572c,1).lineBetween(grip.x-dir*15,grip.y-10,grip.x+dir*15,grip.y+10);
+    }
     if(this.area&&['stabWindup','kickWindup'].includes(this.state)) {
       const key=this.state.replace('Windup',''),a=this.area,range=E[key+'Range'],height=E[key+'Height'];
       g.lineStyle(2,key==='stab'?0xf6cf92:0xf5a882,.65)
@@ -146,7 +148,7 @@ export default class EmperorBehavior {
       const a=effect.area;
       if(effect.kind==='stab')g.lineStyle(12,fire?0xff8b36:0xffdf9c,1)
         .lineBetween(a.x+a.direction*110,a.y-90,a.x+a.direction*110,a.y+80);
-      else g.lineStyle(effect.kind==='kick'?9:6,effect.kind==='kick'?0xf0a56e:0xf1d9a1,1)
+      else if(!e.playPose)g.lineStyle(effect.kind==='kick'?9:6,effect.kind==='kick'?0xf0a56e:0xf1d9a1,1)
         .lineBetween(a.x,a.y+20,a.x+a.direction*(effect.kind==='kick'?E.kickRange:e.attackRange),a.y+20);
     }
     if(this.state==='enchantWindup'||this.state==='enchantRelease')

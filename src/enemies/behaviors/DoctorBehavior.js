@@ -38,7 +38,7 @@ export default class DoctorBehavior {
       this.next=t+delay;
       this.nextHeal=this.next;
       target.hp+=amount;
-      this.target=target; this.effectUntil=t+DOCTOR_TUNING.effectMs;
+      this.e.playPose?.('cast'); this.target=target; this.effectUntil=t+DOCTOR_TUNING.effectMs;
       this.syncVisual();
       s.floatText(target.x,target.y-70,`+${amount}`,'#5cff8d');
     } else {
