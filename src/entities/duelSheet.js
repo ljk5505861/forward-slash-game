@@ -20,7 +20,8 @@ export function bindDuelSheet(textures,key,hero){
   if(hero){
     poses.sprint=poses.walk;
     poses.raise=Array.from({length:12},(_,i)=>42+i);
-    poses.hurt=[28,28,1];
+    poses.guard=[5,6];
+    poses.hurt=[28,28,5];
   }
   for(const [clip,frames] of Object.entries(poses)){
     frames.forEach((index,i)=>sheet.add(clip+i,0,index%cols*duelCell,Math.floor(index/cols)*duelCell,duelCell,duelCell));

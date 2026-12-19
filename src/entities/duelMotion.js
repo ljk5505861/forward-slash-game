@@ -110,6 +110,9 @@ export function attachMotion(scene,actor,type){
       defeatedAt??=scene.time.now;
       return frame('fall',Math.floor((scene.time.now-defeatedAt)/45));
     }
+    // Safe stops can open while gameplay time is frozen on the last attack.
+    if(illustrated && (scene.runState===RunStates.STARTING || scene.runState===RunStates.REST ||
+      scene.shopPanel?.isOpen || scene.campfirePanelOpen)) return frame('idle',0);
     const age=t-attack;
     // The queued strike can resolve after a lethal counter-hit. Show the cut
     // during the original fade, without keeping the enemy alive any longer.
@@ -135,6 +138,10 @@ export function attachMotion(scene,actor,type){
       return frame(fast?'sprint':'walk',Math.floor(phase*12));
     }
     if(ready>=0) return frame('ready',ready);
+    if(illustrated && (scene.combatSystem.isPlayerAttackRecovering(t) ||
+      scene.targeting.aroundPlayer(scene.balance.player.encounterDistance,{includeEntering:true}).length)){
+      return image.setFrame('guard'+Math.floor(t/720)%2);
+    }
     frame('idle',Math.floor(t/120)%12);
   };
 }

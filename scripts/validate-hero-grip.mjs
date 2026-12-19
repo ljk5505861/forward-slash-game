@@ -1,3 +1,5 @@
+import TargetingSystem from '../src/systems/TargetingSystem.js';
+import { RunStates } from '../src/core/CombatEvents.js';
 import {readFileSync} from 'node:fs';
 import {attachEnemyMotion} from '../src/entities/enemyMotion.js';
 import {duelCell,duelFeet} from '../src/entities/duelSheet.js';
@@ -197,6 +199,25 @@ console.log('PASS player sword arc, contact pose and planted feet');
     time=at;h();assert.equal(hero.visual.frame,pose,'sword recovery at '+at);
   }
   foe.isDefeated=true;foe.alpha=0;time=300;e();assert.equal(foe.visual.frame,15);
+  s.runState=RunStates.RUNNING;
+  s.enemies=[foe];
+  s.balance={player:{encounterDistance:520,speedX:185}};
+  s.targeting=new TargetingSystem(s);
+  s.combatSystem={nextPlayerAttackAt:2000,isPlayerAttackRecovering:t=>t<500};
+  h();assert.equal(hero.visual.frame,5,'recovery after lethal hit');
+  time=501;h();assert.equal(hero.visual.frame,0,'stopped, no living enemy');
+  Object.assign(foe,{hp:1,isDefeated:false,x:520});
+  time=520;h();assert.equal(hero.visual.frame,5,'guard at encounter boundary');
+  foe.x=521;time=540;h();assert.equal(hero.visual.frame,0,'outside encounter range');
+  foe.x=-30;time=560;h();assert.equal(hero.visual.frame,5,'enemy behind hero');
+  hero.body.velocity.x=129.5;time=580;h();assert.ok(hero.visual.frame>=16&&hero.visual.frame<28);
+  hero.body.velocity.x=0;
+  events.emit(CombatEvents.PLAYER_ATTACK,{enemy:foe});
+  h();assert.equal(hero.visual.frame,8);
+  s.shopPanel={isOpen:true};h();assert.equal(hero.visual.frame,0,'shop on frozen attack frame');
+  s.shopPanel.isOpen=false;s.runState=RunStates.REST;h();assert.equal(hero.visual.frame,0);
+  s.runState=RunStates.STARTING;h();assert.equal(hero.visual.frame,0);
+  s.runState=RunStates.DEFEAT;s.time={now:100};h();assert.equal(hero.visual.frame,12);
   hero.visual.emit('destroy');foe.visual.emit('destroy');
   assert.equal(foe.playAttack,undefined);
 }

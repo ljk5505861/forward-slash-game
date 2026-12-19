@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.91 主界面角色面板关闭、单手待机及完整收剑动作",
+  "reason": "v0.11.92 角色面板关闭、完整收剑与战斗及休息站姿切换",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
@@ -12,6 +12,7 @@
     "scripts/validate-hero-grip.mjs",
     "src/assets/duel-hero.png",
     "src/config/version.js",
+    "src/entities/duelMotion.js",
     "src/entities/duelSheet.js",
     "src/scenes/GameScene.js"
   ],
