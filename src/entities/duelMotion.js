@@ -85,7 +85,7 @@ export function attachMotion(scene,actor,type){
   const originalScale=image.scaleX;
   const anchor=(image.originY-0.5)*48;
   if(illustrated){
-    actor.artHeight=130; // Floor to raised sword tip, constant across the cycle.
+    actor.artHeight=103; // Clearance above the hood, constant across the cycle.
     image.setTexture(key,'idle0').setOrigin(.5,(duelFeet-actor.height/2)/duelCell).setScale(1);
   }else image.setTexture(key,'idle0').setOrigin(0.5,0.5+anchor/size);
   const now=()=>scene.getGameplayTime();
@@ -129,7 +129,7 @@ export function attachMotion(scene,actor,type){
       const base=hero?scene.balance.player.speedX*(scene.runMode==='normal'?0.7:1):0;
       const fast=hero && speed>=base*1.2;
       // Preserve foot phase through speed changes. Game time already includes playback speed.
-      const stride=hero?(fast?40:32)*(illustrated?originalScale:image.scaleX):60;
+      const stride=hero?(illustrated?(fast?48:40)*originalScale:(fast?40:32)*image.scaleX):60;
       phase=(phase+speed*elapsed/(1000*stride))%1;
       return frame(fast?'sprint':'walk',Math.floor(phase*12));
     }

@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.87：仅撤销 #278，恢复此前主角外观与动画。",
+  "reason": "v0.11.88 蓝雾森林、兜帽剑士和全套敌方造型，保留战斗机制",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
@@ -9,11 +9,18 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01115-game-speed.mjs",
+    "scripts/validate-01159-same-frame-melee.mjs",
     "scripts/validate-hero-grip.mjs",
+    "src/assets/blue-sky-dirt-road.png",
     "src/assets/duel-hero.png",
+    "src/assets/duel-warrior.png",
+    "src/assets/woodland.png",
     "src/config/version.js",
     "src/entities/duelMotion.js",
-    "src/entities/duelSheet.js"
+    "src/entities/duelSheet.js",
+    "src/entities/enemyArt.js",
+    "src/entities/enemyMotion.js",
+    "src/scenes/GameScene.js"
   ],
   "tests": [
     "scripts/validate-hero-grip.mjs",

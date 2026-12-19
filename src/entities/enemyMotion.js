@@ -1,9 +1,8 @@
 import { bindDuelSheet, duelCell, duelFeet } from './duelSheet.js';
-import { cell, floor, paint, roster } from './enemyArt.js';
+import { paint, roster } from './enemyArt.js';
 import { isEnemyFrozen } from '../systems/EnemyColdControl.js';
 
-// Bake crisp one-pixel contours and a shadow edge once per atlas. Preserve
-// the original silhouette mask while writing so outlines cannot grow twice.
+// Tint the single outer pixel without thickening the costume outlines.
 export function inkAtlas(image){
   const {data,width,height}=image;
   const mask=new Uint8Array(width*height);
@@ -13,19 +12,30 @@ export function inkAtlas(image){
       const k=4*p;
       if(!mask[p]){
         if(mask[p-1]||mask[p+1]||mask[p-width]||mask[p+width]){
-          data[k]=16;data[k+1]=19;data[k+2]=46;data[k+3]=255;
+          data[k]=85;data[k+1]=66;data[k+2]=99;data[k+3]=155;
         }else data[k+3]=0;
         continue;
       }
       data[k+3]=255;
       if(!mask[p+1]||!mask[p+width]){
-        data[k]*=.71;data[k+1]*=.69;data[k+2]*=.82;
+        data[k]*=.92;data[k+1]*=.90;data[k+2]*=.96;
       }
     }
   }
 }
 
+// Reserve extra room for the longest swings and for sideways falls.
+function frameSize(id){
+  const [height,units,,,,reach]=roster[id];
+  const long=reach>=110||id==='abyss_apostle';
+  const ratio=Math.min(4,Math.ceil(height/units));
+  const foot=long?49:29;
+  return {ratio,foot,width:(long?90:54)*ratio,height:(foot+12)*ratio};
+}
+
 function bake(textures,key,id){
+  const costumes=textures.get('woodland').getSourceImage();
+  const {ratio,width,height,foot}=frameSize(id);
   const clips={idle:8,walk:8,ready:4,attack:6,fall:6};
   if(id==='elite') clips.guard=1;
   if(id==='elite_gambler'||id==='elite_golden_guard')clips.charged=4;
@@ -36,23 +46,27 @@ function bake(textures,key,id){
   if(roster[id][5]>=110){
     for(const action of ['attack','fire','thrust'])if(clips[action])clips['close'+action]=6;
   }
-  const atlas=textures.createCanvas(key,8*cell,Object.keys(clips).length*cell);
+  const rows=Math.ceil(Object.values(clips).reduce((sum,n)=>sum+n,0)/8);
+  const atlas=textures.createCanvas(key,8*width,rows*height);
   const ctx=atlas.getContext();
-  ctx.imageSmoothingEnabled=false;
-  Object.entries(clips).forEach(([clip,n],row)=>{
+  ctx.scale(ratio,ratio);
+  let frame=0;
+  Object.entries(clips).forEach(([clip,n])=>{
     for(let i=0;i<n;i++){
       ctx.save();
-      ctx.translate(cell*i+cell/2,cell*row+floor);
-      paint(ctx,id,clip,i);
+      const x=frame%8*width,y=Math.floor(frame/8)*height;
+      ctx.translate((x+width/2)/ratio,y/ratio+foot);
+      paint(ctx,id,clip,i,costumes);
       ctx.restore();
-      atlas.add(clip+i,0,cell*i,cell*row,cell,cell);
+      atlas.add(clip+i,0,x,y,width,height);
+      frame++;
     }
   });
-  const pixels=ctx.getImageData(0,0,8*cell,Object.keys(clips).length*cell);
+  const pixels=ctx.getImageData(0,0,8*width,rows*height);
   inkAtlas(pixels);
   ctx.putImageData(pixels,0,0);
   atlas.refresh();
-  atlas.setFilter(textures.get('cozy-combat').source[0].scaleMode);
+  atlas.setFilter(0);
 }
 
 // Release events and game time drive only the image. Do not schedule combat
@@ -65,7 +79,11 @@ export function attachEnemyMotion(scene,e){
   e.artHeight=height;
   if(illustrated){
     image.setTexture(key,'idle0').setOrigin(.5,(duelFeet-e.height/2)/duelCell).setScale(1);
-  }else image.setTexture(key,'idle0').setOrigin(.5,(floor-e.height/2/scale)/cell).setScale(scale);
+  }else{
+    const frame=frameSize(id);
+    image.setTexture(key,'idle0').setOrigin(.5,(frame.foot-e.height/2/scale)*frame.ratio/frame.height)
+      .setScale(scale/frame.ratio);
+  }
   let started=-Infinity,action='attack',last=scene.getGameplayTime(),phase=0;
   e.playPose=(clip='attack',targetX=scene.player.x)=>{
     started=scene.getGameplayTime();

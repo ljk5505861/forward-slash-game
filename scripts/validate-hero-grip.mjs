@@ -158,14 +158,15 @@ console.log('PASS player sword arc, contact pose and planted feet');
   for(const [key,file] of [['duel-hero','hero'],['actor-grunt','warrior']]){
     const bytes=readFileSync(new URL('../src/assets/duel-'+file+'.png',import.meta.url));
     const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
-    assert.equal(width,4*duelCell);
+    const cols=file==='hero'?6:4;
+    assert.equal(width,cols*duelCell);
     assert.equal(height,width);
     const frames=new Map();
     sheets.set(key,{source:[{width}],setFilter(){},has:name=>frames.has(name),frames,
       add(name,source,x,y,w,h){
         assert.ok(x>=0&&x+w<=width&&y>=0&&y+h<=height);
         assert.ok(!frames.has(name));
-        frames.set(name,y/h*4+x/w);
+        frames.set(name,y/h*cols+x/w);
       }});
   }
   const hero=actor(0),foe=actor(86);
@@ -182,6 +183,8 @@ console.log('PASS player sword arc, contact pose and planted feet');
   time=0;
   const h=attachMotion(s,hero,'hero'),e=attachEnemyMotion(s,foe);
   for(const a of [hero,foe])assert.ok(Math.abs(duelFeet-duelCell*a.visual.originY-a.height/2)<1e-6);
+  const frames=sheets.get('duel-hero').frames;
+  for(let i=0;i<12;i++) assert.equal(frames.get('walk'+i),16+i);
   hero.body.top=0;hero.body.height=71;
   assert.ok(playerHealthBarY(hero)+7<71-hero.artHeight);
   assert.ok(playerHitTextY(hero,106)+18<playerHealthBarY(hero)-5);
