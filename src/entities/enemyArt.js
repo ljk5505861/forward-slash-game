@@ -1,7 +1,14 @@
 // Native pixel grid. The origin is between the boots. All poses use the same
 // world scale and grip-to-tip distance. Weapons never scale with the target.
-const skin='#ffe1b7', hair='#433044', white='#fff4dc', steel='#b8caeb', gold='#ffbf3d',
-  red='#da3826', plum='#673355', dark='#1a1732', teal='#318587', brown='#995841';
+const skin='#efbb98', hair='#534158', white='#f5e2ca', steel='#a7acc9', gold='#e9af60',
+  red='#b95658', plum='#774364', dark='#493751', teal='#428b84', brown='#846051';
+
+const costumes=[
+  'grunt','archer','healer','charger','elite','armored_guard','bomber','hell_small',
+  'elite_sharpshooter','elite_war_drum_priest','elite_berserker','elite_thunder_mage',
+  'elite_hell_envoy','elite_gambler','elite_golden_guard','hell_head','mountain_general',
+  'thornless_rose','uncrowned_king','foreseer','emperor','abyss_apostle','foreseer_orb',
+];
 export const roster={
   // Match the visible height of the v0.11.82 sprites (excluding transparent padding).
   // World height, native height, coat, hair, equipment, reach in pixels.
@@ -29,8 +36,7 @@ export const roster={
   emperor:[107,24,white,hair,'great',165],
   abyss_apostle:[104,22,'#492958','#584172','tentacle',170],
 };
-export const cell=100, floor=60;
-export function paint(ctx,id,pose,i){
+export function paint(ctx,id,pose,i,sheet){
   const close=pose.startsWith('close');
   const clip=close?pose.slice(5):pose;
   const [height,units,coat,cap,gear,reach]=roster[id];
@@ -47,22 +53,24 @@ export function paint(ctx,id,pose,i){
     ctx.fillRect(Math.round(x),Math.round(y),w,h);
   }
   function oval(c,x,y,w,h){
-    box(c,x+1,y,w-2,h);
-    box(c,x,y+1,w,h-2);
+    ctx.fillStyle=c;
+    ctx.beginPath();
+    ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);
+    ctx.fill();
   }
   function line(c,x,y,X,Y,n=1){
-    const steps=Math.max(1,Math.ceil(Math.hypot(X-x,Y-y)));
-    for(let k=0;k<=steps;k++) box(c,x+(X-x)*k/steps-n/2,y+(Y-y)*k/steps-n/2,n,n);
+    ctx.strokeStyle=c;
+    ctx.lineWidth=n;
+    ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(X,Y);
+    ctx.stroke();
   }
-  function eye(x,y){
-    oval('#bf5977',x-5,y-5,11,11);
-    for(const [a,b] of [[-5,-3],[-3,-6],[1,-5],[2,0],[-3,1]]) oval('#ec909b',x+a,y+b,5,5);
-    oval('#54d6c5',x-5,y-3,7,7);box(dark,x-3,y-2,2,5);box(white,x-4,y-2,2,2);
-  }
-  function horns(r,y){
-    for(const s of [-1,1]){
-      line(white,s*r,y,s*(r+2),y-2,3);box(white,s*(r+2)-1,y-5,2,3);
-    }
+  function costume(bottom,h){
+    const index=costumes.indexOf(id);
+    const width=h*120/76;
+    ctx.drawImage(sheet,index%5*120,Math.floor(index/5)*96+9,120,78,-width/2,bottom-h,width,h*78/76);
   }
   if(clip==='fall'){
     const angle=(i+1)*.245;
@@ -70,11 +78,9 @@ export function paint(ctx,id,pose,i){
     ctx.rotate(angle);
   }
   if(gear==='eye'||gear==='bite'){
-    ctx.translate(-Math.round(5*swing),lift-10);
-    if(gear==='eye'){eye(0,0);if(swing)box(white,-4,-1,3,3);return;}
-    oval(plum,-8,-6,17,15);oval(red,-9,-7,17,14);horns(5,-5);
-    for(const x of [-7,0]){box(gold,x,-2,3,4);box(plum,x,-3,4,1);box(white,x,5,2,3);}
-    box(dark,-7,4,10,1+Math.round(3*swing));return;
+    ctx.translate(-5*swing,lift);
+    costume(-1,units-1);
+    return;
   }
   if(gear==='claw')line(red,2,-5,9,-9,2);
   for(const side of [1,-1]){
@@ -82,7 +88,7 @@ export function paint(ctx,id,pose,i){
     const x=side*stride-Math.round(kick*10);
     const y=-Math.round((walk?Math.max(0,side*Math.cos(phase))*3:0)+kick*7);
     line(dark,side*2,-5,x,y-2,3);
-    box(side===1?hair:brown,x-2,y-3,4,3);box(dark,x-3,y-1,5,1);
+    oval(side===1?hair:'#645065',x-2.8,y-3,4.7,3);line(dark,x-2.3,y-.55,x+1.35,y-.55,1);
   }
   ctx.translate(Math.round(wind-2*swing),0);
   if(gear==='tentacle'){
@@ -96,89 +102,8 @@ export function paint(ctx,id,pose,i){
       }
     }
   }
-  if(['spear','great','book','saber','orb','bow'].includes(gear)){
-    const cape=gear==='great'?red:gear==='spear'?accent:coat;
-    line(cape,3,-10,7+(walk?2:0),-4,5);
-  }
-  if(gear==='bow')for(let j=0;j<3;j++){
-    line(brown,4,-6,7+j,-13+j);box(steel,7+j,-15+j,1,3);
-  }
-  if(['bomb','medicine'].includes(gear))oval(brown,4,-12,5,8);
-  oval(coat,-broad,-12,2*broad+1,9);
-  box(hair,-broad,-6,2*broad+1,2);box(gold,-2,-6,3,2);
-  if(heavy||gear==='axe')line(brown,-4,-5,4,-11,2);
-  if(gear==='sword')line(red,0,-11,10,-12+lift,2);
-
-  const hood=gear==='book'||id==='archer';
-  if(id==='elite_sharpshooter'||id==='thornless_rose'||gear==='orb'){
-    line(cap,4,-18,9,-15,4);line(cap,9,-15,10,-10+lift,3);
-  }
-  oval(hood?coat:cap,-5,-21,12,10);
-  oval(face,-5,-18,9,7);
-  if(gear==='knife'){
-    line(brown,0,-20,3,-17);box(brown,0,-19,3,1);
-  }else if(!hood){
-    box(cap,-4,-19,9,2);box(cap,2,-18,3,4);
-  }else{
-    box(coat,-6,-18,10,2);box(coat,2,-17,3,6);
-  }
-  for(const x of [-5,-1])box(gear==='claw'?gold:dark,x,-16,1,2);
-  if(gear==='claw')horns(3,-18);
-  if(gear==='bomb'){
-    line(face,3,-15,9,-17,2);
-    for(const x of [-5,0]){oval(brown,x,-21,5,5);box(steel,x+1,-20,3,3);}
-  }
-  if(gear==='shield'||id==='elite_golden_guard'){
-    line(accent,-1,-21,4,-23,3);line(accent,4,-23,8,-21,2);
-    oval(cap,-6,-21,13,6);box(coat,-6,-17,13,1);box(cap,2,-16,4,4);
-    for(const x of [-4,-1,2])box(hair,x,-19,1,2);
-  }
-  if(['medicine','drum','fist'].includes(gear)||id==='charger'){
-    oval(cap,0,-24,5,4);
-    if(gear==='medicine'||gear==='drum'){
-      box(white,-5,-20,11,4);box(gear==='medicine'?teal:white,-6,-17,13,1);
-      line(gear==='medicine'?teal:white,5,-17,9,-14+lift,2);
-    }
-  }
-  if(id==='charger'||gear==='axe'||gear==='fist'){
-    box(cap,-5,-13,7,3);box(cap,-4,-10,4,2);
-    if(gear==='axe')for(const x of [-4,0,4])line(red,x,-19,x+3,-22,2);
-  }
-  if(id==='thornless_rose'){oval(red,0,-22,6,5);box('#ff9a97',2,-21,2,2);}
-  if(gear==='great'||id==='uncrowned_king'){
-    box(gold,-5,-21,10,2);for(const x of [-5,-1,3])box(gold,x,-23,2,3);box(red,-1,-21,2,2);
-    if(gear==='great')box(gold,-7,-23,14,1);
-  }
-  // Large color clusters and a single lit edge keep small silhouettes legible.
-  if(gear==='knife'){
-    box('#9a4b51',-5,-13,5,1);box(white,-4,-13,1,1);
-    box('#efafa1',-4,-20,4,1);
-  }else if(gear==='fist'||gear==='axe'){
-    box(cap,-5,-17,2,1);box(cap,-2,-17,3,1);
-    box(gold,-4,-6,2,2);
-    if(gear==='fist'){box('#785446',-4,-11,6,1);box(gold,0,-23,3,1);}
-  }else if(gear==='sword'||gear==='cards'||gear==='saber'||gear==='great'){
-    box(cap,-6,-19,3,2);box(cap,0,-18,2,2);
-    box(gear==='sword'?'#c67854':white,-4,-20,3,1);
-    if(id==='charger')box(white,-5,-12,4,2);
-  }else if(hood){
-    box(gear==='book'?red:'#9eb767',-4,-20,5,1);
-    box(coat,-7,-17,3,1);
-  }
-  if(gear==='great'){
-    box(gold,-6,-22,1,4);box(gold,5,-22,1,4);box(red,-2,-11,5,2);
-  }
-  if(gear==='tentacle'){
-    line('#a53b62',-4,-11,0,-8,2);line('#a53b62',0,-8,3,-11,2);
-    box(steel,-4,-19,4,1);box(red,-5,-16,1,1);
-  }
-  if(id==='thornless_rose'){box(gold,2,-14,1,2);box(plum,-4,-10,6,2);}
-  if(gear==='spear'){
-    box(id==='uncrowned_king'?steel:white,-4,-10,5,1);
-    box(gold,-2,-11,2,3);box(accent,-2,-6,2,2);
-  }
-  if(gear==='sword')box(red,-5,-12,9,2);
-  const shoulder=gear==='fist'||gear==='great'?gold:gear==='sword'?steel:coat;
+  costume(-3.7+(walk?lift*.35:0),units-3.7);
+  const shoulder=gear==='fist'?skin:gear==='great'?gold:gear==='sword'?steel:coat;
   oval(shoulder,1,-11,broad+1,4);
   const casting=clip==='cast',blade=reach&&gear!=='fist'&&gear!=='spear';
   const raised=Math.round(wind*(blade?8:gear==='bow'?1:4)+(casting?4*swing:0));
@@ -188,14 +113,15 @@ export function paint(ctx,id,pose,i){
   const cuff=heavy?brown:gear==='sword'?steel:coat;
   const back=gear==='bow'?-3+Math.round(5*wind-3*swing):broad+1;
   const backY=gear==='bow'?hy:-7;
-  line(shoulder,3,-9,back,backY,3);
+  line(shoulder,2,-9,back,backY,3.4);
   box(cuff,back-1,backY-2,3,2);
-  oval(face,back-1,backY,heavy?5:3,heavy?5:3);
+  oval(gear==='fist'?brown:face,back-1,backY,heavy?5:3,heavy?5:3);
   if(shoulder===gold||gear==='shield'||gear==='sword'){
     box(white,2,-11,3,1);box(shoulder===gold?'#ba7836':'#7891b2',2,-8,broad,1);
   }
-  line(coat,-3,-9,hx,hy,3);
-  box(cuff,hx,hy-1,2,3);
+  line(gear==='fist'?skin:coat,-2,-9,hx,hy,heavy?4:3);
+  line('#735266',hx+1,hy-.35,hx,hy,3.2);
+
   if(gear==='bow'){
     const c=id==='archer'?brown:gold;
     for(const d of [-1,1]){
@@ -213,15 +139,17 @@ export function paint(ctx,id,pose,i){
   }else if(gear==='book'){
     box(gold,hx-4,hy-5,8,5);box(dark,hx-4,hy-4,8,4);box(red,hx-1,hy-4,2,3);
   }else if(gear==='bolt'){
-    line(brown,hx,hy+5,hx,hy-8,2);line(gold,hx+2,hy-14,hx-2,hy-9,2);
-    line(gold,hx-2,hy-9,hx+2,hy-9,2);line(gold,hx+2,hy-9,hx-1,hy-6,2);
+    line(white,hx+1,hy-12,hx-2,hy-7);
+    line(white,hx-2,hy-7,hx+1,hy-7);line(white,hx+1,hy-7,hx-1,hy-2);
   }else if(gear==='drum'){
     oval(red,-6,-9,10,6);box(gold,-6,-9,10,2);box(gold,-6,-5,10,1);
     for(const d of [-1,1]){
       const x=d*(7-Math.round(4*swing)),y=-12-raised+Math.round(3*swing);
       line(brown,d*5,-7,x,y);oval(gold,x-1,y-1,3,3);
     }
-  }else if(gear==='orb')eye(hx-4,hy-8+lift);
+  }else if(gear==='orb'){
+    oval('#a892cf',hx-5,hy-7+lift,6,6);oval('#e7d4ef',hx-4,hy-6+lift,3,3);
+  }
   if(reach&&gear!=='fist'&&gear!=='tentacle'&&clip!=='throw'){
     const spear=gear==='spear',axe=gear==='axe';
     const length=Math.max(gear==='knife'?7:axe?8:gear==='shield'?7:8,Math.round((reach-12)*units/height)-broad-6);
@@ -237,7 +165,7 @@ export function paint(ctx,id,pose,i){
         box(brown,-length+2,-1,length+6,2);box(accent,-length+3,-1,2,4);
         oval(clip==='charged'?gold:steel,-length,-2,4,4);box(white,-length-1,-1,4,1);
       }else if(axe){
-        box(brown,-length,-1,length,2);oval(steel,-length,-3,5,6);box(white,-length,-3,4,1);
+        box(brown,-length,-1,length,2);oval(steel,-length-1,-4,5,8);line(white,-length,-3,-length,3);
       }else{
         const w=['knife','great'].includes(gear)?4:2;
         box(gear==='great'?dark:'#8397b4',-length,-w/2,length-2,w);
@@ -248,22 +176,22 @@ export function paint(ctx,id,pose,i){
       ctx.restore();
     }
     weapon(hx,hy,angle);
-    if(axe)weapon(back,-6,Math.PI+.24+.8*swing);
+
     if(gear==='knife'&&!hit)line(hair,hx+1,hy+1,hx+1,hy+4);
   }
-  oval(face,hx-2,hy-1,heavy?5:3,heavy?5:3);
+  oval(gear==='fist'?brown:face,hx-1.6,hy-1.3,heavy?5:3,heavy?5:3);
   if(gear==='claw'){
     line(red,hx,hy,-6-swing*8,-8,3);
     for(const y of [-9,-7])box(white,-8-swing*8,y,2,1);
   }
   if(gear==='fist'&&hit){
     line(brown,hx,hy,hx-4*swing,hy,4);
-    oval(skin,hx-7*swing,hy-2,5,5);
+    oval(brown,hx-7*swing,hy-2,5,5);
   }
   if(gear==='shield'){
     const y=clip==='guard'?-16:-12;
     ctx.translate(Math.round(5*swing),0);
     oval(steel,-9,y,8,12);oval(coat,-8,y+1,6,10);
-    box(white,-6,y+2,2,7);box(white,-8,y+4,6,2);
+    line(steel,-7,y+5,-5,y+3);line(steel,-5,y+3,-3,y+5);
   }
 }

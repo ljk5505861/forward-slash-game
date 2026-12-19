@@ -1,5 +1,5 @@
 import {attachEnemyMotion,inkAtlas} from "../src/entities/enemyMotion.js";
-import {cell,floor,roster} from "../src/entities/enemyArt.js";
+import {roster} from "../src/entities/enemyArt.js";
 import StatusEffectSystem,{StatusEffects} from '../src/systems/StatusEffectSystem.js';
 import {attachMotion} from '../src/entities/duelMotion.js';
 import assert from 'node:assert/strict';
@@ -273,8 +273,8 @@ console.log('PASS 01159: shield and blocked animations; real 86px boundary and s
 // graphics formerly drawn by each behavior and delayed projectile hits.
 function outfit(f){
   const {s,e}=f,frames=new Set();
-  const ctx={save(){},restore(){},translate(){},rotate(){},fillRect(){},getImageData:()=>({width:0,height:0,data:[]}),putImageData(){}};
-  s.textures={exists:()=>false,get:()=>({source:[{}]}),createCanvas:()=>({
+  const ctx={ellipse(){},moveTo(){},lineTo(){},stroke(){},beginPath(){},fill(){},scale(){},drawImage(){},save(){},restore(){},translate(){},rotate(){},fillRect(){},getImageData:()=>({width:0,height:0,data:[]}),putImageData(){}};
+  s.textures={exists:()=>false,get:()=>({source:[{}],getSourceImage:()=>({})}),createCanvas:()=>({
     getContext:()=>ctx,add:name=>frames.add(name),refresh(){},setFilter(){}
   })};
   let cleanup;
@@ -304,14 +304,16 @@ const classicRows={
   const data=new Uint8ClampedArray(7*7*4);
   data.set([255,225,183,255],24*4);
   inkAtlas({data,width:7,height:7});
-  for(const p of [17,23,25,31])assert.deepEqual([...data.slice(p*4,p*4+4)],[16,19,46,255]);
+  for(const p of [17,23,25,31])assert.deepEqual([...data.slice(p*4,p*4+4)],[85,66,99,155]);
   assert.equal(data[26*4+3],0,'outline is only one pixel thick');
 }
 assert.equal(Object.keys(roster).length,23);
 for(const id of Object.keys(roster)){
   const f=fixture('normal',id,65),{s,e}=f,draw=outfit(f);
   const v=e.visual;
-  assert.ok(Math.abs((floor-cell*v.anchor)*v.scale-e.height/2)<1e-6,id+' feet');
+  const [height,units,,,,reach]=roster[id];
+  const foot=reach>=110||id==='abyss_apostle'?49:29,ratio=Math.min(4,Math.ceil(height/units));
+  assert.ok(Math.abs((foot-(foot+12)*v.anchor)*ratio*v.scale-e.height/2)<1e-6,id+' feet');
   const oldFrameHeight=classicRows[id];
   const size=Math.round(Math.max(e.width,e.height)*1.12);
   assert.equal(e.artHeight,Math.round(size*oldFrameHeight/48),id+' original visual scale');

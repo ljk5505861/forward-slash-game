@@ -65,6 +65,7 @@ export default class GameScene extends Phaser.Scene {
     if(!this.textures.exists('skill-frames')) this.load.spritesheet('skill-frames',new URL('../assets/skill-frames.png',import.meta.url).href,{frameWidth:144,frameHeight:162});
     if(!this.textures.exists('skill-slot-frame')) this.load.image('skill-slot-frame',slotFrameUrl);
     if(!this.textures.exists('duel-hero')) this.load.image('duel-hero',new URL('../assets/duel-hero.png',import.meta.url).href);
+    if(!this.textures.exists('woodland')) this.load.image('woodland',new URL('../assets/woodland.png',import.meta.url).href);
     if(!this.textures.exists('actor-grunt')) this.load.image('actor-grunt',new URL('../assets/duel-warrior.png',import.meta.url).href);
     if(!this.textures.exists('cozy-combat')) this.load.spritesheet('cozy-combat',combatArtUrl,{frameWidth:48,frameHeight:48});
     if(!this.textures.exists('roadside-props')) this.load.spritesheet('roadside-props',propsArtUrl,{frameWidth:160,frameHeight:160});
@@ -101,7 +102,7 @@ export default class GameScene extends Phaser.Scene {
   }
   createScrollingBackdrop(){
     const camera=this.cameras.main;
-    camera.setBackgroundColor('#ffe7ad');
+    camera.setBackgroundColor('#41639a');
     if(!this.textures.exists('cozy-path')) return;
     this.textures.get('cozy-path').setFilter(Phaser.Textures.FilterMode.NEAREST);
     const strips=[0,1].map(i=>this.add.image(i*PATH_STRIP_WIDTH,0,'cozy-path')
@@ -170,12 +171,12 @@ export default class GameScene extends Phaser.Scene {
     this.startMenu=panel;
     // Menu-only sprites cover the combat HUD without moving the player's body.
     panel.add(this.add.image(360,750,'cozy-path').setDisplaySize(720,1280).setInteractive());
-    panel.add(this.add.rectangle(360,510,720,1020,0x519bd1).setInteractive());
+    panel.add(this.add.rectangle(360,55,720,110,0x28466c));
     panel.add(this.add.rectangle(360,1188,720,184,0x2b2a3f));
     const hero=this.player?.visual;
     if(hero?.texture?.key==='duel-hero'){
       const foot=hero.originY+this.player.height/(2*hero.displayHeight);
-      panel.add(this.add.image(108,1033,'duel-hero','idle0').setOrigin(.5,foot).setScale(hero.scaleX*132/121));
+      panel.add(this.add.image(108,1033,'duel-hero','idle0').setOrigin(.5,foot).setScale(hero.scaleX*132/94));
     }else{
       panel.add(this.add.image(108,1033,'cozy-combat',0).setOrigin(.5,1).setDisplaySize(132,132));
     }
