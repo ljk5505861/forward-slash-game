@@ -1,34 +1,35 @@
 // Native pixel grid. The origin is between the boots. All poses use the same
 // world scale and grip-to-tip distance. Weapons never scale with the target.
-const skin='#ffd4a4', hair='#543e47', white='#fff4dc', steel='#bccbe1', gold='#efb64d',
-  red='#c94642', plum='#673355', dark='#423948', teal='#318587', brown='#995841';
+const skin='#ffe1b7', hair='#433044', white='#fff4dc', steel='#b8caeb', gold='#ffbf3d',
+  red='#da3826', plum='#673355', dark='#1a1732', teal='#318587', brown='#995841';
 export const roster={
-  // height in world pixels, native height, coat, hair, equipment, reach in pixels
-  grunt:[98,21,white,brown,'sword',86],
-  elite:[136,24,'#416ac0',steel,'shield',96],
-  armored_guard:[125,21,'#df817b','#eb9287','knife',112],
-  charger:[105,24,gold,steel,'saber',110],
-  archer:[96,21,'#709549',hair,'bow'],
-  healer:[96,24,white,hair,'medicine'],
-  bomber:[90,21,gold,'#a4c551','bomb'],
-  elite_golden_guard:[145,24,gold,gold,'spear',165],
-  elite_gambler:[130,21,'#923356',dark,'cards'],
-  elite_hell_envoy:[136,21,plum,dark,'book'],
-  elite_thunder_mage:[135,21,'#417ac6',steel,'bolt'],
-  elite_berserker:[144,22,brown,red,'axe',110],
-  elite_war_drum_priest:[131,24,red,hair,'drum'],
-  elite_sharpshooter:[134,22,teal,dark,'bow'],
-  hell_head:[66,20,red,red,'bite'],
-  hell_small:[48,23,red,red,'claw'],
-  foreseer_orb:[42,16,plum,plum,'eye'],
-  mountain_general:[200,24,'#487761',hair,'fist',155],
-  thornless_rose:[163,22,'#a32f52','#c23b54','saber',150],
-  uncrowned_king:[181,23,'#46465d',hair,'spear',175],
-  foreseer:[160,21,'#9988ca',steel,'orb'],
-  emperor:[188,24,white,hair,'great',165],
-  abyss_apostle:[200,22,'#492958','#584172','tentacle',170],
+  // Match the visible height of the v0.11.82 sprites (excluding transparent padding).
+  // World height, native height, coat, hair, equipment, reach in pixels.
+  grunt:[89,21,white,brown,'sword',86],
+  elite:[98,24,'#416ac0',steel,'shield',96],
+  armored_guard:[81,21,'#df817b','#eb9287','knife',112],
+  charger:[56,24,gold,steel,'saber',110],
+  archer:[84,21,'#709549',hair,'bow'],
+  healer:[77,24,white,hair,'medicine'],
+  bomber:[81,21,gold,'#a4c551','bomb'],
+  elite_golden_guard:[100,24,gold,gold,'spear',165],
+  elite_gambler:[88,21,'#923356',dark,'cards'],
+  elite_hell_envoy:[92,21,plum,dark,'book'],
+  elite_thunder_mage:[88,21,'#417ac6',steel,'bolt'],
+  elite_berserker:[72,22,brown,red,'axe',110],
+  elite_war_drum_priest:[83,24,red,hair,'drum'],
+  elite_sharpshooter:[90,22,teal,dark,'bow'],
+  hell_head:[48,20,red,red,'bite'],
+  hell_small:[27,23,red,red,'claw'],
+  foreseer_orb:[27,16,plum,plum,'eye'],
+  mountain_general:[93,24,'#487761',hair,'fist',155],
+  thornless_rose:[94,22,'#a32f52','#c23b54','saber',150],
+  uncrowned_king:[106,23,'#46465d',hair,'spear',175],
+  foreseer:[108,21,'#9988ca',steel,'orb'],
+  emperor:[107,24,white,hair,'great',165],
+  abyss_apostle:[104,22,'#492958','#584172','tentacle',170],
 };
-export const cell=76, floor=46;
+export const cell=100, floor=60;
 export function paint(ctx,id,pose,i){
   const close=pose.startsWith('close');
   const clip=close?pose.slice(5):pose;
@@ -89,7 +90,7 @@ export function paint(ctx,id,pose,i){
       let x=s*3,y=-5;
       for(let j=1;j<=16;j++){
         const a=j/16,extend=s===-1?swing:0;
-        const X=s*(4+7*Math.sin(a*2.6)+h*3+extend*(close?1:5)*a);
+        const X=s*(4+7*Math.sin(a*2.6)+h*3+extend*(close?13:20)*a);
         const Y=-5-a*(15-h*10)*(1-extend*.7)+2*Math.sin(a*6+lift)-(clip==='cast'?swing*4:0);
         line(j<11?'#663777':'#965599',x,y,X,Y,j>13?2:3);x=X;y=Y;
       }
@@ -182,7 +183,7 @@ export function paint(ctx,id,pose,i){
   const casting=clip==='cast',blade=reach&&gear!=='fist'&&gear!=='spear';
   const raised=Math.round(wind*(blade?8:gear==='bow'?1:4)+(casting?4*swing:0));
   // Bend the elbow for short contacts without scaling the weapon.
-  const pull=close?Math.round(swing*(gear==='tentacle'?5:4)):0;
+  const pull=close?Math.round(swing*22*units/height):0;
   const hx=pull-broad-2-Math.round(swing*2)+Math.round(wind*(blade?-2:-1)),hy=-7-raised-lift-(gear==='bow'?3:0);
   const cuff=heavy?brown:gear==='sword'?steel:coat;
   const back=gear==='bow'?-3+Math.round(5*wind-3*swing):broad+1;
@@ -224,9 +225,11 @@ export function paint(ctx,id,pose,i){
   if(reach&&gear!=='fist'&&gear!=='tentacle'&&clip!=='throw'){
     const spear=gear==='spear',axe=gear==='axe';
     const length=Math.max(gear==='knife'?7:axe?8:gear==='shield'?7:8,Math.round((reach-12)*units/height)-broad-6);
-    const angle=clip==='thrust' ? -0.75*(1-swing) :
+    const arc=clip==='thrust' ? -0.75*(1-swing) :
       hit ? [0,.24,.65,.4,-.1,-.58][i] :
       spear ? -1.28+wind*.95 : -.78-wind*1.18;
+    // Smaller figures still carry full-reach weapons. Stop the downswing above the floor.
+    const angle=Math.min(arc,Math.asin(Math.min(1,(-hy-2)/length)));
     function weapon(x,y,a){
       ctx.save();ctx.translate(x,y);ctx.rotate(-a);
       line(brown,2,0,-2,0,2);
@@ -245,7 +248,7 @@ export function paint(ctx,id,pose,i){
       ctx.restore();
     }
     weapon(hx,hy,angle);
-    if(axe)weapon(back,-6,Math.PI-.95+1.9*swing);
+    if(axe)weapon(back,-6,Math.PI+.24+.8*swing);
     if(gear==='knife'&&!hit)line(hair,hx+1,hy+1,hx+1,hy+4);
   }
   oval(face,hx-2,hy-1,heavy?5:3,heavy?5:3);
@@ -254,8 +257,8 @@ export function paint(ctx,id,pose,i){
     for(const y of [-9,-7])box(white,-8-swing*8,y,2,1);
   }
   if(gear==='fist'&&hit){
-    line(brown,hx,hy,hx-3*swing,hy,4);
-    oval(skin,hx-6*swing,hy-2,5,5);
+    line(brown,hx,hy,hx-4*swing,hy,4);
+    oval(skin,hx-7*swing,hy-2,5,5);
   }
   if(gear==='shield'){
     const y=clip==='guard'?-16:-12;

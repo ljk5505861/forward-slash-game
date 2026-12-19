@@ -1,7 +1,7 @@
 // Independent pixel layers, facing right. The floor is y=0 and the weapon
 // rotates at the mitten. No artwork is sampled from the old combat sheet.
 const colors={
-  '#':'#45456a', v:'#555cb0', d:'#40478d', h:'#747bca', b:'#302d48',
+  '#':'#10132e', v:'#373e85', d:'#262956', h:'#51599a', b:'#0c0c20',
   y:'#ffcf36', o:'#ff8425', r:'#d84619', p:'#ffe1b7', w:'#fff3dc',
   s:'#d9b89b', g:'#505069', t:'#965336', l:'#ffffff', a:'#b8caeb', m:'#687fa5',
 };
