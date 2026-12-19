@@ -1,6 +1,29 @@
 import { cell, floor, paint, roster } from './enemyArt.js';
 import { isEnemyFrozen } from '../systems/EnemyColdControl.js';
 
+// Bake crisp one-pixel contours and a shadow edge once per atlas. Preserve
+// the original silhouette mask while writing so outlines cannot grow twice.
+export function inkAtlas(image){
+  const {data,width,height}=image;
+  const mask=new Uint8Array(width*height);
+  for(let p=0;p<mask.length;p++)mask[p]=data[4*p+3]>=96;
+  for(let y=1;y<height-1;y++){
+    for(let p=y*width+1;p<(y+1)*width-1;p++){
+      const k=4*p;
+      if(!mask[p]){
+        if(mask[p-1]||mask[p+1]||mask[p-width]||mask[p+width]){
+          data[k]=16;data[k+1]=19;data[k+2]=46;data[k+3]=255;
+        }else data[k+3]=0;
+        continue;
+      }
+      data[k+3]=255;
+      if(!mask[p+1]||!mask[p+width]){
+        data[k]*=.71;data[k+1]*=.69;data[k+2]*=.82;
+      }
+    }
+  }
+}
+
 function bake(textures,key,id){
   const clips={idle:8,walk:8,ready:4,attack:6,fall:6};
   if(id==='elite') clips.guard=1;
@@ -24,6 +47,9 @@ function bake(textures,key,id){
       atlas.add(clip+i,0,cell*i,cell*row,cell,cell);
     }
   });
+  const pixels=ctx.getImageData(0,0,8*cell,Object.keys(clips).length*cell);
+  inkAtlas(pixels);
+  ctx.putImageData(pixels,0,0);
   atlas.refresh();
   atlas.setFilter(textures.get('cozy-combat').source[0].scaleMode);
 }

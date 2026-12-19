@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.83 普通模式 23 种怪物外观、体型、出手、技能、死亡与头顶 UI，主角配色。验证所有模型、持握、同步攻击、护盾、倍速、版本与场景。",
+  "reason": "v0.11.84 保留现有 23 种造型和动作，恢复旧版视觉比例、主角配色和像素描边。覆盖原尺寸、脚底、持握、动作、护盾与版本。",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
@@ -11,30 +11,9 @@
     "scripts/validate-01115-game-speed.mjs",
     "scripts/validate-01159-same-frame-melee.mjs",
     "src/config/version.js",
-    "src/enemies/behaviors/AbyssApostleBehavior.js",
-    "src/enemies/behaviors/DoctorBehavior.js",
-    "src/enemies/behaviors/EliteBerserkerBehavior.js",
-    "src/enemies/behaviors/EmperorBehavior.js",
-    "src/enemies/behaviors/EnemyBehaviorManager.js",
-    "src/enemies/behaviors/ForeseerBehavior.js",
-    "src/enemies/behaviors/GamblerBehavior.js",
-    "src/enemies/behaviors/GoldenHallGuardBehavior.js",
-    "src/enemies/behaviors/HellEnvoyBehavior.js",
-    "src/enemies/behaviors/MasterBehavior.js",
-    "src/enemies/behaviors/MeatBehavior.js",
-    "src/enemies/behaviors/MountainGeneralBehavior.js",
-    "src/enemies/behaviors/SharpshooterBehavior.js",
-    "src/enemies/behaviors/ShieldGuardBehavior.js",
-    "src/enemies/behaviors/ThornlessRoseBehavior.js",
-    "src/enemies/behaviors/ThunderMageBehavior.js",
-    "src/enemies/behaviors/UncrownedKingBehavior.js",
-    "src/enemies/behaviors/WarDrumPriestBehavior.js",
-    "src/entities/createEnemy.js",
     "src/entities/duelArt.js",
     "src/entities/enemyArt.js",
-    "src/entities/enemyMotion.js",
-    "src/systems/CombatSystem.js",
-    "src/ui/EnemyStatusIndicators.js"
+    "src/entities/enemyMotion.js"
   ],
   "tests": [
     "scripts/validate-hero-grip.mjs",

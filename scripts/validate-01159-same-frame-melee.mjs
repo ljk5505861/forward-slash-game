@@ -1,5 +1,5 @@
-import {attachEnemyMotion} from "../src/entities/enemyMotion.js";
-import {roster} from "../src/entities/enemyArt.js";
+import {attachEnemyMotion,inkAtlas} from "../src/entities/enemyMotion.js";
+import {cell,floor,roster} from "../src/entities/enemyArt.js";
 import StatusEffectSystem,{StatusEffects} from '../src/systems/StatusEffectSystem.js';
 import {attachMotion} from '../src/entities/duelMotion.js';
 import assert from 'node:assert/strict';
@@ -273,7 +273,7 @@ console.log('PASS 01159: shield and blocked animations; real 86px boundary and s
 // graphics formerly drawn by each behavior and delayed projectile hits.
 function outfit(f){
   const {s,e}=f,frames=new Set();
-  const ctx={save(){},restore(){},translate(){},rotate(){},fillRect(){}};
+  const ctx={save(){},restore(){},translate(){},rotate(){},fillRect(){},getImageData:()=>({width:0,height:0,data:[]}),putImageData(){}};
   s.textures={exists:()=>false,get:()=>({source:[{}]}),createCanvas:()=>({
     getContext:()=>ctx,add:name=>frames.add(name),refresh(){},setFilter(){}
   })};
@@ -292,13 +292,29 @@ function outfit(f){
     return e.visual.frame;
   };
 }
+// Opaque rows per original 48px sprite, with the layered 46px swordsman.
+const classicRows={
+  grunt:46,elite:40,armored_guard:30,charger:26,archer:42,healer:38,bomber:42,
+  elite_golden_guard:42,elite_gambler:40,elite_hell_envoy:40,elite_thunder_mage:40,
+  elite_berserker:32,elite_war_drum_priest:38,elite_sharpshooter:42,
+  hell_head:32,hell_small:26,foreseer_orb:32,mountain_general:31,thornless_rose:34,
+  uncrowned_king:36,foreseer:40,emperor:36,abyss_apostle:35
+};
+{
+  const data=new Uint8ClampedArray(7*7*4);
+  data.set([255,225,183,255],24*4);
+  inkAtlas({data,width:7,height:7});
+  for(const p of [17,23,25,31])assert.deepEqual([...data.slice(p*4,p*4+4)],[16,19,46,255]);
+  assert.equal(data[26*4+3],0,'outline is only one pixel thick');
+}
 assert.equal(Object.keys(roster).length,23);
 for(const id of Object.keys(roster)){
   const f=fixture('normal',id,65),{s,e}=f,draw=outfit(f);
   const v=e.visual;
-  assert.ok(Math.abs((46-76*v.anchor)*v.scale-e.height/2)<1e-6,id+' feet');
-  if(e.isBoss)assert.ok(e.artHeight>=160);
-  if(e.isElite)assert.ok(e.artHeight>=130);
+  assert.ok(Math.abs((floor-cell*v.anchor)*v.scale-e.height/2)<1e-6,id+' feet');
+  const oldFrameHeight=classicRows[id];
+  const size=Math.round(Math.max(e.width,e.height)*1.12);
+  assert.equal(e.artHeight,Math.round(size*oldFrameHeight/48),id+' original visual scale');
   if(id==='foreseer_orb'){e.foreseerOwner={active:true,hp:10};e.foreseerExpiresAt=Infinity;}
   s.combatSystem.nextPlayerAttackAt=Infinity;
   s.playerData.hp=50000;
