@@ -15,7 +15,7 @@ global.Image=class {set src(v){setTimeout(()=>this.onload?.(),0);}};
 global.HTMLCanvasElement=class {};
 const {default:PlayerInfoPanel}=await import('../src/ui/PlayerInfoPanel.js');
 const game=fs.readFileSync(new URL('../src/scenes/GameScene.js',import.meta.url),'utf8');
-const start=game.slice(game.indexOf('  startRun(mode){'),game.indexOf('  showStartingSkillChoice(){'));
+const start=game.slice(game.indexOf('  startRun(mode=\'normal\'){'),game.indexOf('  queueArtifactReward('));
 const heal=game.slice(game.indexOf('  healPlayer('),game.indexOf('  queueShop('));
 const RunScene=vm.runInNewContext('(class {'+start+heal+'})',{RunStates,CombatEvents});
 function node(x=0,y=0,width=0,height=0){
@@ -25,13 +25,13 @@ function node(x=0,y=0,width=0,height=0){
   return n;
 }
 function fixture(mode='normal'){
-  const s=Object.assign(new RunScene(),{runMode:null,now:0,paused:true,enemies:[],playerData:createPlayerRuntime(),
+  const s=Object.assign(new RunScene(),{runMode:mode,now:0,paused:true,enemies:[],playerData:createPlayerRuntime(),
     balance:BALANCE,runState:RunStates.STARTING,getGameplayTime(){return this.now;},isGameplayPaused(){return this.paused;},
-    endGameplayPause(){this.paused=false;},showStartingSkillChoice(){},hud:{update(){},setStatus(){}},
+    endGameplayPause(){this.paused=false;},hud:{update(){},setStatus(){}},
     skillSystem:{passiveState:{}},eventBus:{emit(){}},physics:{add:{existing(){}}},
     add:{rectangle:node,text:(x,y)=>node(x,y),circle:node,container:node}});
   s.stageSystem=new StageSystem(s);s.stageSystem.start=()=>{};
-  assert(s.startRun(mode));
+  assert.equal(s.startRun(mode),mode==='normal');
   const c=s.combatSystem=new CombatSystem(s),p=s.playerData;
   return {s,c,p,at(t){s.now=t;return c.updateHealthRegen(t);}};
 }

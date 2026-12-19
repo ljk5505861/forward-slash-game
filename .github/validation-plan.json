@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.88 蓝雾森林、兜帽剑士和全套敌方造型，保留战斗机制",
+  "reason": "v0.11.89 原图怪物、恢复蓝天土路和单击进入普通战斗",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
@@ -9,15 +9,17 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01115-game-speed.mjs",
+    "scripts/validate-01121-start-menu.mjs",
+    "scripts/validate-selection-ui.mjs",
+    "scripts/validate-01152-normal-combat-balance.mjs",
     "scripts/validate-01159-same-frame-melee.mjs",
-    "scripts/validate-hero-grip.mjs",
+    "scripts/validate-01160-base-regen-meat-hp.mjs",
+    "scripts/validate-01176-ui-layout.mjs",
     "src/assets/blue-sky-dirt-road.png",
-    "src/assets/duel-hero.png",
     "src/assets/duel-warrior.png",
     "src/assets/woodland.png",
+    "src/assets/woodland.webp",
     "src/config/version.js",
-    "src/entities/duelMotion.js",
-    "src/entities/duelSheet.js",
     "src/entities/enemyArt.js",
     "src/entities/enemyMotion.js",
     "src/scenes/GameScene.js"
@@ -28,6 +30,10 @@
     "scripts/validate-01159-same-frame-melee.mjs",
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01121-start-menu.mjs"
+    "scripts/validate-01121-start-menu.mjs",
+    "scripts/validate-selection-ui.mjs",
+    "scripts/validate-01152-normal-combat-balance.mjs",
+    "scripts/validate-01160-base-regen-meat-hp.mjs",
+    "scripts/validate-01176-ui-layout.mjs"
   ]
 }

@@ -63,7 +63,7 @@ function fixture(mode,storage){
     addOrLevel(id){const a=s.playerData.skills.find(v=>v.id===id);if(a){a.level++;return {applied:true};}if(s.playerData.skills.length>=6)return {needsReplacement:true};s.playerData.skills.push({id,level:1});return {applied:true};},
     replaceSkill(index,id){s.playerData.skills[index]={id,level:1};return {applied:true};}}
  };
- for(const key of ['getGameSpeed','cycleGameSpeed','getGameplayTime','hasBlockingModal','isGameplayPaused','beginGameplayPause','endGameplayPause','canEndGameplayPause','recoverStaleModalPause','isRewardChoiceModalOpen','hasNonRewardBlockingModal','resumeModalFlow','createRestartButton','createPlayerInfoButton','showStartingSkillChoice','claimStartingSkill'])s[key]=GameScene.prototype[key].bind(s);
+ for(const key of ['getGameSpeed','cycleGameSpeed','getGameplayTime','hasBlockingModal','isGameplayPaused','beginGameplayPause','endGameplayPause','canEndGameplayPause','recoverStaleModalPause','isRewardChoiceModalOpen','hasNonRewardBlockingModal','resumeModalFlow','createRestartButton','createPlayerInfoButton'])s[key]=GameScene.prototype[key].bind(s);
  s.gameSpeed=new GameSpeedSystem(s);
  s.hud=new Hud(s);s.skillBar=new SkillBar(s);s.upgradePanel=new UpgradePanel(s);s.upgradeSystem=new UpgradeSystem(s);s.createRestartButton();s.createPlayerInfoButton();
  s.uiLayout=new UiLayout(s,storage);s.uiLayout.bind([...s.hud.nodes,s.restartButton,s.playerInfoButton],s.skillBar.nodes);

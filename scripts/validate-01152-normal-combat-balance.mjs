@@ -58,20 +58,20 @@ function fixture(runMode='normal',id='grunt',level=1) {
 
 // Execute the production startRun method, retaining its actual duplicate-start guard.
 const source=fs.readFileSync(new URL('../src/scenes/GameScene.js',import.meta.url),'utf8');
-const entry=source.slice(source.indexOf('  startRun(mode){'),source.indexOf('  showStartingSkillChoice(){'));
+const entry=source.slice(source.indexOf('  startRun(mode=\'normal\'){'),source.indexOf('  queueArtifactReward('));
 const Entry=vm.runInNewContext(`(class {${entry}})`,{RunStates});
 function start(mode) {
-  const s=new Entry();s.runMode=null;s.playerData=createPlayerRuntime();s.starts=0;
+  const s=new Entry();s.runMode=mode;s.runState=RunStates.STARTING;s.playerData=createPlayerRuntime();s.starts=0;
   s.stageSystem={start(){s.starts++;}};s.hud={setStatus(){}};s.endGameplayPause=()=>{};
-  s.showStartingSkillChoice=()=>{};
-  assert(s.startRun(mode));return s;
+
+  assert.equal(s.startRun(mode),mode==='normal');return s;
 }
 for(const mode of ['normal','test']) {
   for(let restart=0;restart<2;restart++) {
     const s=start(mode),attack=mode==='normal'?20:10;
     assert.equal(s.playerData.attack,attack);assert.equal(s.playerData.baseAttack,attack);
     assert.equal(getEffectiveAttack(s.playerData),attack);
-    assert.equal(s.startRun(mode),false);assert.equal(s.starts,1);assert.equal(s.playerData.attack,attack);
+    assert.equal(s.startRun(mode),false);assert.equal(s.starts,mode==='normal'?1:0);assert.equal(s.playerData.attack,attack);
     s.playerData.attackBonuses.item=1;assert.equal(getEffectiveAttack(s.playerData),attack+1,'flat item bonus remains +1');
   }
   const f=fixture(mode);f.s.playerData=start(mode).playerData;f.s.playerData.critChance=0;
