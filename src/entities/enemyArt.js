@@ -4,7 +4,7 @@ export const roster={
   grunt:[89,21,0,-34,-61,47,86,-30,-30,37,-29],
   archer:[84,21,1,0,0,0,0,-29,-29,36,-30],
   healer:[77,24,2,-37,-58,6,0,-26,-15,31,-21],
-  charger:[56,24,3,-48,-63,54,110,-28,-28,39,-29],
+  charger:[90,24,3,-48,-63,54,110,-28,-28,39,-29],
   elite:[98,24,4,-19,-63,3,96,-27,-28,33,-33],
   armored_guard:[81,21,5,-76,-71,64,112,-42,-37,47,-33],
   bomber:[81,21,6,-42,-51,0,0,-46,-36,41,-40],
@@ -48,11 +48,14 @@ export function paint(ctx,id,pose,i,sheet){
     ctx.drawImage(sheet,index%8*240+x,Math.floor(index/8)*200,w,200,x-120,-186,w,200);
   }
   function leg(x,y,side){
-    const stride=walking?side*Math.sin(phase)*.33:0;
+    // Bring the wide idle stance under the body and alternate the leading foot.
+    const step=side*Math.sin(phase);
+    const stride=walking?step*.28:0;
     const kick=clip==='kick'&&side<0?hit*1.3:0;
     const rise=walking?Math.max(0,side*Math.cos(phase))*7:0;
     ctx.save();
-    ctx.translate(x,y-rise+Math.min(0,side*stride)*9);
+    const hip=walking?x*.18+step*Math.min(16,-y*.55):x;
+    ctx.translate(hip,y-rise);
     ctx.rotate(stride+kick);
     ctx.translate(-x,-y);
     layer(2,side<0?0:120,120);

@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.89 原图怪物、恢复蓝天土路和单击进入普通战斗",
+  "reason": "v0.11.90 主界面出发、追击步态、挥剑和敌我显示比例",
   "files": [
     ".github/validation-plan.json",
     "package-lock.json",
@@ -10,19 +10,18 @@
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01115-game-speed.mjs",
     "scripts/validate-01121-start-menu.mjs",
-    "scripts/validate-selection-ui.mjs",
-    "scripts/validate-01152-normal-combat-balance.mjs",
     "scripts/validate-01159-same-frame-melee.mjs",
-    "scripts/validate-01160-base-regen-meat-hp.mjs",
-    "scripts/validate-01176-ui-layout.mjs",
-    "src/assets/blue-sky-dirt-road.png",
+    "scripts/validate-hero-grip.mjs",
+    "src/assets/duel-hero.png",
     "src/assets/duel-warrior.png",
-    "src/assets/woodland.png",
-    "src/assets/woodland.webp",
     "src/config/version.js",
+    "src/entities/duelMotion.js",
+    "src/entities/duelSheet.js",
     "src/entities/enemyArt.js",
     "src/entities/enemyMotion.js",
-    "src/scenes/GameScene.js"
+    "src/scenes/GameScene.js",
+    "src/ui/Departure.js",
+    "src/ui/HudSettings.js"
   ],
   "tests": [
     "scripts/validate-hero-grip.mjs",

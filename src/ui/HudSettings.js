@@ -6,7 +6,7 @@ const DEPTH=6100;
 export default class HudSettings {
   constructor(scene){this.scene=scene;this.nodes=[];this.isOpen=false;this.editing=false;}
   show(){
-    if(this.isOpen||this.scene.hasNonRewardBlockingModal?.())return false;
+    if(this.isOpen||(!this.scene.startMenu&&this.scene.hasNonRewardBlockingModal?.()))return false;
     this.isOpen=true;this.scene.skillBar?.cancelLongPress?.();this.scene.beginGameplayPause?.();this.showMenu();return true;
   }
   rect(x,y,w,h,color,alpha=1,depth=DEPTH){const n=this.scene.add.rectangle(x,y,w,h,color,alpha).setScrollFactor(0).setDepth(depth);this.nodes.push(n);return n;}
@@ -31,7 +31,7 @@ export default class HudSettings {
     this.speedLabel=this.text(360,432,`当前倍速  ${this.scene.getGameSpeed?.()??1}×`,26);
     this.speedButtons=GAME_SPEEDS.map((speed,i)=>({speed,...this.button(190+i*170,492,150,58,`${speed}×`,()=>{const chosen=this.scene.gameSpeed?.setSpeed(speed)??speed;this.scene.hud?.setGameSpeed?.(chosen);this.refreshSpeed(chosen);})}));
     this.refreshSpeed(this.scene.getGameSpeed?.()??1);
-    this.button(360,564,410,58,'调整界面',()=>this.beginEdit());
+    if(!this.scene.startMenu)this.button(360,564,410,58,'调整界面',()=>this.beginEdit());
     this.button(360,644,210,52,'返回',()=>this.close());
   }
   refreshSpeed(speed){if(!this.isOpen||this.editing)return;this.speedLabel?.setText(`当前倍速  ${speed}×`);this.speedButtons?.forEach(b=>b.hit.setStrokeStyle(b.speed===speed?4:2,b.speed===speed?0xffd166:0x95b1cf,1));}

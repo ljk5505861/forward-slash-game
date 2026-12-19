@@ -325,7 +325,7 @@ for(const id of Object.keys(roster)){
   assert.ok(Math.abs((foot-(foot+12)*v.anchor)*ratio*v.scale-e.height/2)<1e-6,id+' feet');
   const oldFrameHeight=classicRows[id];
   const size=Math.round(Math.max(e.width,e.height)*1.12);
-  assert.equal(e.artHeight,Math.round(size*oldFrameHeight/48),id+' original visual scale');
+  assert.equal(e.artHeight,(id==='charger'?90:Math.round(size*oldFrameHeight/48))*.9,id+' adjusted visual scale');
   if(id==='foreseer_orb'){e.foreseerOwner={active:true,hp:10};e.foreseerExpiresAt=Infinity;}
   s.combatSystem.nextPlayerAttackAt=Infinity;
   s.playerData.hp=50000;
