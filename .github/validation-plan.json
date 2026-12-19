@@ -10,6 +10,7 @@
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01115-game-speed.mjs",
     "scripts/validate-01121-start-menu.mjs",
+    "scripts/validate-selection-ui.mjs",
     "scripts/validate-01152-normal-combat-balance.mjs",
     "scripts/validate-01159-same-frame-melee.mjs",
     "scripts/validate-01160-base-regen-meat-hp.mjs",
@@ -30,6 +31,7 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01115-game-speed.mjs",
     "scripts/validate-01121-start-menu.mjs",
+    "scripts/validate-selection-ui.mjs",
     "scripts/validate-01152-normal-combat-balance.mjs",
     "scripts/validate-01160-base-regen-meat-hp.mjs",
     "scripts/validate-01176-ui-layout.mjs"
