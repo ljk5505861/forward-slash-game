@@ -193,6 +193,9 @@ console.log('PASS player sword arc, contact pose and planted feet');
   events.emit(CombatEvents.PLAYER_ATTACK,{enemy:foe});foe.playAttack('melee');
   h();e();assert.deepEqual([hero.visual.frame,foe.visual.frame],[8,9]);
   time=40;h();e();assert.deepEqual([hero.visual.frame,foe.visual.frame],[9,10]);
+  for(const [at,pose] of [[80,10],[120,8],[160,11],[200,4]]){
+    time=at;h();assert.equal(hero.visual.frame,pose,'sword recovery at '+at);
+  }
   foe.isDefeated=true;foe.alpha=0;time=300;e();assert.equal(foe.visual.frame,15);
   hero.visual.emit('destroy');foe.visual.emit('destroy');
   assert.equal(foe.playAttack,undefined);

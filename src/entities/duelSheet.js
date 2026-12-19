@@ -14,7 +14,7 @@ export function bindDuelSheet(textures,key,hero){
     approach:Array.from({length:12},(_,i)=>(hero?30:28)+i),
     ready:hero?[2,2,3,3]:[2,3,3,8],
     // First frame is the existing combat release, including shielded hits.
-    attack:hero?[8,9,10,10,11,11]:[9,10,10,11,11,0],
+    attack:hero?[8,9,10,8,11,4]:[9,10,10,11,11,0],
     fall:[12,13,13,14,15,15],
   };
   if(hero){
