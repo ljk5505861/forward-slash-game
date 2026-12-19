@@ -45,10 +45,12 @@ export default class WarDrumPriestBehavior {
     if(!g)return;
     g.clear(); if(!alive(e))return;
     const wind=this.state==='windup';
-    g.lineStyle(wind?5:3,wind?0xffdf83:0xe7bf7f,1)
-      .strokeRect(e.x-27,e.y-12,34,27)
-      .lineBetween(e.x-28,e.y-6,e.x-42,e.y-(wind?36:20))
-      .lineBetween(e.x+8,e.y-6,e.x+21,e.y-(wind?36:20));
+    if(!e.playPose) {
+      g.lineStyle(wind?5:3,wind?0xffdf83:0xe7bf7f,1)
+        .strokeRect(e.x-27,e.y-12,34,27)
+        .lineBetween(e.x-28,e.y-6,e.x-42,e.y-(wind?36:20))
+        .lineBetween(e.x+8,e.y-6,e.x+21,e.y-(wind?36:20));
+    }
     for(const v of this.buffed) {
       const y=v.y-(v.height||80)/2-6;
       g.lineStyle(3,0xffda73,0.9).lineBetween(v.x-6,y+5,v.x,y-1).lineBetween(v.x,y-1,v.x+6,y+5);
@@ -65,7 +67,7 @@ export default class WarDrumPriestBehavior {
         const targets=this.targets();
         if(!targets.length)this.state='idle';
         else {
-          this.pulse(targets,t); this.state='recovery'; this.until=t+DRUM.recovery;
+          this.e.playPose?.(); this.pulse(targets,t); this.state='recovery'; this.until=t+DRUM.recovery;
           this.nextDrum=this.until+this.h.getEnemyAttackDelay(e,DRUM.cooldown,t);
           this.nextMelee=this.until+this.h.getEnemyAttackDelay(e,e.attackIntervalMs,t);
         }

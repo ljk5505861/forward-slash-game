@@ -63,7 +63,7 @@ export default class HellEnvoyBehavior {
     } else {
       e.body?.setVelocityX?.(0);
       if(this.state==='windup'&&t>=this.until) {
-        const summoned=this.hasRoom()&&spawnSummon(s,this.group,'hell_head',e.x-68);
+        this.e.playPose?.('cast'); const summoned=this.hasRoom()&&spawnSummon(s,this.group,'hell_head',e.x-68);
         this.state='recovery'; this.until=t+HELL.recovery;
         if(summoned)this.nextSummon=this.until+HELL.cooldown;
         this.nextMelee=this.until+this.h.getEnemyAttackDelay(e,e.attackIntervalMs,t);
@@ -76,8 +76,10 @@ export default class HellEnvoyBehavior {
     if(!g)return;
     g.clear(); if(!alive(e))return;
     const x=e.x-24,y=e.y-12;
-    g.lineStyle(5,0xb58b9c,1).lineBetween(x,y+34,x,y-34);
-    g.lineStyle(4,this.state==='windup'?0xffb4aa:0xdd7583,1).strokeCircle(x,y-40,10);
+    if(!e.playPose) {
+      g.lineStyle(5,0xb58b9c,1).lineBetween(x,y+34,x,y-34);
+      g.lineStyle(4,this.state==='windup'?0xffb4aa:0xdd7583,1).strokeCircle(x,y-40,10);
+    }
     if(this.state==='windup')g.lineStyle(4,0xff867c,0.9).strokeCircle(e.x-68,e.y+20,28);
   }
   interrupt() { if(this.state==='windup')this.state='idle'; this.syncVisual(); }
@@ -109,6 +111,7 @@ export class HellSummonBehavior {
     const g=this.graphics,e=this.e;
     if(!g)return;
     g.clear(); if(!alive(e))return;
+    if(e.playPose)return;
     const r=e.width/2-4,x=e.x,y=e.y-e.height*0.12;
     g.lineStyle(3,0xffd4b5,1).lineBetween(x-r*0.55,y-5,x-r*0.2,y-2)
       .lineBetween(x+r*0.2,y-2,x+r*0.55,y-5)

@@ -8,7 +8,7 @@ export const ENEMY_UI_LAYOUT=Object.freeze({
 });
 
 function statusRowPosition(enemy){
-  const top=enemy.y-enemy.height/2;
+  const top=enemy.y+enemy.height/2-(enemy.artHeight??enemy.height);
   return { x:enemy.x-enemy.width/2, y:top-ENEMY_UI_LAYOUT.statusRowOffsetY };
 }
 

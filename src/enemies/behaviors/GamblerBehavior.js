@@ -29,7 +29,7 @@ export default class GamblerBehavior {
     const from=this.hand(),dx=target.x-from.x,dy=target.y-from.y,length=Math.hypot(dx,dy)||1;
     const to={x:from.x+dx/length*e.attackRange,y:from.y+dy/length*e.attackRange};
     const explosive=this.nextIsExplosive(); this.cardsThrown=(this.cardsThrown+1)%CARD.explosiveEvery;
-    this.card={from,to,p:{...from},started:t,damage:e.damage,explosive};
+    this.e.playPose?.(); this.card={from,to,p:{...from},started:t,damage:e.damage,explosive};
     this.nextThrow=t+this.h.getEnemyAttackDelay(e,e.attackIntervalMs,t);
     this.h.startAttackRecovery?.(this.scene,e,t);
     return true;
@@ -81,8 +81,10 @@ export default class GamblerBehavior {
     if(!g)return;
     g.clear(); if(!alive(e))return;
     const hand=this.hand(),charged=this.state==='windup'&&this.nextIsExplosive();
-    g.lineStyle(3,charged?0xff706c:0xe7dfd5,1).strokeRect(hand.x-8,hand.y-22,18,26)
-      .strokeRect(hand.x-2,hand.y-16,18,26);
+    if(!e.playPose) {
+      g.lineStyle(3,charged?0xff706c:0xe7dfd5,1).strokeRect(hand.x-8,hand.y-22,18,26)
+        .strokeRect(hand.x-2,hand.y-16,18,26);
+    }
     if(this.card) {
       const p=this.card.p,color=this.card.explosive?0xff706c:0xe7dfd5;
       g.lineStyle(3,color,1).strokeRect(p.x-9,p.y-13,18,26)

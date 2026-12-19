@@ -61,7 +61,7 @@ class MeatBallBeamBehavior {
     const targets=this.scene.combatSystem.getAttackableTargets(this.e).filter(valid)
       .filter(target=>segmentDistance(target,beam.from,beam.to)<=F.beamRadius)
       .sort((a,b)=>Math.hypot(a.x-beam.from.x,a.y-beam.from.y)-Math.hypot(b.x-beam.from.x,b.y-beam.from.y));
-    this.flash=beam;this.flashUntil=t+F.flash;
+    this.e.playPose?.(); this.flash=beam;this.flashUntil=t+F.flash;
     this.setState('attackRecovery');this.until=t+F.attackRecovery;
     if(!targets.length)return; // A lost/empty ray does not spend the attack clock.
     this.nextAttack=t+this.delay(this.e.attackIntervalMs,t);
@@ -86,9 +86,11 @@ class MeatBallBeamBehavior {
     g.clear();if(!alive(e))return;
     const p=this.ball(),wind=this.state.endsWith('Windup'),r=e.isBoss?22:14;
     e.setFillStyle?.(wind?0xa88b9f:e.baseColor);
-    if(e.isBoss)g.lineStyle(5,0xb39ba7,1).lineBetween(e.x,p.y+22,p.x,p.y);
-    g.lineStyle(4,wind?0xffd3ed:0xec9fbd,1).strokeCircle(p.x,p.y,this.state==='teleportWindup'?r*.65:r);
-    g.lineStyle(3,0x421d37,1).strokeCircle(p.x+this.direction*5,p.y,5);
+    if(!e.playPose) {
+      if(e.isBoss)g.lineStyle(5,0xb39ba7,1).lineBetween(e.x,p.y+22,p.x,p.y);
+      g.lineStyle(4,wind?0xffd3ed:0xec9fbd,1).strokeCircle(p.x,p.y,this.state==='teleportWindup'?r*.65:r);
+      g.lineStyle(3,0x421d37,1).strokeCircle(p.x+this.direction*5,p.y,5);
+    }
     if(this.beam)g.lineStyle(2,0xdc96c1,.55)
       .lineBetween(this.beam.from.x,this.beam.from.y,this.beam.to.x,this.beam.to.y);
     if(this.flash)g.lineStyle(8,0xffc5e3,1)
@@ -146,7 +148,7 @@ export default class ForeseerBehavior extends MeatBallBeamBehavior {
     if(!currentEntity(this.scene,target,entity)||Math.hypot(target.x-this.e.x,target.y-this.e.y)>F.bindRange)
       return this.failSkill();
     this.nextBind=t+this.delay(F.bindCooldown,t);this.effectUntil=t+F.flash;
-    this.setState('bindRelease');this.until=t+F.flash;
+    this.e.playPose?.('cast');this.setState('bindRelease');this.until=t+F.flash;
     const damage=this.h.targetDamage(this.scene,target,this.e,Math.max(1,Math.round(this.e.damage*F.bindDamageMultiplier)),
       {source:'foreseerBind',attackType:'spell',knockbackDistance:0});
     if(damage>0&&this.live()&&currentEntity(this.scene,target,entity)) {
@@ -167,7 +169,7 @@ export default class ForeseerBehavior extends MeatBallBeamBehavior {
     if(!this.live())return;
     if(!count)return this.failSkill();
     this.nextSplit=t+this.delay(F.splitCooldown,t);this.effectUntil=t+F.flash;
-    this.setState('splitRelease');this.until=t+F.flash;
+    this.e.playPose?.('cast');this.setState('splitRelease');this.until=t+F.flash;
   }
   releaseTeleport(t) {
     const x=this.teleportPosition();

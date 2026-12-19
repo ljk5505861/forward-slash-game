@@ -129,12 +129,14 @@ export default class MountainGeneralBehavior {
     const wind=this.state==='windup',charge=this.state==='charge';
     e.setFillStyle?.(wind?0xe8a263:charge?0xd85532:e.baseColor);
     const y=e.y-(wind?44:10),dir=this.direction;
-    for(const offset of [-30,30]) {
-      const x=e.x+offset;
-      g.lineStyle(9,0x713e30,1).lineBetween(e.x+offset*.65,e.y-12,x,y);
-      g.lineStyle(4,wind?0xffe1a5:0xd9b393,1).strokeCircle(x,y,13);
+    if(!e.playPose) {
+      for(const offset of [-30,30]) {
+        const x=e.x+offset;
+        g.lineStyle(9,0x713e30,1).lineBetween(e.x+offset*.65,e.y-12,x,y);
+        g.lineStyle(4,wind?0xffe1a5:0xd9b393,1).strokeCircle(x,y,13);
+      }
     }
-    if((this.scene.getGameplayTime?.()||0)<this.effectUntil)
+    if((!e.playPose||this.state==='sweepPause')&&(this.scene.getGameplayTime?.()||0)<this.effectUntil)
       g.lineStyle(7,0xffcb96,0.9).lineBetween(e.x+dir*38,e.y-32,e.x+dir*(this.state==='sweepPause'?GENERAL.sweepRange:92),e.y+12);
     if(charge)g.lineStyle(5,0xffbb77,0.8).lineBetween(e.x-dir*75,e.y-15,e.x-dir*135,e.y-15);
   }

@@ -81,7 +81,7 @@ export default class ThornlessRoseBehavior {
     this.rose={...this.point,fromX:e.x+this.direction*24,fromY:e.y-20,
       started:t,landAt:t+ROSE.roseFlight,explodeAt:t+ROSE.roseFlight+ROSE.roseWarning,
       damage:Math.max(1,Math.round(e.damage*ROSE.roseDamageMultiplier))};
-    this.point=null; this.setState('roseThrow'); this.until=this.rose.landAt;
+    this.point=null; this.e.playPose?.('cast'); this.setState('roseThrow'); this.until=this.rose.landAt;
     this.nextRose=t+this.delay(ROSE.roseCooldown,t);
   }
   advanceEffects(t) {
@@ -156,11 +156,13 @@ export default class ThornlessRoseBehavior {
     e.setFillStyle?.(wind?0xe5728a:this.state==='dash'?0xd54168:e.baseColor);
     const y=e.y-18,handX=e.x+dir*(wind?-4:22),extended=t<this.effectUntil;
     const tipX=extended?e.x+dir*ROSE.drainRange:handX+dir*142;
-    g.lineStyle(3,0xf8d4da,1).lineBetween(handX,y,tipX,y-10);
-    g.lineStyle(4,0x72364b,1).lineBetween(handX-dir*18,y,handX,y);
-    g.lineStyle(3,0xdb92a5,1).lineBetween(handX,y-10,handX,y+10);
+    if(!e.playPose) {
+      g.lineStyle(3,0xf8d4da,1).lineBetween(handX,y,tipX,y-10);
+      g.lineStyle(4,0x72364b,1).lineBetween(handX-dir*18,y,handX,y);
+      g.lineStyle(3,0xdb92a5,1).lineBetween(handX,y-10,handX,y+10);
+    }
     if(this.state==='dash')g.lineStyle(5,0xf29bab,0.8).lineBetween(e.x+40,y,e.x+120,y+6);
-    if(extended)g.lineStyle(5,0xffa9bc,0.9).lineBetween(e.x+dir*35,y,tipX,y-10);
+    if(!e.playPose&&extended)g.lineStyle(5,0xffa9bc,0.9).lineBetween(e.x+dir*35,y,tipX,y-10);
     if(this.rose) {
       const p=this.rose,u=Math.max(0,Math.min(1,(t-p.started)/ROSE.roseFlight));
       const x=p.fromX+(p.x-p.fromX)*u,y=p.fromY+(p.y-p.fromY)*u;

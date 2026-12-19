@@ -160,16 +160,18 @@ export default class UncrownedKingBehavior {
     e.setFillStyle?.(wind?0x555767:e.baseColor);
     const y=e.y-16,handX=e.x+dir*(wind?-5:24),extended=t<this.effectUntil;
     const tipX=extended?e.x+dir*KING.thrustRange:handX+dir*142;
-    g.lineStyle(5,0x8b7757,alpha).lineBetween(handX-dir*28,y,tipX,y);
-    g.lineStyle(4,0xd6d9e0,alpha).lineBetween(tipX-dir*20,y-9,tipX,y).lineBetween(tipX,y,tipX-dir*20,y+9);
-    const crownY=e.y-e.height/2+22; // Keep the crown on the helmet, below the shared status row.
-    g.lineStyle(4,0xe0bb64,alpha).lineBetween(e.x-22,crownY,e.x-22,crownY-15)
-      .lineBetween(e.x-22,crownY-15,e.x-10,crownY-7).lineBetween(e.x-10,crownY-7,e.x,crownY-22)
-      .lineBetween(e.x,crownY-22,e.x+10,crownY-7).lineBetween(e.x+10,crownY-7,e.x+22,crownY-15)
-      .lineBetween(e.x+22,crownY-15,e.x+22,crownY).lineBetween(e.x+22,crownY,e.x-22,crownY);
+    if(!e.playPose) {
+      g.lineStyle(5,0x8b7757,alpha).lineBetween(handX-dir*28,y,tipX,y);
+      g.lineStyle(4,0xd6d9e0,alpha).lineBetween(tipX-dir*20,y-9,tipX,y).lineBetween(tipX,y,tipX-dir*20,y+9);
+      const crownY=e.y-e.height/2+22; // Keep the crown on the helmet, below the shared status row.
+      g.lineStyle(4,0xe0bb64,alpha).lineBetween(e.x-22,crownY,e.x-22,crownY-15)
+        .lineBetween(e.x-22,crownY-15,e.x-10,crownY-7).lineBetween(e.x-10,crownY-7,e.x,crownY-22)
+        .lineBetween(e.x,crownY-22,e.x+10,crownY-7).lineBetween(e.x+10,crownY-7,e.x+22,crownY-15)
+        .lineBetween(e.x+22,crownY-15,e.x+22,crownY).lineBetween(e.x+22,crownY,e.x-22,crownY);
+    }
     if(extended&&this.state==='cleaveStrike')g.lineStyle(7,0xe5d3b3,.9)
       .lineBetween(e.x+dir*35,e.y-110,e.x+dir*KING.cleaveRange,e.y+40);
-    else if(extended)g.lineStyle(5,0xe7eaf3,alpha).lineBetween(e.x+dir*35,y,tipX,y);
+    else if(!e.playPose&&extended)g.lineStyle(5,0xe7eaf3,alpha).lineBetween(e.x+dir*35,y,tipX,y);
     for(const p of this.spears)if(t>=p.warnAt) {
       g.lineStyle(3,0xd5b97b,.85).strokeCircle(p.x,p.y,KING.rainRadius);
       if(t>=p.fallAt) {
