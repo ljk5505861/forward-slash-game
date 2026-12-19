@@ -65,7 +65,7 @@ export default class GameScene extends Phaser.Scene {
     if(!this.textures.exists('skill-frames')) this.load.spritesheet('skill-frames',new URL('../assets/skill-frames.png',import.meta.url).href,{frameWidth:144,frameHeight:162});
     if(!this.textures.exists('skill-slot-frame')) this.load.image('skill-slot-frame',slotFrameUrl);
     if(!this.textures.exists('duel-hero')) this.load.image('duel-hero',new URL('../assets/duel-hero.png',import.meta.url).href);
-    if(!this.textures.exists('woodland')) this.load.image('woodland',new URL('../assets/woodland.png',import.meta.url).href);
+    if(!this.textures.exists('woodland')) this.load.image('woodland',new URL('../assets/woodland.webp',import.meta.url).href);
     if(!this.textures.exists('actor-grunt')) this.load.image('actor-grunt',new URL('../assets/duel-warrior.png',import.meta.url).href);
     if(!this.textures.exists('cozy-combat')) this.load.spritesheet('cozy-combat',combatArtUrl,{frameWidth:48,frameHeight:48});
     if(!this.textures.exists('roadside-props')) this.load.spritesheet('roadside-props',propsArtUrl,{frameWidth:160,frameHeight:160});
@@ -78,7 +78,7 @@ export default class GameScene extends Phaser.Scene {
     // the new HUD exists, so never leave previous-run UI reachable here.
     for(const key of ['hud','skillBar','playerHealthBar','playerInfoPanel','upgradePanel','artifactRewardPanel','resultPanel','restPanel','professionPanel','shopPanel','playtestPanel','debugOverlay','startMenu','hudSettings','uiLayout']) this[key]=null;
   }
-  create(){ try { this.clearRunUiReferences(); this.balance=BALANCE; this.queryParams=new URLSearchParams(window.location.search); this.debugMode=this.queryParams.get('debug')==='1'; this.debugTest=this.queryParams.get('test')||''; this.runState=RunStates.STARTING; this.playerData=createPlayerRuntime(); this.enemies=[]; this.killCount=0; this.restCompleted=false; this.claimingProfession=false;  this.currentTarget=null; this.pendingArtifactReward=null; this.pendingShop=null; this.delayedUpgradeUnlockAt=0; this.modalPausedAt=null; this.eventBus=new EventBus(); this.gameSpeed=new GameSpeedSystem(this); this.configureWorld(); this.configurePixelArt(); this.createScrollingBackdrop(); this.createGround(); this.player=createPlayer(this,BALANCE.player,BALANCE.groundTopY); this.physics.add.collider(this.player,this.physicsGround); this.configurePlayerCamera(); this.targeting=new TargetingSystem(this); this.movementSystem=new MovementSystem(this); this.professionSystem=new ProfessionSystem(this); this.combatSystem=new CombatSystem(this); this.skillSystem=new SkillSystem(this); this.artifactSystem=new ArtifactSystem(this); this.statusEffects=new StatusEffectSystem(this); this.flyingSwords=new FlyingSwordSystem(this); this.afterimages=new AfterimageSystem(this); this.enemyBehaviors=new EnemyBehaviorManager(this); this.runStats=new RunStatsSystem(this); this.shopSystem=new ShopSystem(this); this.upgradeSystem=new UpgradeSystem(this); this.stageSystem=new StageSystem(this); this.hud=new Hud(this); this.playerHealthBar=new PlayerHealthBar(this); this.skillBar=new SkillBar(this); this.upgradePanel=new UpgradePanel(this); this.artifactRewardPanel=new ArtifactRewardPanel(this); this.resultPanel=new ResultPanel(this); this.restPanel=new RestPanel(this); this.professionPanel=new ProfessionPanel(this); this.playerInfoPanel=new PlayerInfoPanel(this); this.shopPanel=new ShopPanel(this); if(this.debugMode){ this.playtestPanel=new PlaytestPanel(this); this.playtestPanel.button.setPosition(DESIGN_WIDTH-16,264); } this.createRestartButton(); this.createPlayerInfoButton(); this.uiLayout=new UiLayout(this); this.uiLayout.bind([...this.hud.nodes,this.restartButton,this.playerInfoButton],this.skillBar.nodes); this.hudSettings=new HudSettings(this); this.createDebugOverlay(); this.artifactSystem.load(); this.showStartMenu(); this.hud.update(); this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.cleanupRun()); updateDebugStatus(GAME_VERSION_LABEL); if(this.debugMode&&this.debugTest==='profession-flow') this.time.delayedCall(80,()=>this.runDebugProfessionFlowTest()); } catch(e){ this.showInitError(e); throw e; } }
+  create(){ try { this.clearRunUiReferences(); this.runMode='normal'; this.balance=BALANCE; this.queryParams=new URLSearchParams(window.location.search); this.debugMode=this.queryParams.get('debug')==='1'; this.debugTest=this.queryParams.get('test')||''; this.runState=RunStates.STARTING; this.playerData=createPlayerRuntime(); this.enemies=[]; this.killCount=0; this.restCompleted=false; this.claimingProfession=false;  this.currentTarget=null; this.pendingArtifactReward=null; this.pendingShop=null; this.delayedUpgradeUnlockAt=0; this.modalPausedAt=null; this.eventBus=new EventBus(); this.gameSpeed=new GameSpeedSystem(this); this.configureWorld(); this.configurePixelArt(); this.createScrollingBackdrop(); this.createGround(); this.player=createPlayer(this,BALANCE.player,BALANCE.groundTopY); this.physics.add.collider(this.player,this.physicsGround); this.configurePlayerCamera(); this.targeting=new TargetingSystem(this); this.movementSystem=new MovementSystem(this); this.professionSystem=new ProfessionSystem(this); this.combatSystem=new CombatSystem(this); this.skillSystem=new SkillSystem(this); this.artifactSystem=new ArtifactSystem(this); this.statusEffects=new StatusEffectSystem(this); this.flyingSwords=new FlyingSwordSystem(this); this.afterimages=new AfterimageSystem(this); this.enemyBehaviors=new EnemyBehaviorManager(this); this.runStats=new RunStatsSystem(this); this.shopSystem=new ShopSystem(this); this.upgradeSystem=new UpgradeSystem(this); this.stageSystem=new StageSystem(this); this.hud=new Hud(this); this.playerHealthBar=new PlayerHealthBar(this); this.skillBar=new SkillBar(this); this.upgradePanel=new UpgradePanel(this); this.artifactRewardPanel=new ArtifactRewardPanel(this); this.resultPanel=new ResultPanel(this); this.restPanel=new RestPanel(this); this.professionPanel=new ProfessionPanel(this); this.playerInfoPanel=new PlayerInfoPanel(this); this.shopPanel=new ShopPanel(this); if(this.debugMode){ this.playtestPanel=new PlaytestPanel(this); this.playtestPanel.button.setPosition(DESIGN_WIDTH-16,264); } this.createRestartButton(); this.createPlayerInfoButton(); this.uiLayout=new UiLayout(this); this.uiLayout.bind([...this.hud.nodes,this.restartButton,this.playerInfoButton],this.skillBar.nodes); this.hudSettings=new HudSettings(this); this.createDebugOverlay(); this.artifactSystem.load(); this.showStartMenu(); this.hud.update(); this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.cleanupRun()); updateDebugStatus(GAME_VERSION_LABEL); if(this.debugMode&&this.debugTest==='profession-flow') this.time.delayedCall(80,()=>this.runDebugProfessionFlowTest()); } catch(e){ this.showInitError(e); throw e; } }
   update(_time,delta){ const paused=this.isGameplayPaused(); const time=this.gameSpeed.advance(delta,paused); if(!paused){ this.movementSystem.update(time); this.combatSystem.update(time); this.skillSystem.update(time); this.artifactSystem.update(time); this.statusEffects.update(time); this.flyingSwords.update(time); this.afterimages.update(time); this.stageSystem.update(time); this.syncAttachedVisuals(); } else this.player?.body?.setVelocityX(0); this.recoverStaleModalPause?.(); this.hud?.update(); this.playerHealthBar?.update(); this.skillBar?.update(); this.playtestPanel?.update(); this.playerInfoPanel?.update(time); this.updateDebugOverlay(); }
   syncAttachedVisuals(){ this.afterimages?.syncAttachedVisuals?.(); this.skillSystem?.syncAttachedVisuals?.(); this.flyingSwords?.syncAttachedVisuals?.(); }
   hasBlockingModal(){ return this.hudSettings?.isOpen||!ACTIVE_STATES.has(this.runState)||this.upgradePanel?.isOpen||this.artifactRewardPanel?.isOpen||this.resultPanel?.isOpen||this.playtestPanel?.isOpen||this.restPanel?.isOpen||this.professionPanel?.isOpen||this.playerInfoPanel?.isOpen||this.shopPanel?.isOpen||!!this.upgradeSystem?.panelOpen; }
@@ -102,7 +102,7 @@ export default class GameScene extends Phaser.Scene {
   }
   createScrollingBackdrop(){
     const camera=this.cameras.main;
-    camera.setBackgroundColor('#41639a');
+    camera.setBackgroundColor('#63b7fa');
     if(!this.textures.exists('cozy-path')) return;
     this.textures.get('cozy-path').setFilter(Phaser.Textures.FilterMode.NEAREST);
     const strips=[0,1].map(i=>this.add.image(i*PATH_STRIP_WIDTH,0,'cozy-path')
@@ -163,71 +163,38 @@ export default class GameScene extends Phaser.Scene {
   }
   onProfessionPanelClosed(){ this.claimingProfession=false; this.stageSystem?.onProfessionChosen?.(); this.resumeModalFlow(); }
   showStartMenu(){
-    this.runMode=null;
     this.runState=RunStates.STARTING;
     this.beginGameplayPause();
+    this.stageSystem.updateHud();
     this.startMenu?.destroy(true);
     const panel=this.add.container(0,0).setScrollFactor(0).setDepth(20000);
     this.startMenu=panel;
-    // Menu-only sprites cover the combat HUD without moving the player's body.
-    panel.add(this.add.image(360,750,'cozy-path').setDisplaySize(720,1280).setInteractive());
-    panel.add(this.add.rectangle(360,55,720,110,0x28466c));
-    panel.add(this.add.rectangle(360,1188,720,184,0x2b2a3f));
-    const hero=this.player?.visual;
-    if(hero?.texture?.key==='duel-hero'){
-      const foot=hero.originY+this.player.height/(2*hero.displayHeight);
-      panel.add(this.add.image(108,1033,'duel-hero','idle0').setOrigin(.5,foot).setScale(hero.scaleX*132/94));
-    }else{
-      panel.add(this.add.image(108,1033,'cozy-combat',0).setOrigin(.5,1).setDisplaySize(132,132));
+    // Leave the actual world, camera, HUD and player in place. Block taps underneath.
+    panel.add(this.add.rectangle(360,640,720,1280,0,0).setInteractive());
+    const x=360,y=640;
+    for(const [inset,dy,colour] of [[0,5,0x483126],[0,0,0x573925],[4,0,0xda963e],[8,-2,0xffda8a]]){
+      const w=268-inset*2,h=80-inset*2;
+      panel.add([this.add.rectangle(x,y+dy,w-20,h,colour),
+        this.add.rectangle(x,y+dy,w-8,h-8,colour),this.add.rectangle(x,y+dy,w,h-20,colour)]);
     }
-    panel.add(this.add.image(652,1030,'roadside-props',2).setOrigin(.5,1).setDisplaySize(78,78));
-    const label=(x,y,text,size,weight='normal',color='#fff9eb')=>this.add.text(x,y,text,{
-      fontSize:size+'px',fontStyle:weight,color,stroke:'#244868',strokeThickness:size<30?1:0,
-    }).setOrigin(.5);
-    const button=(x,y,width,text,onClick)=>{
-      const parts=[];
-      // Stepped corners and a flat ochre lower edge, with one continuous hit area.
-      for(const [inset,dy,colour] of [[0,5,0x483126],[0,0,0x573925],[4,0,0xda963e],[8,-2,0xffda8a]]){
-        const w=width-inset*2,h=80-inset*2;
-        parts.push(this.add.rectangle(x,y+dy,w-20,h,colour),
-          this.add.rectangle(x,y+dy,w-8,h-8,colour),this.add.rectangle(x,y+dy,w,h-20,colour));
-      }
-      const hit=this.add.rectangle(x,y,Math.max(width,290),80,0,0).setInteractive({useHandCursor:true});
-      hit.on('pointerup',onClick);
-      parts.push(hit,label(x,y,text,34,'600','#442d20'));
-      panel.add(parts);
-      return ()=>{hit.disableInteractive();parts.forEach(part=>part.setVisible(false));};
-    };
-    panel.add(label(116,76,'自动战斗肉鸽',25,'500'));
-    const hideStart=button(542,1072,268,'开始游戏',()=>{
-      if(this.modeChoicesShown) return;
-      this.modeChoicesShown=true;
-      hideStart();
-      button(360,494,362,'普通游戏',()=>this.startRun('normal'));
-      panel.add(label(360,570,'无开局技能，从战斗中逐步成长',23));
-      button(360,674,362,'测试模式',()=>this.startRun('test'));
-      panel.add(label(360,750,'开局三选一 · 全品质随机技能',23));
-    });
-    this.modeChoicesShown=false;
-    panel.add(label(659,1250,GAME_VERSION_LABEL,17,'normal','#ccd1de'));
+    panel.add(this.add.text(x,y,'开始游戏',{fontSize:'34px',fontStyle:'600',color:'#442d20'}).setOrigin(.5));
+    const hit=this.add.rectangle(x,y,290,80,0,0).setInteractive({useHandCursor:true});
+    hit.on('pointerup',()=>this.startRun());
+    panel.add(hit);
   }
-  startRun(mode){
-    if(this.runMode!==null||!['normal','test'].includes(mode)) return false;
-    this.runMode=mode;
-    if(mode==='normal'){ this.playerData.attack*=2; this.playerData.baseAttack*=2; this.playerData.healthRegenPerSecond=1; }
+  startRun(mode='normal'){
+    if(mode!=='normal'||this.runState!==RunStates.STARTING) return false;
+    this.runState=RunStates.RUNNING;
+    this.playerData.attack*=2;
+    this.playerData.baseAttack*=2;
+    this.playerData.healthRegenPerSecond=1;
     this.startMenu?.destroy(true);
     this.startMenu=null;
     this.stageSystem.start();
-    if(mode==='test') this.showStartingSkillChoice();
-    else {
-      this.runState=RunStates.RUNNING;
-      this.hud?.setStatus('自动战斗开始');
-      this.endGameplayPause();
-    }
+    this.hud?.setStatus('自动战斗开始');
+    this.endGameplayPause();
     return true;
   }
-  showStartingSkillChoice(){ this.runState=RunStates.STARTING; this.beginGameplayPause(); const options=this.upgradeSystem.rollStartingOptions(); this.upgradePanel.show({ title:'', hideTitle:true, options, onConfirm:(o)=>this.claimStartingSkill(o) }); }
-  claimStartingSkill(option){ this.skillSystem.addOrLevel(option.skillId,{starting:true}); this.upgradePanel.hide(); this.hud?.setStatus('自动战斗开始'); this.runState=RunStates.RUNNING; this.endGameplayPause(); }
   queueArtifactReward(enemy, meta={}){ if(this.pendingArtifactReward||[RunStates.VICTORY,RunStates.DEFEAT].includes(this.runState)) return; this.pendingArtifactReward={ enemyId:enemy.id, enemyName:enemy.name, ...meta }; }
   showArtifactReward(){ if(!this.pendingArtifactReward||[RunStates.VICTORY,RunStates.DEFEAT].includes(this.runState)||this.artifactRewardPanel?.isOpen) return; this.beginGameplayPause(); this.runState=RunStates.REWARD; const options=this.artifactSystem.rollRewardOptions(3); this.artifactRewardPanel.show({ title:'获得一个 Boss 奖励', options, onConfirm:(o)=>this.claimArtifactReward(o) }); }
   claimArtifactReward(option){ if(!this.pendingArtifactReward) return false; const reward=this.pendingArtifactReward; if(option.type==='fallback') this.artifactSystem.applyFallback(option); else if(!this.artifactSystem.add(option.artifactId)) return false; this.eventBus.emit(CombatEvents.ARTIFACT_CHOSEN,{ artifactId:option.artifactId, option }); this.pendingArtifactReward=null; this.artifactRewardPanel.hide(); if(reward.afterBoss) this.stageSystem?.beginAfterBossReward?.(reward.afterBoss); this.resumeModalFlow(); return true; }
