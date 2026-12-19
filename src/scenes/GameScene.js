@@ -64,6 +64,8 @@ export default class GameScene extends Phaser.Scene {
     if(!this.textures.exists('skill-icons')) this.load.atlas('skill-icons',skillIconsUrl,skillIconsAtlasUrl);
     if(!this.textures.exists('skill-frames')) this.load.spritesheet('skill-frames',new URL('../assets/skill-frames.png',import.meta.url).href,{frameWidth:144,frameHeight:162});
     if(!this.textures.exists('skill-slot-frame')) this.load.image('skill-slot-frame',slotFrameUrl);
+    if(!this.textures.exists('duel-hero')) this.load.image('duel-hero',new URL('../assets/duel-hero.png',import.meta.url).href);
+    if(!this.textures.exists('actor-grunt')) this.load.image('actor-grunt',new URL('../assets/duel-warrior.png',import.meta.url).href);
     if(!this.textures.exists('cozy-combat')) this.load.spritesheet('cozy-combat',combatArtUrl,{frameWidth:48,frameHeight:48});
     if(!this.textures.exists('roadside-props')) this.load.spritesheet('roadside-props',propsArtUrl,{frameWidth:160,frameHeight:160});
     if(!this.textures.exists('shop-goods')) this.load.spritesheet('shop-goods',new URL('../assets/shop-goods.png',import.meta.url).href,{frameWidth:96,frameHeight:96});
@@ -172,8 +174,8 @@ export default class GameScene extends Phaser.Scene {
     panel.add(this.add.rectangle(360,1188,720,184,0x2b2a3f));
     const hero=this.player?.visual;
     if(hero?.texture?.key==='duel-hero'){
-      const size=hero.width;
-      panel.add(this.add.image(108,1033,'duel-hero','idle0').setOrigin(.5,.5+24/size).setScale(132/48));
+      const foot=hero.originY+this.player.height/(2*hero.displayHeight);
+      panel.add(this.add.image(108,1033,'duel-hero','idle0').setOrigin(.5,foot).setScale(hero.scaleX*132/121));
     }else{
       panel.add(this.add.image(108,1033,'cozy-combat',0).setOrigin(.5,1).setDisplaySize(132,132));
     }

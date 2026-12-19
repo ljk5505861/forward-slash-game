@@ -33,9 +33,9 @@ export default function createPlayer(scene, cfg, groundTopY) {
     .setDisplaySize(height, height)
     .setOrigin(0.5, 1 - cfg.height / 2 / height)
     .setDepth(player.depth + 1);
-  const scale = visual.scaleX;
   player.visual = visual;
   const animate = attachMotion(scene,player,'hero');
+  const scale = visual.scaleX;
   player.setFillStyle(0xffffff, 0).setStrokeStyle(0, 0x000000, 0);
 
   const syncVisual = () => {

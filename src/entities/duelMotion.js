@@ -1,3 +1,4 @@
+import { bindDuelSheet, duelCell, duelFeet } from './duelSheet.js';
 import { CombatEvents, RunStates } from '../core/CombatEvents.js';
 import { getWeapon } from '../config/weapons.js';
 import { isEnemyFrozen } from '../systems/EnemyColdControl.js';
@@ -77,11 +78,16 @@ function preparation(scene,actor,hero,t){
 export function attachMotion(scene,actor,type){
   if(!scene.textures.createCanvas) return;
   const hero=type==='hero', key='duel-'+type;
+  const illustrated=hero && bindDuelSheet(scene.textures,key,true);
   if(!scene.textures.exists(key)) bake(scene,hero,key);
   const posesByName=hero?heroClips:clips;
   const image=actor.visual;
+  const originalScale=image.scaleX;
   const anchor=(image.originY-0.5)*48;
-  image.setTexture(key,'idle0').setOrigin(0.5,0.5+anchor/size);
+  if(illustrated){
+    actor.artHeight=130; // Floor to raised sword tip, constant across the cycle.
+    image.setTexture(key,'idle0').setOrigin(.5,(duelFeet-actor.height/2)/duelCell).setScale(1);
+  }else image.setTexture(key,'idle0').setOrigin(0.5,0.5+anchor/size);
   const now=()=>scene.getGameplayTime();
   let defeatedAt, attack=-Infinity, hurt=-Infinity, phase=0, last=now();
   const strike=()=>{ attack=now(); };
@@ -123,7 +129,7 @@ export function attachMotion(scene,actor,type){
       const base=hero?scene.balance.player.speedX*(scene.runMode==='normal'?0.7:1):0;
       const fast=hero && speed>=base*1.2;
       // Preserve foot phase through speed changes. Game time already includes playback speed.
-      const stride=hero?(fast?40:32)*image.scaleX:60;
+      const stride=hero?(fast?40:32)*(illustrated?originalScale:image.scaleX):60;
       phase=(phase+speed*elapsed/(1000*stride))%1;
       return frame(fast?'sprint':'walk',Math.floor(phase*12));
     }
