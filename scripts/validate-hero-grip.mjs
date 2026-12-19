@@ -159,7 +159,7 @@ console.log('PASS player sword arc, contact pose and planted feet');
     const bytes=readFileSync(new URL('../src/assets/duel-'+file+'.png',import.meta.url));
     const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
     assert.equal(width,4*duelCell);
-    assert.equal(height,width);
+    assert.equal(height,(file==='hero'?6:4)*duelCell);
     const frames=new Map();
     sheets.set(key,{source:[{width}],setFilter(){},has:name=>frames.has(name),frames,
       add(name,source,x,y,w,h){
@@ -185,10 +185,23 @@ console.log('PASS player sword arc, contact pose and planted feet');
   hero.body.top=0;hero.body.height=71;
   assert.ok(playerHealthBarY(hero)+7<71-hero.artHeight);
   assert.ok(playerHitTextY(hero,106)+18<playerHealthBarY(hero)-5);
+  s.currentTarget=null;
+  const idle=[];
+  for(let i=0;i<4;i++){time=i*190+1;h();idle.push(hero.visual.frame);}
+  assert.deepEqual(idle,[0,1,16,17]);
+  hero.body.velocity.x=s.balance.player.speedX*0.7;
+  const walk=[];
+  for(let i=0;i<8;i++){time=572+i*90;h();walk.push(hero.visual.frame);}
+  assert.deepEqual(walk,[4,5,6,7,18,19,20,21]);
+  time+=90;h();assert.equal(hero.visual.frame,4,'walk repeats after 720 ms');
+  hero.body.velocity.x=0;
+  h();assert.equal(hero.visual.frame,4,'paused gameplay holds the pose');
+  time+=1;h();assert.ok(idle.includes(hero.visual.frame),'stopping returns to the supplied idle');
+  s.currentTarget=foe;
   events.emit(CombatEvents.PLAYER_ATTACK,{enemy:foe});foe.playAttack('melee');
   h();e();assert.deepEqual([hero.visual.frame,foe.visual.frame],[8,9]);
-  time=40;h();e();assert.deepEqual([hero.visual.frame,foe.visual.frame],[9,10]);
-  foe.isDefeated=true;foe.alpha=0;time=300;e();assert.equal(foe.visual.frame,15);
+  time+=40;h();e();assert.deepEqual([hero.visual.frame,foe.visual.frame],[9,10]);
+  foe.isDefeated=true;foe.alpha=0;time+=260;e();assert.equal(foe.visual.frame,15);
   hero.visual.emit('destroy');foe.visual.emit('destroy');
   assert.equal(foe.playAttack,undefined);
 }
