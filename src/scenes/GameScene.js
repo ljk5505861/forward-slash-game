@@ -1,3 +1,4 @@
+import { createDeparture } from '../ui/Departure.js';
 import { installUiText } from '../ui/typography.js';
 import Phaser from 'phaser';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../config/gameConfig.js';
@@ -139,6 +140,10 @@ export default class GameScene extends Phaser.Scene {
     sync();
   }
   createGround(){
+    for(const [frame,x,size] of [[0,136,58],[1,425,145],[2,554,87],[5,642,72],[3,811,74]]){
+      this.add.image(x,BALANCE.groundTopY,'roadside-props',frame).setOrigin(.5,1).setDepth(1).setDisplaySize(size,size);
+    }
+
     const w=BALANCE.stageWorldWidth||12400;
     if(!this.textures.exists('cozy-path')) this.add.rectangle(w/2,BALANCE.groundTopY+BALANCE.groundHeight/2,w,BALANCE.groundHeight,0xa65d3b,1).setDepth(10);
     this.physicsGround=this.add.rectangle(w/2,BALANCE.groundTopY+BALANCE.groundHeight/2,w,BALANCE.groundHeight,0x000000,0);
@@ -167,18 +172,8 @@ export default class GameScene extends Phaser.Scene {
     this.beginGameplayPause();
     this.stageSystem.updateHud();
     this.startMenu?.destroy(true);
-    const panel=this.add.container(0,0).setScrollFactor(0).setDepth(20000);
-    this.startMenu=panel;
-    // Leave the actual world, camera, HUD and player in place. Block taps underneath.
-    panel.add(this.add.rectangle(360,640,720,1280,0,0).setInteractive());
-    const x=360,y=640;
-    for(const [inset,dy,colour] of [[0,5,0x483126],[0,0,0x573925],[4,0,0xda963e],[8,-2,0xffda8a]]){
-      const w=268-inset*2,h=80-inset*2;
-      panel.add([this.add.rectangle(x,y+dy,w-20,h,colour),
-        this.add.rectangle(x,y+dy,w-8,h-8,colour),this.add.rectangle(x,y+dy,w,h-20,colour)]);
-    }
-    panel.add(this.add.text(x,y,'开始游戏',{fontSize:'34px',fontStyle:'600',color:'#442d20'}).setOrigin(.5));
-    const hit=this.add.rectangle(x,y,290,80,0,0).setInteractive({useHandCursor:true});
+    const panel=this.startMenu=createDeparture(this);
+    const hit=this.add.rectangle(574,873,209,84,0,0).setScrollFactor(0).setInteractive({useHandCursor:true});
     hit.on('pointerup',()=>this.startRun());
     panel.add(hit);
   }
@@ -188,7 +183,7 @@ export default class GameScene extends Phaser.Scene {
     this.playerData.attack*=2;
     this.playerData.baseAttack*=2;
     this.playerData.healthRegenPerSecond=1;
-    this.startMenu?.destroy(true);
+    this.startMenu?.depart();
     this.startMenu=null;
     this.stageSystem.start();
     this.hud?.setStatus('自动战斗开始');

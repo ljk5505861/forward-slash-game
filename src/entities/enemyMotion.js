@@ -1,4 +1,4 @@
-import { bindDuelSheet, duelCell, duelFeet } from './duelSheet.js';
+import { actorScale, bindDuelSheet, duelCell, duelFeet } from './duelSheet.js';
 import { paint, roster } from './enemyArt.js';
 import { isEnemyFrozen } from '../systems/EnemyColdControl.js';
 
@@ -48,12 +48,12 @@ function bake(textures,key,id){
 // from a frame, or let a projectile impact play a second release.
 export function attachEnemyMotion(scene,e){
   const id=e.enemyId,key='actor-'+id,image=e.visual;
-  const [height,units,,,,,reach]=roster[id],scale=height/units;
+  const [height,units,,,,,reach]=roster[id],scale=height*actorScale/units;
   const illustrated=id==='grunt' && bindDuelSheet(scene.textures,key,false);
   if(!scene.textures.exists(key)) bake(scene.textures,key,id);
-  e.artHeight=height;
+  e.artHeight=height*actorScale;
   if(illustrated){
-    image.setTexture(key,'idle0').setOrigin(.5,(duelFeet-e.height/2)/duelCell).setScale(1);
+    image.setTexture(key,'idle0').setOrigin(.5,(duelFeet-e.height/(2*actorScale))/duelCell).setScale(actorScale);
   }else{
     const frame=frameSize(id);
     image.setTexture(key,'idle0').setOrigin(.5,(frame.foot-e.height/2/scale)*frame.ratio/frame.height)
@@ -101,15 +101,17 @@ export function attachEnemyMotion(scene,e){
     if(state==='charge'||state==='dash')return show('attack');
     const speed=Math.abs(e.body.velocity.x);
     if(!e.isKnockbackActive&&!e.gravityPull){
+      if(speed>1) phase=(phase+elapsed*speed/(illustrated?60000:height*650))%1;
       if(!b||id==='archer'||id==='bomber'||id==='hell_head'||id==='hell_small'||id==='elite_sharpshooter'){
         const gap=Math.abs(e.x-scene.player.x)-e.attackRange;
         const closing=Math.abs(e.body.velocity.x-scene.player.body.velocity.x);
         const remaining=Math.max((b?.nextNormal??b?.next??e.nextAttackAt)-t,gap>0?1000*gap/closing:0);
+        if(illustrated&&speed>1&&remaining<160)return show('approach',Math.floor(phase*12));
         if(remaining<160)return show('ready',Math.min(3,Math.floor((160-remaining)/40)));
       }
       if(speed>1){
-        phase=(phase+elapsed*speed/(height*800))%1;
-        return show('walk',Math.floor(phase*8));
+
+        return show('walk',Math.floor(phase*(illustrated?12:8)));
       }
     }
     show('idle',Math.floor(t/130)%8);

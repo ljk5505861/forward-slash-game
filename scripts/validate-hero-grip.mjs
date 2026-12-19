@@ -160,7 +160,7 @@ console.log('PASS player sword arc, contact pose and planted feet');
     const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
     const cols=file==='hero'?6:4;
     assert.equal(width,cols*duelCell);
-    assert.equal(height,width);
+    assert.equal(height,(file==='hero'?9:10)*duelCell);
     const frames=new Map();
     sheets.set(key,{source:[{width}],setFilter(){},has:name=>frames.has(name),frames,
       add(name,source,x,y,w,h){
@@ -182,9 +182,11 @@ console.log('PASS player sword arc, contact pose and planted feet');
   const s={...scene,player:hero,currentTarget:foe,textures:{createCanvas(){},exists:k=>sheets.has(k),get:k=>sheets.get(k)}};
   time=0;
   const h=attachMotion(s,hero,'hero'),e=attachEnemyMotion(s,foe);
-  for(const a of [hero,foe])assert.ok(Math.abs(duelFeet-duelCell*a.visual.originY-a.height/2)<1e-6);
+  for(const a of [hero,foe])assert.ok(Math.abs((duelFeet-duelCell*a.visual.originY)*a.visual.scaleX-a.height/2)<1e-6);
   const frames=sheets.get('duel-hero').frames;
   for(let i=0;i<12;i++) assert.equal(frames.get('walk'+i),16+i);
+  assert.equal(hero.visual.scaleX,.9);
+  assert.equal(foe.visual.scaleX,.9);
   hero.body.top=0;hero.body.height=71;
   assert.ok(playerHealthBarY(hero)+7<71-hero.artHeight);
   assert.ok(playerHitTextY(hero,106)+18<playerHealthBarY(hero)-5);
