@@ -1,3 +1,5 @@
+import vm from 'node:vm';
+import { RunStates } from '../src/core/CombatEvents.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -24,7 +26,7 @@ const [
   import('../src/config/balance.js'),
   import('../src/config/version.js')
 ]);
-assert.equal(GAME_VERSION,'0.11.90');
+assert.equal(GAME_VERSION,'0.11.92');
 assert.equal(new SelectionState().selectedIndex,-1,'SelectionState is instantiated through the real class');
 
 const src = readFileSync(new URL('../src/ui/PlayerInfoPanel.js', import.meta.url),'utf8');
@@ -137,3 +139,25 @@ assert.match(game,/hasNonRewardBlockingModal\(\)/);
 assert.match(readFileSync(new URL('../src/ui/Hud.js',import.meta.url),'utf8'),/player:\{[^}]*depth:4250/,'role button depth is 4250');
 assert.match(game,/playerInfoPanel\?\.update\(time\)/,'GameScene update calls PlayerInfoPanel.update');
 console.log('validate-01061-player-info-panel behavior passed.');
+
+// Drive the real close button and modal resume method, both before and after departure.
+{
+  const source=readFileSync(new URL('../src/scenes/GameScene.js',import.meta.url),'utf8');
+  const method=source.slice(source.indexOf('  resumeModalFlow(){'),source.indexOf('  showSkillReward('));
+  const resume=vm.runInNewContext(`({${method}}).resumeModalFlow`,{RunStates});
+  for(const state of [RunStates.STARTING,RunStates.RUNNING]){
+    const scene=makeScene();
+    scene.runState=state;
+    scene.resumeModalFlow=resume;
+    scene.endGameplayPause=()=>scene.resumed++;
+    const info=scene.playerInfoPanel=new PlayerInfoPanel(scene);
+    for(let i=0;i<2;i++){
+      info.show();
+      if(i)info.flip(1);
+      info.nodes.find(n=>n.text==='×').listeners.pointerdown();
+      assert.equal(info.isOpen,false);
+      assert.equal(scene.runState,state);
+      assert.equal(scene.resumed,state===RunStates.STARTING?0:i+1);
+    }
+  }
+}
