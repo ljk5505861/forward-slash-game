@@ -34,10 +34,11 @@ export function gradeEnemyPixels(data,width,warrior){
   }
 }
 
-export function loadEnemySheet(scene,key,url){
-  if(scene.textures.exists(key))return;
-  const source=key+'-source';
-  scene.load.once('filecomplete-image-'+source,(_key,_type,image)=>{
+export function prepareEnemySheets(textures){
+  for(const key of ['woodland','actor-grunt']){
+    if(!textures.exists(key))continue;
+    const image=textures.get(key).getSourceImage();
+    if(image instanceof HTMLCanvasElement)continue; // Reused across scene restarts.
     const canvas=document.createElement('canvas');
     canvas.width=image.width;
     canvas.height=image.height;
@@ -46,8 +47,7 @@ export function loadEnemySheet(scene,key,url){
     const pixels=ctx.getImageData(0,0,image.width,image.height);
     gradeEnemyPixels(pixels.data,image.width,key==='actor-grunt');
     ctx.putImageData(pixels,0,0);
-    scene.textures.remove(source);
-    scene.textures.addImage(key,canvas);
-  });
-  scene.load.image(source,url);
+    textures.remove(key);
+    textures.addImage(key,canvas);
+  }
 }

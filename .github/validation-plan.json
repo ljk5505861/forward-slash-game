@@ -21,6 +21,7 @@
     "src/scenes/GameScene.js"
   ],
   "tests": [
+    "scripts/validate-01174-skill-art.mjs",
     "scripts/validate-01044-flame-rework.mjs",
     "scripts/validate-01048-visual-polish.mjs",
     "scripts/validate-01049-attached-visual-fix.mjs",

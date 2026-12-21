@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {gradeEnemyPixels,loadEnemySheet} from '../src/entities/enemyPalette.js';
+import {gradeEnemyPixels,prepareEnemySheets} from '../src/entities/enemyPalette.js';
 
 function sample(group,r,g,b){
   const tile=group*3;
@@ -24,5 +24,7 @@ assert(skin[0]>skin[1] && skin[1]>skin[2]);
 const white=sample(3,232,192,184);
 assert(white[2]>200 && white[0]-white[2]<15);
 // A game restart must reuse the already graded sheets.
-loadEnemySheet({textures:{exists:()=>true}},'actor-grunt','unused');
+globalThis.HTMLCanvasElement=class {};
+const canvas=new HTMLCanvasElement();
+prepareEnemySheets({exists:()=>true,get:()=>({getSourceImage:()=>canvas})});
 console.log('PASS enemy palette, alpha and cache reuse');
