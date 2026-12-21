@@ -5,9 +5,9 @@ import { GAME_VERSION } from '../src/config/version.js';
 const packageJson = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const packageLock = JSON.parse(fs.readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
 
-assert.equal(GAME_VERSION, '0.11.95');
-assert.equal(packageJson.version, '0.11.95');
-assert.equal(packageLock.version, '0.11.95');
-assert.equal(packageLock.packages?.['']?.version, '0.11.95');
+assert.equal(GAME_VERSION, '0.11.96');
+assert.equal(packageJson.version, '0.11.96');
+assert.equal(packageLock.version, '0.11.96');
+assert.equal(packageLock.packages?.['']?.version, '0.11.96');
 
 console.log('version synchronization validation passed');

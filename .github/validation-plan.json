@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.95 普通怪物行走显示插值及战士换步帧校正，检查攻击、脚底和版本。",
+  "reason": "v0.11.96 怪物图集加载时调整配色，验证材质、透明度、缓存复用、动作、灼烧和版本。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -15,12 +15,13 @@
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01195-enemy-walk.mjs",
+    "scripts/validate-01196-enemy-palette.mjs",
     "src/config/version.js",
-    "src/entities/createEnemy.js",
-    "src/entities/duelSheet.js"
+    "src/entities/enemyPalette.js",
+    "src/scenes/GameScene.js"
   ],
   "tests": [
+    "scripts/validate-01174-skill-art.mjs",
     "scripts/validate-01044-flame-rework.mjs",
     "scripts/validate-01048-visual-polish.mjs",
     "scripts/validate-01049-attached-visual-fix.mjs",
@@ -34,7 +35,9 @@
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-01115-game-speed.mjs",
     "scripts/validate-01159-same-frame-melee.mjs",
+    "scripts/validate-01193-fire-effects.mjs",
     "scripts/validate-01195-enemy-walk.mjs",
+    "scripts/validate-01196-enemy-palette.mjs",
     "scripts/validate-hero-grip.mjs"
   ]
 }
