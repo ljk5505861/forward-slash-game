@@ -1,3 +1,4 @@
+import { syncScorch, chest } from './FireEffects.js';
 import { hasRelic } from '../config/artifacts.js';
 import { TAGS } from '../config/tags.js';
 import { CombatEvents } from '../core/CombatEvents.js';
@@ -20,11 +21,10 @@ export default class StatusEffectSystem {
 
   reset(){
     this.effects.clear();
-    this.igniteBurstVisuals?.forEach(v=>v.destroy?.());
-    this.igniteBurstVisuals?.clear?.();
+    this.scene.fireEffects?.clear('ignite');
     this.nextId=1;
     this.scene.enemies?.forEach(
-      enemy=>updateEnemyStatusIndicators(enemy,0,0)
+      enemy=>{ syncScorch(enemy,false); updateEnemyStatusIndicators(enemy,0,0); }
     );
     const p=this.scene.playerData;
     if(p){
@@ -387,28 +387,7 @@ export default class StatusEffectSystem {
         )
       )
     );
-    const ring=this.scene.add?.circle?.(
-      target.x,
-      target.y,
-      radius,
-      0xff8a33,
-      0.14
-    )?.setStrokeStyle?.(5,0xffe08a,0.9)?.setDepth?.(142);
-    if(ring){
-      if(!this.igniteBurstVisuals) this.igniteBurstVisuals=new Set();
-      this.igniteBurstVisuals.add(ring);
-      const cleanup=()=>{
-        this.igniteBurstVisuals?.delete(ring);
-        ring.destroy?.();
-      };
-      this.scene.tweens?.add?.({
-        targets:ring,
-        alpha:0,
-        scale:1.2,
-        duration:280,
-        onComplete:cleanup
-      });
-    }
+    this.scene.fireEffects?.burst('ignite','ring',target.x,chest(target));
     this.scene.targeting.all()
       .filter(
         e=>Math.hypot(e.x-target.x,e.y-target.y)<=radius
@@ -459,6 +438,7 @@ export default class StatusEffectSystem {
   }
 
   syncStatusIndicators(target){
+    syncScorch(target,this.has(target,StatusEffects.BURN));
     updateEnemyStatusIndicators(
       target,
       this.getStackCount(target,StatusEffects.BURN),

@@ -1,25 +1,40 @@
 {
-  "reason": "v0.11.92 角色面板关闭、完整收剑与战斗及休息站姿切换",
+  "reason": "v0.11.93 火系四技能、世界坐标火区与统一灼烧，覆盖伤害、分裂、生命周期、速度、挂载和版本回归。",
   "files": [
-    ".github/validation-plan.json",
     "package-lock.json",
     "package.json",
+    "scripts/validate-01044-flame-rework.mjs",
+    "scripts/validate-01048-visual-polish.mjs",
+    "scripts/validate-01049-attached-visual-fix.mjs",
+    "scripts/validate-01050-sheath-burn-visual-tune.mjs",
+    "scripts/validate-01051-sheath-x-burn-text.mjs",
+    "scripts/validate-01052-burn-stack-readability.mjs",
     "scripts/validate-01061-player-info-panel.mjs",
     "scripts/validate-01067-myriad-detail-touch.mjs",
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-hero-grip.mjs",
-    "src/assets/duel-hero.png",
+    "scripts/validate-01193-fire-effects.mjs",
+    "src/assets/fire-fx.webp",
     "src/config/version.js",
-    "src/entities/duelMotion.js",
-    "src/entities/duelSheet.js",
-    "src/scenes/GameScene.js"
+    "src/scenes/GameScene.js",
+    "src/skills/handlers/FlameCoreSkills.js",
+    "src/systems/FireEffects.js",
+    "src/systems/SkillSystem.js",
+    "src/systems/StatusEffectSystem.js"
   ],
   "tests": [
-    "scripts/validate-01121-start-menu.mjs",
+    "scripts/validate-01044-flame-rework.mjs",
+    "scripts/validate-01048-visual-polish.mjs",
+    "scripts/validate-01049-attached-visual-fix.mjs",
+    "scripts/validate-01050-sheath-burn-visual-tune.mjs",
+    "scripts/validate-01051-sheath-x-burn-text.mjs",
+    "scripts/validate-01052-burn-stack-readability.mjs",
     "scripts/validate-01061-player-info-panel.mjs",
-    "scripts/validate-hero-grip.mjs",
-    "scripts/validate-01100-version.mjs"
+    "scripts/validate-01067-myriad-detail-touch.mjs",
+    "scripts/validate-01100-version.mjs",
+    "scripts/validate-01101-ninefold-dao.mjs",
+    "scripts/validate-01115-game-speed.mjs",
+    "scripts/validate-01193-fire-effects.mjs"
   ]
 }

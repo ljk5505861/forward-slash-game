@@ -1,3 +1,4 @@
+import { chest } from '../../systems/FireEffects.js';
 import { hasRelic } from '../../config/artifacts.js';
 import { SKILLS } from '../../config/skills.js';
 import { TAGS } from '../../config/tags.js';
@@ -27,7 +28,223 @@ const FLAME_CORE_SKILLS={
 };
 export function configureFlameCoreSkills(){ Object.entries(FLAME_CORE_SKILLS).forEach(([id,config])=>{ const skill={...config}; skill.milestones={3:config[3],6:config[6],9:config[9]}; SKILLS[id]=skill; }); }
 function nearest(s,from,exclude=new Set()){ const all=s.targeting.all().filter(e=>!exclude.has(e)); return (all[0]?all:s.targeting.all()).sort((a,b)=>Math.hypot(a.x-from.x,a.y-from.y)-Math.hypot(b.x-from.x,b.y-from.y))[0]; }
-export const FireSeedSkill={ cast(system,cfg,data,level,ctx){ const s=system.scene; const state={created:0,hit:new Set()}; const boost=system.getFireSeedBoost?.()||{splitCountBonus:0,maxGenerationBonus:0,speedMultiplier:1}; const maxGen=data.maxSplitGeneration+(boost.maxGenerationBonus||0)+(hasRelic(s,'lasting_fire_core')?1:0); const extraSplit=hasRelic(s,'split_fire_stone')?2:0; const cap=hasRelic(s,'lasting_fire_core')||extraSplit||hasRelic(s,'ignition_star_core')?Math.max(data.maxSeedsPerCast,32):data.maxSeedsPerCast; const launch=(target,gen,from)=>{ if(!target||state.created>=cap)return; state.created++; const speed=data.projectileSpeed*(boost.speedMultiplier||1); system.projectile(from.x,from.y,target.x,target.y-45,cfg.color,Math.max(90,Math.round(100000/speed))); system.scene.time.delayedCall(120,()=>{ if(!s.targeting.valid(target))return; const raw=gen===0?data.damage:Math.round(data.splitDamage*Math.pow(data.secondGenerationScale||0.65,Math.max(0,gen-1))); const wasBurning=s.statusEffects.getStackCount(target,StatusEffects.BURN)>0, inHole=!!s.gravityRuntime?.blackHole; const center={x:target.x,y:target.y}; system.hit(target,system.damageValue(raw,ctx),cfg,level,ctx,system.baseDamageValue(raw,ctx),[TAGS.MAGIC,TAGS.SPELL,TAGS.FIRE,TAGS.PROJECTILE]); if(s.targeting.valid(target)) s.statusEffects.add(StatusEffects.BURN,target,burnOptions(data,ctx,`fire_seed_${ctx.castId}`)); state.hit.add(target); if(gen>=maxGen)return; let count=data.splitCount+extraSplit+(hasRelic(s,'ignition_star_core')&&inHole?2:0)+(boost.splitCountBonus||0)+(data.extraSeedOnBurning&&wasBurning?1:0); while(count-- >0 && state.created<cap){ const next=nearest(s,center,state.hit); if(!next) break; launch(next,gen+1,{x:center.x,y:center.y-45}); } }); };
-    launch(s.targeting.nearestAhead(760),0,{x:s.player.x,y:s.player.y-60}); } };
-export const BurnBurstSkill={ cast(system,cfg,data,level,ctx){ const s=system.scene; const target=s.targeting.nearestAhead(760); if(!target)return; const bomb=s.add.circle(s.player.x,s.player.y-80,13,cfg.color,1).setDepth(145); s.tweens.add({targets:bomb,x:target.x,y:target.y-12,duration:360,ease:'Quad.Out',onComplete:()=>bomb.destroy()}); const zone=s.add.circle(target.x,target.y,data.radius,0xff5a24,0.16).setStrokeStyle(4,0xffb15a,0.75).setDepth(120); s.tweens.add({targets:zone,alpha:0.05,duration:data.durationMs,onComplete:()=>zone.destroy()}); let ticks=0; const active={skillId:cfg.id,cfg,data,level,ctx,nextAt:s.getGameplayTime()+360,endAt:s.getGameplayTime()+data.durationMs+360,tick:()=>{ ticks++; s.targeting.all().filter(e=>Math.hypot(e.x-target.x,e.y-target.y)<=data.radius).forEach(e=>{ s.combatSystem.damageEnemy(e,system.damageValue(data.zoneDamage,ctx),{source:'skill',skillId:cfg.id,tags:[TAGS.MAGIC,TAGS.SPELL,TAGS.FIRE,TAGS.DOT],level,professionApplied:true,professionMultiplier:ctx.professionMultiplier,baseAmountBeforeProfession:system.baseDamageValue(data.zoneDamage,ctx),noKnockback:true}); s.statusEffects.add(StatusEffects.BURN,e,{...burnOptions(data,ctx,`burn_burst_zone_${ctx.castId}`),igniteBurstEnabled:true,burnBurstDamage:system.damageValue(data.burstDamage,ctx),burnBurstBaseDamage:system.baseDamageValue(data.burstDamage,ctx),burnBurstRadius:data.burstRadius,burnBurstCooldownMs:data.burnBurstCooldownMs,retainBurnStacksAfterBurst:data.retainBurnStacksAfterBurst,skillId:cfg.id,level}); }); if(s.getGameplayTime()+data.intervalMs>active.endAt) active.ended=true; }}; system.active.push(active); } };
-export const SolarFlameSkill={ syncAttachedVisuals:syncSolarFlameAttachedVisuals, bind(system){ const s=system.scene; const updater=()=>{ const lvl=system.getLevel('solar_flame'), data=system.getData('solar_flame',lvl); if(!data)return; const now=s.getGameplayTime(); const st=system.passiveState.solarFlame??={nextAt:0,visuals:[],healWindowStart:now,healedThisWindow:0}; if(!st.visuals.length&&s.add){ st.visuals=[s.add.circle(s.player.x,s.player.y-SOLAR_FLAME_VERTICAL_OFFSET,34,0xffdf6b,0.9).setDepth(900),s.add.circle(s.player.x+SOLAR_FLAME_SECONDARY_OFFSET_X,s.player.y-SOLAR_FLAME_VERTICAL_OFFSET-SOLAR_FLAME_SECONDARY_OFFSET_Y,26,0xffb84a,0.55).setDepth(899)]; } syncSolarFlameAttachedVisuals(system); st.visuals[1]?.setVisible?.((data.suns||1)>1); if(now<st.nextAt)return; st.nextAt=now+data.intervalMs; if(now-st.healWindowStart>=1000){ st.healWindowStart=now; st.healedThisWindow=0; } const targets=s.targeting.all().slice(0,8); for(let sun=0;sun<(data.suns||1);sun++){ const mult=sun===0?1:data.secondarySunDamageMultiplier; targets.forEach(e=>{ const raw=data.damage*(1+(data.damageBonus||0))*mult; const before=e.hp; s.combatSystem.damageEnemy(e,system.damageValue(raw,{damageMultiplier:1}),{source:'skill',skillId:'solar_flame',tags:[TAGS.MAGIC,TAGS.SPELL,TAGS.FIRE,TAGS.DOT],level:lvl,professionApplied:true,professionMultiplier:1,baseAmountBeforeProfession:Math.round(raw),noKnockback:true}); const actual=Math.max(0,before-(e.hp||0)); s.statusEffects.add(StatusEffects.BURN,e,{durationMs:data.burnMs,intervalMs:data.burnIntervalMs,value:data.burnDamage,stacks:1,maxStacks:5,sourceId:'solar_flame',isDebuff:true,debuffCategory:'damage',sourceOwner:'player',sourceSkillId:'solar_flame',tags:[TAGS.MAGIC,TAGS.SPELL,TAGS.FIRE,TAGS.DOT],igniteBurstEnabled:true,burnBurstDamage:data.burnBurstDamage,burnBurstBaseDamage:data.burnBurstDamage,burnBurstRadius:data.burnBurstRadius,burnBurstCooldownMs:data.burnBurstCooldownMs,retainBurnStacksAfterBurst:0,skillId:'solar_flame',level:lvl}); if(data.healRatio&&actual>0){ const cap=Math.max(0,data.healPerSecondCap-(st.healedThisWindow||0)); const heal=Math.min(cap,Math.floor(actual*data.healRatio)); if(heal>0){ st.healedThisWindow+=s.healPlayer(heal,'solar_flame',{skillId:'solar_flame'}); } } }); } } ; system.passiveUpdaters.push(updater); return ()=>{ const st=system.passiveState.solarFlame; st?.visuals?.forEach(v=>v.destroy?.()); system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==updater); }; } };
+export const FireSeedSkill = {
+  cast(system, cfg, data, level, ctx) {
+    const s = system.scene;
+    const state = { created: 0, hit: new Set() };
+    const boost = system.getFireSeedBoost?.() || {
+      splitCountBonus: 0,
+      maxGenerationBonus: 0,
+      speedMultiplier: 1,
+    };
+    const maxGen =
+      data.maxSplitGeneration + (boost.maxGenerationBonus || 0) + (hasRelic(s, 'lasting_fire_core') ? 1 : 0);
+    const extraSplit = hasRelic(s, 'split_fire_stone') ? 2 : 0;
+    const cap =
+      hasRelic(s, 'lasting_fire_core') || extraSplit || hasRelic(s, 'ignition_star_core')
+        ? Math.max(data.maxSeedsPerCast, 32)
+        : data.maxSeedsPerCast;
+    const launch = (target, gen, from, arc = 15) => {
+      if (!target || state.created >= cap) return;
+      state.created++;
+      const speed = data.projectileSpeed * (boost.speedMultiplier || 1);
+      const duration = Math.round(((gen ? 220 : 280) * 360) / speed);
+      s.fireEffects.seed(from, target, duration, gen, arc, () => {
+        const raw =
+          gen === 0
+            ? data.damage
+            : Math.round(data.splitDamage * Math.pow(data.secondGenerationScale || 0.65, Math.max(0, gen - 1)));
+        const wasBurning = s.statusEffects.getStackCount(target, StatusEffects.BURN) > 0,
+          inHole = !!s.gravityRuntime?.blackHole;
+        const center = { x: target.x, y: target.y },
+          origin = { x: target.x, y: chest(target) };
+        system.hit(target, system.damageValue(raw, ctx), cfg, level, ctx, system.baseDamageValue(raw, ctx), [
+          TAGS.MAGIC,
+          TAGS.SPELL,
+          TAGS.FIRE,
+          TAGS.PROJECTILE,
+        ]);
+        if (s.targeting.valid(target))
+          s.statusEffects.add(StatusEffects.BURN, target, burnOptions(data, ctx, `fire_seed_${ctx.castId}`));
+        state.hit.add(target);
+        if (gen >= maxGen) return;
+        let count =
+          data.splitCount +
+          extraSplit +
+          (hasRelic(s, 'ignition_star_core') && inHole ? 2 : 0) +
+          (boost.splitCountBonus || 0) +
+          (data.extraSeedOnBurning && wasBurning ? 1 : 0);
+        for (let i = 0; i < count && state.created < cap; i++) {
+          const next = nearest(s, center, state.hit);
+          if (!next) break;
+          launch(next, gen + 1, origin, -22 + (58 * i) / Math.max(1, count - 1));
+        }
+      });
+    };
+    const first = s.targeting.nearestAhead(760);
+    if (!first) return false;
+    launch(first, 0, { x: s.player.x + 30, y: s.player.y + s.player.height / 2 - 58 });
+  },
+};
+// Score the enemies' ground positions before release. Once thrown, the
+// zone has only world coordinates, never a moving target reference.
+export function burnLanding(scene, radius) {
+  const px = scene.player.x;
+  const ahead = scene.targeting
+    .all()
+    .filter((e) => e.x >= px - 20 && e.x <= px + 760)
+    .sort((a, b) => a.x - b.x);
+  if (!ahead.length) return null;
+  let left = 0,
+    best = 0,
+    x = ahead[0].x;
+  for (let right = 0; right < ahead.length; right++) {
+    while (ahead[right].x - ahead[left].x > radius * 2) left++;
+    const count = right - left + 1;
+    if (count > best) {
+      best = count;
+      x = (ahead[left].x + ahead[right].x) / 2;
+    }
+  }
+  return { x, y: scene.balance.groundTopY };
+}
+
+export const BurnBurstSkill = {
+  cast(system, cfg, data, level, ctx) {
+    const s = system.scene,
+      land = burnLanding(s, data.radius);
+    if (!land) return false;
+    const flight = 360,
+      start = s.getGameplayTime() + flight;
+    s.fireEffects.bomb(land.x, land.y, data.radius, data.durationMs, flight);
+    const active = {
+      skillId: cfg.id,
+      cfg,
+      data,
+      level,
+      ctx,
+      nextAt: start,
+      endAt: start + data.durationMs,
+      tick: () => {
+        s.targeting
+          .all()
+          .filter((e) => Math.hypot(e.x - land.x, e.y + e.height / 2 - land.y) <= data.radius)
+          .forEach((e) => {
+            if (!s.targeting.valid(e)) return;
+            s.combatSystem.damageEnemy(e, system.damageValue(data.zoneDamage, ctx), {
+              source: 'skill',
+              skillId: cfg.id,
+              tags: [TAGS.MAGIC, TAGS.SPELL, TAGS.FIRE, TAGS.DOT],
+              level,
+              professionApplied: true,
+              professionMultiplier: ctx.professionMultiplier,
+              baseAmountBeforeProfession: system.baseDamageValue(data.zoneDamage, ctx),
+              noKnockback: true,
+            });
+            if (s.targeting.valid(e))
+              s.statusEffects.add(StatusEffects.BURN, e, {
+                ...burnOptions(data, ctx, `burn_burst_zone_${ctx.castId}`),
+                igniteBurstEnabled: true,
+                burnBurstDamage: system.damageValue(data.burstDamage, ctx),
+                burnBurstBaseDamage: system.baseDamageValue(data.burstDamage, ctx),
+                burnBurstRadius: data.burstRadius,
+                burnBurstCooldownMs: data.burnBurstCooldownMs,
+                retainBurnStacksAfterBurst: data.retainBurnStacksAfterBurst,
+                skillId: cfg.id,
+                level,
+              });
+          });
+        if (s.getGameplayTime() + data.intervalMs > active.endAt) active.ended = true;
+      },
+    };
+    system.active.push(active);
+  },
+};
+export const SolarFlameSkill = {
+  syncAttachedVisuals: syncSolarFlameAttachedVisuals,
+  bind(system) {
+    const s = system.scene;
+    const updater = () => {
+      const lvl = system.getLevel('solar_flame'),
+        data = system.getData('solar_flame', lvl);
+      if (!data) return;
+      const now = s.getGameplayTime();
+      const st = (system.passiveState.solarFlame ??= {
+        nextAt: 0,
+        visuals: [],
+        healWindowStart: now,
+        healedThisWindow: 0,
+      });
+      if (!st.visuals.length)
+        st.visuals = [s.fireEffects.image('sun', 0, 0), s.fireEffects.image('twin', 0, 0)];
+      syncSolarFlameAttachedVisuals(system);
+      st.visuals[1].setVisible(data.suns > 1);
+      st.visuals.forEach((image, i) => s.fireEffects.sun(image, i, now, st.lastPulse ?? -Infinity));
+      if (now < st.nextAt) return;
+      st.lastPulse = now;
+      st.nextAt = now + data.intervalMs;
+      if (now - st.healWindowStart >= 1000) {
+        st.healWindowStart = now;
+        st.healedThisWindow = 0;
+      }
+      const targets = s.targeting.all().slice(0, 8);
+      for (let sun = 0; sun < (data.suns || 1); sun++) {
+        const mult = sun === 0 ? 1 : data.secondarySunDamageMultiplier;
+        targets.forEach((e) => {
+          if (!s.targeting.valid(e)) return;
+          s.fireEffects.ray(st.visuals[sun], e, data.suns > 1);
+          const raw = data.damage * (1 + (data.damageBonus || 0)) * mult;
+          const before = e.hp;
+          s.combatSystem.damageEnemy(e, system.damageValue(raw, { damageMultiplier: 1 }), {
+            source: 'skill',
+            skillId: 'solar_flame',
+            tags: [TAGS.MAGIC, TAGS.SPELL, TAGS.FIRE, TAGS.DOT],
+            level: lvl,
+            professionApplied: true,
+            professionMultiplier: 1,
+            baseAmountBeforeProfession: Math.round(raw),
+            noKnockback: true,
+          });
+          const actual = Math.max(0, before - (e.hp || 0));
+          if (s.targeting.valid(e))
+            s.statusEffects.add(StatusEffects.BURN, e, {
+              durationMs: data.burnMs,
+              intervalMs: data.burnIntervalMs,
+              value: data.burnDamage,
+              stacks: 1,
+              maxStacks: 5,
+              sourceId: 'solar_flame',
+              isDebuff: true,
+              debuffCategory: 'damage',
+              sourceOwner: 'player',
+              sourceSkillId: 'solar_flame',
+              tags: [TAGS.MAGIC, TAGS.SPELL, TAGS.FIRE, TAGS.DOT],
+              igniteBurstEnabled: true,
+              burnBurstDamage: data.burnBurstDamage,
+              burnBurstBaseDamage: data.burnBurstDamage,
+              burnBurstRadius: data.burnBurstRadius,
+              burnBurstCooldownMs: data.burnBurstCooldownMs,
+              retainBurnStacksAfterBurst: 0,
+              skillId: 'solar_flame',
+              level: lvl,
+            });
+          if (data.healRatio && actual > 0) {
+            const cap = Math.max(0, data.healPerSecondCap - (st.healedThisWindow || 0));
+            const heal = Math.min(cap, Math.floor(actual * data.healRatio));
+            if (heal > 0) {
+              st.healedThisWindow += s.healPlayer(heal, 'solar_flame', { skillId: 'solar_flame' });
+            }
+          }
+        });
+      }
+    };
+    system.passiveUpdaters.push(updater);
+    return () => {
+      const index = system.passiveUpdaters.indexOf(updater);
+      if (index >= 0) system.passiveUpdaters.splice(index, 1);
+      const st = system.passiveState.solarFlame;
+      st?.visuals?.forEach((v) => v.destroy?.());
+      delete system.passiveState.solarFlame;
+    };
+  },
+};
