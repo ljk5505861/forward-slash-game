@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.94 临时技能刷新，验证重抽、暂停、满槽替换取消、奖励结算及版本。",
+  "reason": "v0.11.95 普通怪物行走显示插值及战士换步帧校正，检查攻击、脚底和版本。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -13,12 +13,12 @@
     "scripts/validate-01067-myriad-detail-touch.mjs",
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
-    "scripts/validate-01115-game-speed.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
-    "scripts/validate-01125-replacement-cancel.mjs",
+    "scripts/validate-01115-game-speed.mjs",
+    "scripts/validate-01195-enemy-walk.mjs",
     "src/config/version.js",
-    "src/systems/UpgradeSystem.js",
-    "src/ui/UpgradePanel.js"
+    "src/entities/createEnemy.js",
+    "src/entities/duelSheet.js"
   ],
   "tests": [
     "scripts/validate-01044-flame-rework.mjs",
@@ -33,6 +33,8 @@
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01125-replacement-cancel.mjs"
+    "scripts/validate-01159-same-frame-melee.mjs",
+    "scripts/validate-01195-enemy-walk.mjs",
+    "scripts/validate-hero-grip.mjs"
   ]
 }
