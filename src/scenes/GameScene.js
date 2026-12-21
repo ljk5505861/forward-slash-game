@@ -1,3 +1,4 @@
+import { loadEnemySheet } from '../entities/enemyPalette.js';
 import { FireEffects, loadFireArt } from '../systems/FireEffects.js';
 import { createDeparture } from '../ui/Departure.js';
 import { installUiText } from '../ui/typography.js';
@@ -68,8 +69,8 @@ export default class GameScene extends Phaser.Scene {
     if(!this.textures.exists('skill-frames')) this.load.spritesheet('skill-frames',new URL('../assets/skill-frames.png',import.meta.url).href,{frameWidth:144,frameHeight:162});
     if(!this.textures.exists('skill-slot-frame')) this.load.image('skill-slot-frame',slotFrameUrl);
     if(!this.textures.exists('duel-hero')) this.load.image('duel-hero',new URL('../assets/duel-hero.png',import.meta.url).href);
-    if(!this.textures.exists('woodland')) this.load.image('woodland',new URL('../assets/woodland.webp',import.meta.url).href);
-    if(!this.textures.exists('actor-grunt')) this.load.image('actor-grunt',new URL('../assets/duel-warrior.png',import.meta.url).href);
+    loadEnemySheet(this,'woodland',new URL('../assets/woodland.webp',import.meta.url).href);
+    loadEnemySheet(this,'actor-grunt',new URL('../assets/duel-warrior.png',import.meta.url).href);
     if(!this.textures.exists('cozy-combat')) this.load.spritesheet('cozy-combat',combatArtUrl,{frameWidth:48,frameHeight:48});
     if(!this.textures.exists('roadside-props')) this.load.spritesheet('roadside-props',propsArtUrl,{frameWidth:160,frameHeight:160});
     if(!this.textures.exists('shop-goods')) this.load.spritesheet('shop-goods',new URL('../assets/shop-goods.png',import.meta.url).href,{frameWidth:96,frameHeight:96});
