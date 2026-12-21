@@ -42,8 +42,8 @@ function attachEnemyVisual(scene, enemy, config) {
     const world=scene.physics?.world, body=enemy.body;
     const speed=scene.getGameSpeed?.() ?? 1;
     const velocity=body?.velocity?.x || 0;
-    const behavior=speed>1 && config.kind==='normal' ? scene.enemyBehaviors?.items?.get(enemy) : null;
-    const walking=config.kind==='normal' && speed>1 && world?.fixedStep && !world.isPaused
+    const behavior=config.kind==='normal' ? scene.enemyBehaviors?.items?.get(enemy) : null;
+    const walking=config.kind==='normal' && world?.fixedStep && !world.isPaused
       && !scene.isGameplayPaused?.() && enemy.active && enemy.visible && !enemy.isDefeated
       && enemy.fillColor===enemy.baseColor && enemy.alpha===1 && enemy.rotation===0
       && enemy.scaleX===1 && enemy.scaleY===1 && body?.enable && body.moves
@@ -68,7 +68,7 @@ function attachEnemyVisual(scene, enemy, config) {
         x=velocity>0?Math.max(visual.x,interpolated):Math.min(visual.x,interpolated);
       }
     }
-    if (config.kind==='normal' && enemy.active && !enemy.isDefeated && (speed>1 || lastSpeed>1)) {
+    if (config.kind==='normal' && enemy.active && !enemy.isDefeated && (walking || lastVelocity!==0)) {
       positionEnemyUi(enemy,x);
       enemy.statusIndicatorContainer?.setPosition(x-enemy.width/2,enemyTop(enemy)-ENEMY_UI_LAYOUT.statusRowOffsetY);
     }

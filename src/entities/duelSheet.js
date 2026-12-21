@@ -24,7 +24,11 @@ export function bindDuelSheet(textures,key,hero){
     poses.hurt=[28,28,5];
   }
   for(const [clip,frames] of Object.entries(poses)){
-    frames.forEach((index,i)=>sheet.add(clip+i,0,index%cols*duelCell,Math.floor(index/cols)*duelCell,duelCell,duelCell));
+    frames.forEach((index,i)=>{
+      // The last pose of each warrior half-stride sits one pixel above its neighbours.
+      const offset=!hero && (clip==='walk'||clip==='approach') && i%6===5 ? 1 : 0;
+      sheet.add(clip+i,0,index%cols*duelCell,Math.floor(index/cols)*duelCell-offset,duelCell,duelCell);
+    });
   }
   sheet.setFilter(0);
   return true;
