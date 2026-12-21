@@ -14,8 +14,8 @@ const POST_UPDATE_EVENT=Phaser.Scenes?.Events?.POST_UPDATE||'postupdate';
 const SHUTDOWN_EVENT=Phaser.Scenes?.Events?.SHUTDOWN||'shutdown';
 const castFailed=result=>result===false || result?.failed===true;
 export function migrateLegacyGravityFieldSkills(playerData){ const skills=playerData?.skills; if(!Array.isArray(skills)) return; let best=0; const kept=[]; for(const item of skills){ if(!item) continue; if(item.id==='gravity_field'||item.id==='gravity_reversal'){ best=Math.max(best, Math.min(9, Number(item.level)||1)); if(item.id==='gravity_field') continue; } if(item.id!=='gravity_reversal') kept.push(item); } if(best>0) kept.push({id:'gravity_reversal',level:best}); playerData.skills=kept; }
-export default class SkillSystem { constructor(scene){ migrateLegacyGravityFieldSkills(scene?.playerData); this.scene=scene; this.cooldowns=new Map(); this.active=[]; this.nextCastId=1; this.boundPassives=new Map(); this.passiveState={}; this.passiveUpdaters=[]; this.attachedVisualSyncers=[...new Set(Object.values(SKILL_HANDLERS).map(handler=>handler?.syncAttachedVisuals).filter(sync=>typeof sync==='function'))]; this.postUpdateAttachedVisualSync=()=>this.scene.syncAttachedVisuals?.(); this.scene.events?.on?.(POST_UPDATE_EVENT,this.postUpdateAttachedVisualSync); this.scene.events?.once?.(SHUTDOWN_EVENT,()=>this.scene.events?.off?.(POST_UPDATE_EVENT,this.postUpdateAttachedVisualSync)); this.bindGlobalPassives(); } shiftTimers(pausedDuration, pausedAt){ this.cooldowns.forEach((readyAt,id)=>{ if(readyAt>pausedAt) this.cooldowns.set(id, readyAt+pausedDuration); }); this.active.forEach(a=>{ if(a.nextAt>pausedAt)a.nextAt+=pausedDuration; if(a.endAt>pausedAt)a.endAt+=pausedDuration; if(a.lastVisualAt>pausedAt)a.lastVisualAt+=pausedDuration; }); if(this.passiveState.mirrorUntil>pausedAt) this.passiveState.mirrorUntil+=pausedDuration; Object.values(SKILL_HANDLERS).forEach(handler=>handler?.shiftTimers?.(this,pausedDuration,pausedAt)); } reset(){ SKILL_HANDLERS.black_hole?.destroyRuntime?.(this); this.cooldowns.clear(); this.active.forEach(a=>a.onEnd?.('reset')); this.active=[]; this.boundPassives.forEach(off=>off?.()); this.boundPassives.clear(); this.passiveState.mirrorClones?.forEach(o=>o.destroy()); this.nextCastId=1; this.passiveState={}; this.passiveUpdaters=[]; } getOwned(){ return this.scene.playerData.skills; } getLevel(id){ return this.getOwned().find(s=>s.id===id)?.level||0; } getConfig(id){ return SKILLS[id]; } getData(id,level=this.getLevel(id)){ return relicSkillData(this.scene,id,SKILLS[id]?.levels[level-1]); } addOrLevel(id,{starting=false,replaceIndex=null}={}){ if(id==='gravity_field') id='gravity_reversal'; migrateLegacyGravityFieldSkills(this.scene?.playerData); const owned=this.getOwned().find(s=>s.id===id); if(owned){ owned.level=Math.min(SKILLS[id].maxLevel, owned.level+1); } else if(replaceIndex!==null && replaceIndex>=0){ const old=this.scene.playerData.skills[replaceIndex]?.id; if(old) this.removeSkillRuntime(old); this.scene.playerData.skills.splice(replaceIndex,1,{ id, level:1 }); } else if(this.scene.playerData.skills.length<MAX_SKILL_SLOTS){ this.scene.playerData.skills.push({ id, level:1 }); } else { return { needsReplacement:true, skillId:id }; } this.ensurePassiveBound(id); if(starting) this.scene.eventBus.emit(CombatEvents.STARTING_SKILL_CHOSEN,{ skillId:id, skill:SKILLS[id] }); this.scene.hud?.update(); this.scene.skillBar?.update(); return { applied:true }; }
-  removeSkillRuntime(id){ this.cooldowns.delete(id); this.active.forEach(a=>{ if(a.skillId===id||a.cfg?.id===id) a.onEnd?.('removed'); }); this.active=this.active.filter(a=>!(a.skillId===id||a.cfg?.id===id)); if(id==='mirror_march'){ this.passiveState.mirrorClones?.forEach(o=>o.destroy?.()); delete this.passiveState.mirrorClones; delete this.passiveState.mirrorData; this.passiveState.mirrorUntil=0; } if(id==='bullet_eater') delete this.passiveState.bulletEaterReadyAt; const cfg=SKILLS[id], key=cfg?.handler||id; const off=this.boundPassives.get(key); if(off){ off?.(); this.boundPassives.delete(key); } const handler=SKILL_HANDLERS[key]; handler?.cleanup?.(this); }
+export default class SkillSystem { constructor(scene){ migrateLegacyGravityFieldSkills(scene?.playerData); this.scene=scene; this.cooldowns=new Map(); this.active=[]; this.nextCastId=1; this.boundPassives=new Map(); this.passiveState={}; this.passiveUpdaters=[]; this.attachedVisualSyncers=[...new Set(Object.values(SKILL_HANDLERS).map(handler=>handler?.syncAttachedVisuals).filter(sync=>typeof sync==='function'))]; this.postUpdateAttachedVisualSync=()=>this.scene.syncAttachedVisuals?.(); this.scene.events?.on?.(POST_UPDATE_EVENT,this.postUpdateAttachedVisualSync); this.scene.events?.once?.(SHUTDOWN_EVENT,()=>this.scene.events?.off?.(POST_UPDATE_EVENT,this.postUpdateAttachedVisualSync)); this.bindGlobalPassives(); } shiftTimers(pausedDuration, pausedAt){ this.cooldowns.forEach((readyAt,id)=>{ if(readyAt>pausedAt) this.cooldowns.set(id, readyAt+pausedDuration); }); this.active.forEach(a=>{ if(a.nextAt>pausedAt)a.nextAt+=pausedDuration; if(a.endAt>pausedAt)a.endAt+=pausedDuration; if(a.lastVisualAt>pausedAt)a.lastVisualAt+=pausedDuration; }); if(this.passiveState.mirrorUntil>pausedAt) this.passiveState.mirrorUntil+=pausedDuration; Object.values(SKILL_HANDLERS).forEach(handler=>handler?.shiftTimers?.(this,pausedDuration,pausedAt)); } reset(){ this.scene.fireEffects?.clear(); SKILL_HANDLERS.black_hole?.destroyRuntime?.(this); this.cooldowns.clear(); this.active.forEach(a=>a.onEnd?.('reset')); this.active=[]; this.boundPassives.forEach(off=>off?.()); this.boundPassives.clear(); this.passiveState.mirrorClones?.forEach(o=>o.destroy()); this.nextCastId=1; this.passiveState={}; this.passiveUpdaters=[]; } getOwned(){ return this.scene.playerData.skills; } getLevel(id){ return this.getOwned().find(s=>s.id===id)?.level||0; } getConfig(id){ return SKILLS[id]; } getData(id,level=this.getLevel(id)){ return relicSkillData(this.scene,id,SKILLS[id]?.levels[level-1]); } addOrLevel(id,{starting=false,replaceIndex=null}={}){ if(id==='gravity_field') id='gravity_reversal'; migrateLegacyGravityFieldSkills(this.scene?.playerData); const owned=this.getOwned().find(s=>s.id===id); if(owned){ owned.level=Math.min(SKILLS[id].maxLevel, owned.level+1); } else if(replaceIndex!==null && replaceIndex>=0){ const old=this.scene.playerData.skills[replaceIndex]?.id; if(old) this.removeSkillRuntime(old); this.scene.playerData.skills.splice(replaceIndex,1,{ id, level:1 }); } else if(this.scene.playerData.skills.length<MAX_SKILL_SLOTS){ this.scene.playerData.skills.push({ id, level:1 }); } else { return { needsReplacement:true, skillId:id }; } this.ensurePassiveBound(id); if(starting) this.scene.eventBus.emit(CombatEvents.STARTING_SKILL_CHOSEN,{ skillId:id, skill:SKILLS[id] }); this.scene.hud?.update(); this.scene.skillBar?.update(); return { applied:true }; }
+  removeSkillRuntime(id){ this.scene.fireEffects?.clear(id); this.cooldowns.delete(id); this.active.forEach(a=>{ if(a.skillId===id||a.cfg?.id===id) a.onEnd?.('removed'); }); this.active=this.active.filter(a=>!(a.skillId===id||a.cfg?.id===id)); if(id==='mirror_march'){ this.passiveState.mirrorClones?.forEach(o=>o.destroy?.()); delete this.passiveState.mirrorClones; delete this.passiveState.mirrorData; this.passiveState.mirrorUntil=0; } if(id==='bullet_eater') delete this.passiveState.bulletEaterReadyAt; const cfg=SKILLS[id], key=cfg?.handler||id; const off=this.boundPassives.get(key); if(off){ off?.(); this.boundPassives.delete(key); } const handler=SKILL_HANDLERS[key]; handler?.cleanup?.(this); }
   replaceSkill(index,id){ return this.addOrLevel(id,{replaceIndex:index}); }
   getManaCost(cfg,data){ return Math.max(0, Number(data?.manaCost ?? cfg?.manaCost ?? 0)||0); }
   resolveManaCost(cfg,data,snapshot){return Math.max(0,Math.round(manaCostValue(this.getManaCost(cfg,data),snapshot)*(this.scene.professionSystem?.manaCostMultiplier?.()||1)));}
@@ -26,7 +26,7 @@ export default class SkillSystem { constructor(scene){ migrateLegacyGravityField
   getFireSeedBoost(){ return this.getLevel('solar_flame')>0 ? (this.getData('solar_flame')?.fireSeedBonus||{}) : {}; }
 
   syncAttachedVisuals(){ if(!this.scene.isGameplayPaused?.()) this.active.forEach(active=>{ if(!active.ended) active.syncVisual?.(); }); this.attachedVisualSyncers.forEach(sync=>sync(this)); }
-  update(time){ const s=this.scene; if(s.isGameplayPaused?.()||s.playerData.hp<=0) return; this.updateManaRegen(time); this.updateActive(time); this.passiveUpdaters.forEach(fn=>fn()); this.getOwned().forEach(({id,level})=>{ const cfg=SKILLS[id]; if(cfg.passive) return; const data=this.getData(id,level); if(time < (this.cooldowns.get(id)||0)) return; if(id==='healing' && s.playerData.hp/s.playerData.maxHp > (data.threshold||0.6)) return; if(id!=='healing' && !this.hasTarget(cfg,data)) return; const handler=SKILL_HANDLERS[cfg.handler||cfg.id]; const preflight=handler?.canCast?.(this,cfg,data,level); if(preflight===false || preflight?.failed) return; const snapshot=getActiveSkillCastModifierSnapshot(this,cfg); const castTimeCooldownReduction=Math.min(.8,(Number(s.playerData.cooldownReduction)||0)+(s.professionSystem?.cooldownReduction?.()||0)); const manaCost=this.resolveManaCost(cfg,data,snapshot); if(!this.canSpendMana(manaCost)) return; const result=this.cast(cfg,data,level,{manaCost,effectiveManaCost:manaCost,castModifierSnapshot:snapshot,castTimeCooldownReduction}); if(!castFailed(result) && !result?.noCooldown){ const full=Math.max(300,(data.cooldownMs||cfg.cooldownMs)*(1-castTimeCooldownReduction)*snapshot.appliedCooldownMultiplier); this.cooldowns.set(id,time+full*(1-Math.max(0,Math.min(1,result?.cooldownRefundRatio||0)))); } }); }
+  update(time){ const s=this.scene; if(s.isGameplayPaused?.()||s.playerData.hp<=0) return; s.fireEffects?.update(time); this.updateManaRegen(time); this.updateActive(time); this.passiveUpdaters.forEach(fn=>fn()); this.getOwned().forEach(({id,level})=>{ const cfg=SKILLS[id]; if(cfg.passive) return; const data=this.getData(id,level); if(time < (this.cooldowns.get(id)||0)) return; if(id==='healing' && s.playerData.hp/s.playerData.maxHp > (data.threshold||0.6)) return; if(id!=='healing' && !this.hasTarget(cfg,data)) return; const handler=SKILL_HANDLERS[cfg.handler||cfg.id]; const preflight=handler?.canCast?.(this,cfg,data,level); if(preflight===false || preflight?.failed) return; const snapshot=getActiveSkillCastModifierSnapshot(this,cfg); const castTimeCooldownReduction=Math.min(.8,(Number(s.playerData.cooldownReduction)||0)+(s.professionSystem?.cooldownReduction?.()||0)); const manaCost=this.resolveManaCost(cfg,data,snapshot); if(!this.canSpendMana(manaCost)) return; const result=this.cast(cfg,data,level,{manaCost,effectiveManaCost:manaCost,castModifierSnapshot:snapshot,castTimeCooldownReduction}); if(!castFailed(result) && !result?.noCooldown){ const full=Math.max(300,(data.cooldownMs||cfg.cooldownMs)*(1-castTimeCooldownReduction)*snapshot.appliedCooldownMultiplier); this.cooldowns.set(id,time+full*(1-Math.max(0,Math.min(1,result?.cooldownRefundRatio||0)))); } }); }
   hasTarget(cfg,data){ const t=this.scene.targeting; if(cfg.targetType==='nearestAhead') return !!t.nearestAhead(760); if(cfg.targetType==='random') return !!t.random(); if(cfg.targetType==='aroundPlayer') return t.aroundPlayer(data.radius).length>0; if(cfg.targetType==='passive') return false; return true; }
   createCastContext(skillId,cfg={},meta={}){ const p=this.scene.playerData; const snapshot=meta.castModifierSnapshot||getActiveSkillCastModifierSnapshot(this,cfg); const damaging=skillId!=='healing'; const professionMultiplier=this.scene.professionSystem?.getDamageMultiplier?.({ type:'activeSkill', damaging, tags:cfg.tags||[] })||1; const baseDamageMultiplierWithoutProfession=(p.skillDamageMultiplier||1)*(this.scene.professionSystem?.activeSkillDamageMultiplier?.()||1)*(snapshot.appliedDamageMultiplier||1); return { castId:this.nextCastId++, skillId, isActiveSkill:snapshot.isActiveSkill, isCultivationSkill:snapshot.isCultivationSkill, damageMultiplier:baseDamageMultiplierWithoutProfession*professionMultiplier, baseDamageMultiplierWithoutProfession, professionMultiplier, rangeMultiplier:snapshot.appliedRangeMultiplier, cooldownMultiplier:snapshot.appliedCooldownMultiplier, manaCostMultiplier:snapshot.appliedManaCostMultiplier, castModifierSnapshot:snapshot, effectiveManaCost:meta.effectiveManaCost??meta.manaCost??0, manaCost:meta.manaCost??meta.effectiveManaCost??0, professionCastFinalized:false, castTimeCooldownReduction:meta.castTimeCooldownReduction??(Number(p.cooldownReduction)||0), fromMyriadAfterimage:!!meta.fromMyriadAfterimage, isFreeCast:!!meta.isFreeCast, isCopiedCast:!!meta.isCopiedCast, isExtraCast:!!meta.isExtraCast }; }
   finalizeCastContext(ctx){ ctx.professionCastFinalized=true; }
@@ -39,7 +39,94 @@ export default class SkillSystem { constructor(scene){ migrateLegacyGravityField
     if(!failed){ this.finalizeCastContext(ctx); this.spendMana((ctx.effectiveManaCost??ctx.manaCost)||0); } if(!failed && !ctx.fromMyriadAfterimage) s.eventBus.emit(CombatEvents.SKILL_CAST_COMPLETED,{ skillId:cfg.id, skill:cfg, level, data, ctx, target:ctx.originalTarget||null, targets:ctx.originalTargets||[], fromMyriadAfterimage:false });
     return failed ? { failed:true } : result; }
   castHeal(data,level,ctx){ const s=this.scene; const heal=Math.round(data.heal); const actualHeal=s.healPlayer?.(heal,'skill',{skillId:'healing'})||0; if(data.damageReduction) s.statusEffects.add(StatusEffects.DAMAGE_REDUCTION,s.playerData,{ durationMs:data.drMs,value:data.damageReduction,sourceId:'healing' }); if(data.shield) s.statusEffects.add(StatusEffects.SHIELD,s.playerData,{ shieldKind:'ordinary', durationMs:data.shieldMs,value:data.shield,remainingValue:data.shield,sourceId:'healing' }); this.ring(s.player.x,s.player.y,90,0x65dd77); if(actualHeal>0) s.floatText(s.player.x,s.player.y-100,`+${actualHeal}`,'#7dff8a'); s.hud?.update(); }
-  castFireball(cfg,data,level,ctx){ const s=this.scene; const targets=[]; const all=s.targeting.all().sort((a,b)=>Phaser.Math.Distance.Between(s.player.x,s.player.y,a.x,a.y)-Phaser.Math.Distance.Between(s.player.x,s.player.y,b.x,b.y)); const first=all[0]; if(first)targets.push(first); if(data.shots>1){ const second=all.find(e=>e!==first)||first; if(second)targets.push(second); } const directTargets=new Set(targets); targets.forEach((e,i)=>{ this.projectile(s.player.x,s.player.y-60,e.x,e.y-45,0xff6533); this.hit(e,this.damageValue(data.damage,ctx),cfg,level,ctx,this.baseDamageValue(data.damage,ctx),[TAGS.MAGIC,TAGS.SPELL,TAGS.FIRE,TAGS.PROJECTILE]); if(data.burnDamage){ s.statusEffects.add(StatusEffects.BURN,e,{ durationMs:data.burnMs||3200, intervalMs:data.burnIntervalMs||600, value:data.burnDamage, stacks:1, maxStacks:5, sourceId:`fireball_${ctx.castId}`, isDebuff:true,debuffCategory:'damage',sourceOwner:'player',sourceSkillId:cfg.id, damageMultiplier:ctx?.damageMultiplier||1, baseDamageMultiplierWithoutProfession:ctx?.baseDamageMultiplierWithoutProfession||1, professionMultiplier:ctx?.professionMultiplier||1, professionApplied:true, tags:[TAGS.MAGIC,TAGS.SPELL,TAGS.FIRE,TAGS.DOT] }); } if(data.radius>0){ this.ring(e.x,e.y,data.radius,0xff7a33); s.targeting.all().filter(x=>!directTargets.has(x)&&Phaser.Math.Distance.Between(x.x,x.y,e.x,e.y)<=data.radius).forEach(x=>{ this.hit(x,this.damageValue(data.damage*(data.explosionScale||0.45),ctx),cfg,level,ctx,this.baseDamageValue(data.damage*(data.explosionScale||0.45),ctx),[TAGS.MAGIC,TAGS.SPELL,TAGS.FIRE,'area']); s.statusEffects.add(StatusEffects.BURN,x,{ durationMs:data.burnMs||3200, intervalMs:data.burnIntervalMs||600, value:data.burnDamage||5, stacks:1, maxStacks:5, sourceId:`fireball_${ctx.castId}`, isDebuff:true,debuffCategory:'damage',sourceOwner:'player',sourceSkillId:cfg.id, damageMultiplier:ctx?.damageMultiplier||1, baseDamageMultiplierWithoutProfession:ctx?.baseDamageMultiplierWithoutProfession||1, professionMultiplier:ctx?.professionMultiplier||1, professionApplied:true, tags:[TAGS.MAGIC,TAGS.SPELL,TAGS.FIRE,TAGS.DOT] }); }); } }); }
+  castFireball(cfg, data, level, ctx) {
+    const s = this.scene;
+    const targets = [];
+    const all = s.targeting
+      .all()
+      .sort(
+        (a, b) =>
+          Phaser.Math.Distance.Between(s.player.x, s.player.y, a.x, a.y) -
+          Phaser.Math.Distance.Between(s.player.x, s.player.y, b.x, b.y),
+      );
+    const first = all[0];
+    if (!first) return false;
+    targets.push(first);
+    if (data.shots > 1) {
+      const second = all.find((e) => e !== first) || first;
+      if (second) targets.push(second);
+    }
+    const directTargets = new Set(targets);
+    targets.forEach((e, i) => {
+      if (!s.targeting.valid(e)) return;
+      const center = { x: e.x, y: e.y };
+      s.fireEffects?.fireball(e);
+      this.hit(e, this.damageValue(data.damage, ctx), cfg, level, ctx, this.baseDamageValue(data.damage, ctx), [
+        TAGS.MAGIC,
+        TAGS.SPELL,
+        TAGS.FIRE,
+        TAGS.PROJECTILE,
+      ]);
+      if (data.burnDamage && s.targeting.valid(e)) {
+        s.statusEffects.add(StatusEffects.BURN, e, {
+          durationMs: data.burnMs || 3200,
+          intervalMs: data.burnIntervalMs || 600,
+          value: data.burnDamage,
+          stacks: 1,
+          maxStacks: 5,
+          sourceId: `fireball_${ctx.castId}`,
+          isDebuff: true,
+          debuffCategory: 'damage',
+          sourceOwner: 'player',
+          sourceSkillId: cfg.id,
+          damageMultiplier: ctx?.damageMultiplier || 1,
+          baseDamageMultiplierWithoutProfession: ctx?.baseDamageMultiplierWithoutProfession || 1,
+          professionMultiplier: ctx?.professionMultiplier || 1,
+          professionApplied: true,
+          tags: [TAGS.MAGIC, TAGS.SPELL, TAGS.FIRE, TAGS.DOT],
+        });
+      }
+      if (data.radius > 0) {
+        s.targeting
+          .all()
+          .filter(
+            (x) =>
+              !directTargets.has(x) &&
+              Phaser.Math.Distance.Between(x.x, x.y, center.x, center.y) <= data.radius,
+          )
+          .forEach((x) => {
+            if (!s.targeting.valid(x)) return;
+            this.hit(
+              x,
+              this.damageValue(data.damage * (data.explosionScale || 0.45), ctx),
+              cfg,
+              level,
+              ctx,
+              this.baseDamageValue(data.damage * (data.explosionScale || 0.45), ctx),
+              [TAGS.MAGIC, TAGS.SPELL, TAGS.FIRE, 'area'],
+            );
+            if (s.targeting.valid(x))
+              s.statusEffects.add(StatusEffects.BURN, x, {
+                durationMs: data.burnMs || 3200,
+                intervalMs: data.burnIntervalMs || 600,
+                value: data.burnDamage || 5,
+                stacks: 1,
+                maxStacks: 5,
+                sourceId: `fireball_${ctx.castId}`,
+                isDebuff: true,
+                debuffCategory: 'damage',
+                sourceOwner: 'player',
+                sourceSkillId: cfg.id,
+                damageMultiplier: ctx?.damageMultiplier || 1,
+                baseDamageMultiplierWithoutProfession: ctx?.baseDamageMultiplierWithoutProfession || 1,
+                professionMultiplier: ctx?.professionMultiplier || 1,
+                professionApplied: true,
+                tags: [TAGS.MAGIC, TAGS.SPELL, TAGS.FIRE, TAGS.DOT],
+              });
+          });
+      }
+    });
+  }
   castLightning(cfg,data,level,ctx){ const s=this.scene; let pool=s.targeting.all(); const hit=[]; for(let i=0;i<data.hits;i++){ let e=pool.find(x=>!hit.includes(x))||pool[0]; if(!e) break; const repeat=hit.includes(e); this.line(e.x,e.y-170,e.x,e.y,0x9ee8ff); const scale=repeat?(data.repeatScale||0.55):1; this.hit(e,this.damageValue(data.damage*scale,ctx),cfg,level,ctx,this.baseDamageValue(data.damage*scale,ctx)); if(data.chainRadius){ s.targeting.all().filter(x=>x!==e&&Phaser.Math.Distance.Between(x.x,x.y,e.x,e.y)<=data.chainRadius).slice(0,1).forEach(x=>this.hit(x,this.damageValue(data.damage*(data.chainDamageScale||0.4),ctx),cfg,level,ctx,this.baseDamageValue(data.damage*(data.chainDamageScale||0.4),ctx))); } hit.push(e); } }
   castBlade(cfg,data,level,ctx){ const s=this.scene; const active={ skillId:cfg.id,cfg,data,level,ctx,nextAt:s.getGameplayTime(),endAt:s.getGameplayTime()+(data.ticks-1)*(data.intervalMs||1)+10,count:0 }; this.active.push(active); this.tickBlade(active); }
   updateActive(time){ this.active=this.active.filter(a=>{ if(a.ended) return false; if(time>=a.nextAt){ if(a.tick) { a.tick(); if(!a.ended && a.data?.intervalMs && !a.selfScheduled) a.nextAt=this.scene.getGameplayTime()+a.data.intervalMs; } else this.tickBlade(a); } const keep=!a.ended && time<=a.endAt; if(!keep) a.onEnd?.('complete'); return !a.ended && time<=a.endAt; }); }

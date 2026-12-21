@@ -14,7 +14,7 @@ const burnTextBlock=indicators.slice(
   indicators.indexOf('const poisonText')
 );
 
-assert.equal(GAME_VERSION,'0.11.49','game version is 0.11.1');
+assert.equal(GAME_VERSION,'0.11.93');
 assert.match(sword,/rotation:0/,'sword sheath anchor rotation is 0');
 assert.doesNotMatch(sword,/-0\.45\s*\*\s*dir/,'sheath no longer tilts by direction');
 const sheathBlock=sword.slice(sword.indexOf('export const SwordSheathSkill'),sword.indexOf('export const SwordTombSkill'));
@@ -62,7 +62,7 @@ const flying=read('src/systems/FlyingSwordSystem.js');
 const skillSystem=read('src/systems/SkillSystem.js');
 const afterimage=read('src/systems/AfterimageSystem.js');
 assert.match(flame,/export function syncSolarFlameAttachedVisuals\(system\)/,'solar flame exposes attached visual sync');
-assert.match(flame,/syncAttachedVisuals:syncSolarFlameAttachedVisuals/,'solar flame handler registers attached visual sync');
+assert.match(flame,/syncAttachedVisuals: syncSolarFlameAttachedVisuals/,'solar flame handler registers attached visual sync');
 assert.match(flying,/syncAttachedVisuals\(\)\{[\s\S]*formationPosition\(index,this\.scene\.getGameplayTime\?\.\(\)\|\|0,sword\)/,'flying sword orbit visuals have a syncAttachedVisuals pass');
 assert.match(afterimage,/syncAttachedVisuals\(\)\{[\s\S]*afterimage\.view\.setPosition\?\.\(target\.x,target\.y\)/,'afterimage visuals snap in sync pass without lerp');
 assert.doesNotMatch(afterimage,/\+=\(targetX-afterimage\.view\.x\)\*0\.22|\+=\(targetY-afterimage\.view\.y\)\*0\.22/,'afterimage visual follow no longer lerps behind player');
@@ -71,7 +71,7 @@ assert.match(skillSystem,/postUpdateAttachedVisualSync=\(\)=>this\.scene\.syncAt
 assert.match(skillSystem,/this\.scene\.events\?\.on\?\.\(POST_UPDATE_EVENT,this\.postUpdateAttachedVisualSync\)/,'post-update callback is registered after physics plugin setup');
 assert.match(skillSystem,/this\.scene\.events\?\.off\?\.\(POST_UPDATE_EVENT,this\.postUpdateAttachedVisualSync\)/,'post-update callback is removed on shutdown');
 assert.match(skillSystem,/attachedVisualSyncers=\[\.\.\.new Set\(Object\.values\(SKILL_HANDLERS\)/,'duplicate handler sync functions are deduplicated');
-assert.match(skillSystem,/syncAttachedVisuals\(\)\{ this\.attachedVisualSyncers\.forEach\(sync=>sync\(this\)\); \}/,'SkillSystem uses the deduplicated sync list');
+assert.match(skillSystem,/syncAttachedVisuals\(\)\{ if\(!this\.scene\.isGameplayPaused\?\.\(\)\) this\.active\.forEach\(active=>\{ if\(!active\.ended\) active\.syncVisual\?\.\(\); \}\); this\.attachedVisualSyncers\.forEach\(sync=>sync\(this\)\); \}/,'SkillSystem uses the deduplicated sync list');
 assert.match(scene,/syncAttachedVisuals\(\)\{ this\.afterimages\?\.syncAttachedVisuals\?\.\(\); this\.skillSystem\?\.syncAttachedVisuals\?\.\(\); this\.flyingSwords\?\.syncAttachedVisuals\?\.\(\); \}/,'GameScene keeps the unified attached visuals order');
 assert.deepEqual(SKILLS.solar_flame.levels.map(l=>l.damage),[8,9,10,11,12,13,14,15,16],'solar flame damage unchanged');
 assert.deepEqual(SKILLS.solar_flame.levels.map(l=>l.intervalMs),[900,880,860,840,820,800,780,760,740],'solar flame interval unchanged');

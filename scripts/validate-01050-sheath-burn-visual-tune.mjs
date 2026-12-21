@@ -19,7 +19,7 @@ const burnTextBlock=indicators.slice(
   indicators.indexOf('const poisonText')
 );
 
-assert.equal(GAME_VERSION,'0.11.49','game version is 0.11.1');
+assert.equal(GAME_VERSION,'0.11.93');
 
 assert.match(sword,/export const SWORD_SHEATH_BACK_OFFSET_X=36;/,'sheath x offset remains at the v0.10.51 position');
 assert.match(sword,/export const SWORD_SHEATH_BACK_OFFSET_Y=26;/,'sheath y offset remains unchanged');
@@ -63,7 +63,7 @@ assert.match(scene,/floatText\(x,y,text,color\)\{ const t=this\.add\.text\(x,y,t
 assert.match(skillSystem,/POST_UPDATE_EVENT=Phaser\.Scenes\?\.Events\?\.POST_UPDATE\|\|'postupdate'/,'post-update sync event unchanged');
 assert.match(skillSystem,/postUpdateAttachedVisualSync=\(\)=>this\.scene\.syncAttachedVisuals\?\.\(\)/,'attached visual sync callback unchanged');
 assert.match(scene,/syncAttachedVisuals\(\)\{ this\.afterimages\?\.syncAttachedVisuals\?\.\(\); this\.skillSystem\?\.syncAttachedVisuals\?\.\(\); this\.flyingSwords\?\.syncAttachedVisuals\?\.\(\); \}/,'scene attached visual sync order unchanged');
-assert.match(flame,/durationMs:data\.burnMs,intervalMs:data\.burnIntervalMs,value:data\.burnDamage,stacks:1,maxStacks:5/,'solar flame burn application values unchanged');
+assert.match(flame.replace(/\s/g,''),/durationMs:data\.burnMs,intervalMs:data\.burnIntervalMs,value:data\.burnDamage,stacks:1,maxStacks:5/,'solar flame burn application values unchanged');
 assert.match(skillsConfig,/burnDamage:5,burnMs:3200,burnIntervalMs:600,maxStacks:5/,'entry fire burn rules unchanged');
 assert.match(balanceConfig,/attack:10/,'player base combat balance remains present');
 assert.match(enemiesConfig,/grunt: \{[^\n]*hp:16, damage:3/,'enemy combat stats remain present');
