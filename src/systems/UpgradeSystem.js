@@ -52,12 +52,21 @@ export default class UpgradeSystem{
   rollStartingOptions({ random = Math.random } = {}){
     return equalRandomPick(Object.values(SKILLS),3,random).map(startingOption);
   }
-  maybeShow({force=false,title='技能三选一',source=RewardSources.STAGE_SKILL_REWARD,meta={}}={}){ if(this.panelOpen||this.pending<=0) return; const s=this.scene; if(!force && s.hasBlockingModal?.()) return; s.beginGameplayPause(); s.runState=RunStates.UPGRADING; this.panelOpen=true; const options=this.rollOptions(); s.upgradePanel.show({ title, options, onConfirm:o=>this.applyOption(o,{source,meta,originalOptions:options}) }); }
+  maybeShow({force=false,title='技能三选一',source=RewardSources.STAGE_SKILL_REWARD,meta={}}={}){ if(this.panelOpen||this.pending<=0) return; const s=this.scene; if(!force && s.hasBlockingModal?.()) return; s.beginGameplayPause(); s.runState=RunStates.UPGRADING; this.panelOpen=true; this.showRewardOptions(title,this.rollOptions(),{source,meta}); }
+  showRewardOptions(title,options,context){
+    this.scene.upgradePanel.show({
+      title, options,
+      onConfirm:o=>this.applyOption(o,{...context,originalOptions:options}),
+      // Temporary playtest control. Keep the same pending reward and pause.
+      onRefresh:context.source===RewardSources.STAGE_SKILL_REWARD
+        ? ()=>this.showRewardOptions(title,this.rollOptions(),context) : undefined
+    });
+  }
   requestSkillReward(title='技能三选一', { source=RewardSources.STAGE_SKILL_REWARD, meta={} }={}){ this.pending+=1; this.maybeShow({force:true,title,source,meta}); }
   applyFreeOption(o, meta={}){ return this.applyOption(o, { free:true, keepPanel:false, source:meta.source||RewardSources.OTHER_FREE_REWARD, meta }); }
   applyOption(o,{free=false,keepPanel=false,meta={},source=RewardSources.OTHER_FREE_REWARD,originalOptions=null}={}){ if(['newSkill','skillLevel','startingSkill'].includes(o.type)){ const result=this.scene.skillSystem.addOrLevel(o.skillId); if(result?.needsReplacement){ this.replacingSkillId=o.skillId; this.pendingReplacement={ option:o, skillId:o.skillId, free, source, meta, originalOptions:originalOptions?.slice?.()||[], shouldConsumePending:!free, shouldAdvanceStage:source===RewardSources.STAGE_SKILL_REWARD, completed:false }; this.scene.upgradePanel?.showReplacement?.(o, idx=>this.confirmReplacement(idx), ()=>this.cancelReplacement()); return false; } }
     return this.completeSkillChoice({ option:o, free, keepPanel, meta, source }); }
   completeSkillChoice({ option, free=false, keepPanel=false, meta={}, source=RewardSources.OTHER_FREE_REWARD }){ const p=this.scene.playerData; p.upgradesChosen.push(option.id); this.scene.eventBus.emit(CombatEvents.UPGRADE_CHOSEN,{ optionId:option.id, option, skillId:option.skillId, type:option.type, level:p.skills.find(s=>s.id===option.skillId)?.level ?? p.level, free, source, ...meta }); if(!free) this.pending=Math.max(0,this.pending-1); this.panelOpen=false; if(!keepPanel) this.scene.upgradePanel.hide(); this.scene.hud?.update(); this.scene.skillBar?.update(); if(source===RewardSources.STAGE_SKILL_REWARD) this.scene.stageSystem?.onSkillRewardClosed?.(); this.scene.resumeModalFlow(); return true; }
   confirmReplacement(index){ const pending=this.pendingReplacement; if(!pending||pending.completed) return false; pending.completed=true; const before=this.scene.playerData.skills.map(s=>s.id); const result=this.scene.skillSystem.replaceSkill(index, pending.skillId); const replaced=this.scene.playerData.skills[index]; if(!result?.applied || replaced?.id!==pending.skillId || replaced?.level!==1){ pending.completed=false; return false; } this.replacingSkillId=null; this.pendingReplacement=null; this.completeSkillChoice({ option:pending.option, free:pending.free, meta:pending.meta, source:pending.source }); return before[index]!==pending.skillId; }
-  cancelReplacement(){ const pending=this.pendingReplacement; this.replacingSkillId=null; this.pendingReplacement=null; const options=pending?.originalOptions?.length ? pending.originalOptions : []; this.panelOpen=true; this.scene.upgradePanel.show({ title:'技能三选一', options, onConfirm:o=>this.applyOption(o,{ free:pending?.free||false, source:pending?.source||RewardSources.OTHER_FREE_REWARD, meta:pending?.meta||{}, originalOptions:options }) }); }
+  cancelReplacement(){ const pending=this.pendingReplacement; this.replacingSkillId=null; this.pendingReplacement=null; const options=pending?.originalOptions?.length ? pending.originalOptions : []; this.panelOpen=true; this.showRewardOptions('技能三选一',options,{free:pending?.free||false,source:pending?.source||RewardSources.OTHER_FREE_REWARD,meta:pending?.meta||{}}); }
 }

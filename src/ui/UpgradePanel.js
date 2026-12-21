@@ -25,6 +25,14 @@ export default class UpgradePanel{
     const label=this.skillLayout||config.hideTitle?null:this.scene.add.text(DESIGN_WIDTH/2,120,config.title||'选择奖励',{fontFamily:'Arial',fontSize:'36px',color:'#fff',stroke:'#000',strokeThickness:4}).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH+1);
     this.nodes.push(bg); if(label){label.setScale?.(Math.min(1,650/Math.max(1,label.width)));this.nodes.push(label);}
     if(config.onCancel) this.createCancelButton(config.cancelText||'取消 / 返回');
+    if(this.skillTrio && config.onRefresh){
+      const refresh=this.makeText(DESIGN_WIDTH/2,this.layout.hudBottom+36,'刷新',{
+        fontSize:'26px',color:'#fff4ce',backgroundColor:'#26374b',padding:{x:40,y:14}
+      },[0.5,0.5]);
+      makeInteractive(refresh).on('pointerdown',()=>{
+        if(!this.infoOpen && !this.scene.hudSettings?.isOpen) config.onRefresh();
+      });
+    }
     this.createIconOptions();
     this.createDetails(null); this.createDebug();
   }

@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.93 火系四技能、世界坐标火区与统一灼烧，覆盖伤害、分裂、生命周期、速度、挂载和版本回归。",
+  "reason": "v0.11.94 临时技能刷新，验证重抽、暂停、满槽替换取消、奖励结算及版本。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -14,14 +14,11 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01193-fire-effects.mjs",
-    "src/assets/fire-fx.webp",
+    "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
+    "scripts/validate-01125-replacement-cancel.mjs",
     "src/config/version.js",
-    "src/scenes/GameScene.js",
-    "src/skills/handlers/FlameCoreSkills.js",
-    "src/systems/FireEffects.js",
-    "src/systems/SkillSystem.js",
-    "src/systems/StatusEffectSystem.js"
+    "src/systems/UpgradeSystem.js",
+    "src/ui/UpgradePanel.js"
   ],
   "tests": [
     "scripts/validate-01044-flame-rework.mjs",
@@ -34,7 +31,8 @@
     "scripts/validate-01067-myriad-detail-touch.mjs",
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
+    "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01193-fire-effects.mjs"
+    "scripts/validate-01125-replacement-cancel.mjs"
   ]
 }

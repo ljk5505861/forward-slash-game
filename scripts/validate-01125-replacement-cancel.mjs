@@ -27,15 +27,32 @@ for(const runMode of ['normal','test']) for(const slot of [4,5]){
   scene.upgradeSystem.rollOptions=()=>options;
   scene.upgradeSystem.requestSkillReward();
   const p=scene.upgradePanel, before=JSON.stringify(scene.playerData);
+  const refresh=()=>p.nodes.find(n=>n.text==='刷新');
+  const other=[options[2],options[0],options[1]];
+  let rolls=0;
+  scene.upgradeSystem.rollOptions=()=>++rolls%2 ? other : options;
+  for(const expected of [other,options]){
+    p.select(0);
+    const button=refresh();
+    button.callbacks.pointerdown();
+    assert(button.dead && !p.state.selectedOption);
+    assert.deepEqual(p.options,expected);
+    assert.equal(JSON.stringify(scene.playerData),before);
+    assert(scene.paused && !scene.advances && scene.upgradeSystem.pending===1);
+  }
+  assert.equal(rolls,2);
+  scene.upgradeSystem.rollOptions=()=>other;
   for(let attempt=0;attempt<3;attempt++){
     // Real panel select -> confirm -> real UpgradeSystem -> replacement panel.
     p.select(0);p.select(0);
     assert(scene.upgradeSystem.pendingReplacement,'pending replacement exists');
     const cancel=p.nodes.find(n=>n.text==='取消 / 返回');
+    assert(!refresh());
     assert(cancel,'replacement cancel survives originating confirmation callback');
     assert.equal(p.nodes.filter(n=>n.kind==='rectangle'&&n.callbacks.pointerdown).length,6,'all six slots rendered');
     const oldNodes=p.nodes.slice();cancel.callbacks.pointerdown();
     assert.equal(scene.upgradeSystem.pendingReplacement,null);
+    assert(refresh());
     assert.deepEqual(p.options,options,'same three rewards, no reroll');
     assert.equal(scene.upgradeSystem.pending,1,'reward retained');
     assert.equal(JSON.stringify(scene.playerData),before,'cancel changes no skills, gold or choices');
