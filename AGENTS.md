@@ -11,6 +11,14 @@
 - Treat the user's stated design as authoritative. Do not infer intended design from existing code.
 - For subsequent programming tasks, use the `stop-that-shit` skill by default. Avoid excessive defensive programming, unnecessary abstractions, and redundant verification; retain necessary validation and required checks, and reuse still-valid verification results.
 
+## 项目交接
+
+1. 开始时核对最新 main、当前分支差异、package.json 和 src/config/version.js。读 [方向](GOAL.md)、[待办](TODO.md) 和 [代码地图](PROJECT.md) 的相关部分，按任务查 [决定](DECISIONS.md)、[最近变更](DONE.md) 与相关目录规则。开发流程见 [.agents/skills/forward-slash-game-dev/SKILL.md](.agents/skills/forward-slash-game-dev/SKILL.md)。
+2. 用户最新明确要求决定目标，当前分支源码说明实际行为。记录冲突时先查对应代码和 PR 的目标分支。预览、旧文档、历史待办都不授权额外改动。
+3. 在任务分支用 TODO 记录范围、验收条件和下一步。中断时留下已做、未验和阻塞点。只读咨询不改文件。交付时移除已完成的待办，未验项目保留，更新 DONE 并附验证依据。合并前只标为分支完成，下一次读取 main 时据实核对。不要为更新记录递归创建任务。
+4. 只有方向、架构或已确认决定变化时才改相应文件。撤回时同时标记替代关系。DONE 保留最近 20 个合并记录，较早条目按版本移到 docs/history/ 下并链接，首次归档时再建目录。
+5. 游戏更新同步 package.json、package-lock.json、src/config/version.js 和必要断言。仅改文档不升游戏版本。交付前复查完整差异、相关系统及模式隔离，按下面的规则验证。动作看连续帧与实速衔接，交互检查打开、关闭和恢复路径，修复后复测原场景。
+
 ## Scope
 
 - Make the smallest change that fully solves the requested problem.
@@ -55,10 +63,10 @@
   - boss immunity;
   - skill obtained without related skills;
   - cleanup and rebinding.
-- Run `npm run build`.
-- Run the validation for the changed system.
-- Run related existing regression tests.
-- Run all validation scripts before marking the pull request ready.
+- Follow [task-scoped validation](docs/task-scoped-validation.md). Check git diff --check and run node --test scripts/test-pr-validation-scope.mjs. Verify the selected scope against the PR base and head.
+- Documentation-only changes require path, content, diff and scope checks. Skip the game build and gameplay suite.
+- Before game edits, plan exact files and relevant scripts in .github/validation-plan.json. Run npm run build, targeted checks and directly affected regressions. Report failures without dropping checks.
+- Use manual full validation for major or cross-system changes when warranted, or on explicit request. Explain the scope.
 - Do not weaken or delete a valid test merely to make a change pass.
 - Update stale version-only assertions when the version is intentionally bumped.
 - Temporary GitHub Actions workflows must be removed before delivery.
