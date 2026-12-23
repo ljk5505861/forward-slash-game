@@ -1,3 +1,4 @@
+import { attachJadeSword } from './JadeSwordView.js';
 import { CombatEvents } from '../core/CombatEvents.js';
 
 const DEFAULTS = Object.freeze({ orbitRadius:72, orbitSpeed:1.8, damageScale:1, temporary:false, inheritedTags:[], affinities:[] });
@@ -13,7 +14,12 @@ export default class FlyingSwordSystem {
     const sword={ id:this.nextId++, type:config.type||'base', ownerSkillId:config.ownerSkillId||'', temporary:!!config.temporary, damageScale:config.damageScale, flightSpeed:config.flightSpeed||1, bodyScale:config.bodyScale||1, glowScale:config.glowScale||1, state:'orbit', target:null, angle:config.angle??0, orbitRadius:config.orbitRadius, orbitSpeed:config.orbitSpeed, expiresAt:config.durationMs?this.scene.getGameplayTime()+config.durationMs:0, inheritedTags:[...(config.inheritedTags||[])], affinities:normalizeAffinities(config.affinities), shadowSword:!!config.shadowSword, sourceAfterimageId:config.sourceAfterimageId||null, view:null };
     if(config.visible!==false){
       const color=config.color??0xcff5ff;
-      if(config.ownerSkillId==='sword_wave'&&!config.shadowSword&&this.scene.add.container){
+      const imperial=config.ownerSkillId==='sword_wave'&&!config.shadowSword;
+      if(imperial && this.scene.runMode==='normal' && this.scene.textures?.exists?.('jade-sword')){
+        // The original position still drives mythic arrival checks.
+        sword.view=this.scene.add.container(this.scene.player.x-58,this.scene.player.y-72);
+        attachJadeSword(this.scene,sword);
+      } else if(imperial && this.scene.add.container){
         const glow=this.scene.add.rectangle(0,0,62,16,color,0.24).setStrokeStyle(1,0xffffff,0.22);
         const blade=this.scene.add.rectangle(0,0,44,8,color,0.95).setStrokeStyle(2,0xffffff,0.8);
         sword.view=this.scene.add.container(this.scene.player.x-58,this.scene.player.y-72,[glow,blade]).setDepth(145);

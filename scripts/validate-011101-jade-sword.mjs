@@ -1,0 +1,297 @@
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { SKILLS } from '../src/config/skills.js';
+import '../src/skills/handlers/index.js';
+import { EntrySwordSkill } from '../src/skills/handlers/EntryArchetypeSkills.js';
+import FlyingSwordSystem from '../src/systems/FlyingSwordSystem.js';
+import { getSwordFlowState } from '../src/skills/handlers/SwordFlowState.js';
+
+// Fake only the drawing surface. Advance the real passive, flight and render callbacks.
+globalThis.Path2D = class {
+  lineTo() {}
+  closePath() {}
+};
+class Sprite extends EventEmitter {
+  constructor(x, y, key) {
+    super();
+    Object.assign(this, { x, y, key });
+  }
+  setDepth(d) {
+    this.depth = d;
+    return this;
+  }
+  setPosition(x, y) {
+    this.x = x;
+    this.y = y;
+    return this;
+  }
+  setFrame(f) {
+    this.frame = f;
+    return this;
+  }
+  setRotation(a) {
+    this.rotation = a;
+    return this;
+  }
+  setScale() {
+    return this;
+  }
+  setOrigin() {
+    return this;
+  }
+  setAlpha(value) {
+    this.alpha = value;
+    return this;
+  }
+  setStrokeStyle() {
+    return this;
+  }
+  fillStyle() {
+    return this;
+  }
+  fillTriangle(x) {
+    this.reach = Math.max(this.reach ?? 0, x);
+    this.drawn = true;
+    return this;
+  }
+  clear() {
+    this.drawn = false;
+    this.reach = 0;
+    return this;
+  }
+  destroy() {
+    this.emit('destroy');
+    this.destroyed = true;
+  }
+}
+function setup({ mythic = false, mode = 'normal', four = false, distance = 240, damage = () => true } = {}) {
+  const sprites = [],
+    textures = new Set(),
+    hits = [];
+  const add = (...args) => {
+    const obj = new Sprite(...args);
+    sprites.push(obj);
+    return obj;
+  };
+  const target = { x: 300 + distance, y: 878, width: 52, height: 84, active: true };
+  const targets = [target];
+  let now = 0;
+  const scene = {
+    runMode: mode,
+    events: new EventEmitter(),
+    player: { x: 300, y: 881 },
+    playerData: { artifacts: four ? ['flying_sword_case'] : [] },
+    getGameplayTime: () => now,
+    add: { image: add, container: add, rectangle: add, graphics: () => add(0, 0, 'impact') },
+    textures: {
+      exists: () => true,
+      createCanvas(key) {
+        textures.add(key);
+        return {
+          context: {
+            setTransform() {},
+            clearRect() {},
+            stroke() {},
+            fill() {},
+            beginPath() {},
+            arc() {},
+            createLinearGradient() {
+              return { addColorStop() {} };
+            },
+          },
+          refresh() {},
+        };
+      },
+      remove: (key) => textures.delete(key),
+    },
+    targeting: {
+      valid: (e) => !!e?.active,
+      nearestAhead: () => targets.find((e) => e.active),
+      all: () => targets,
+    },
+    combatSystem: {
+      damageEnemy(e, amount) {
+        hits.push([now, amount, e]);
+        return damage(e);
+      },
+    },
+  };
+  const pool = (scene.flyingSwords = new FlyingSwordSystem(scene));
+  const system = {
+    scene,
+    passiveState: {},
+    passiveUpdaters: [],
+    getLevel: (id) => (id === 'sword_wave' ? 1 : 0),
+    getData: () => SKILLS.sword_wave.levels[0],
+  };
+  if (mythic) {
+    targets.push({ ...target, x: 740, isBoss: true });
+    getSwordFlowState(system).effectiveSouls = 80;
+  }
+  const off = EntrySwordSkill.bind(system);
+  function step(t) {
+    now = t;
+    system.passiveUpdaters.forEach((f) => f());
+    pool.update(t);
+    scene.events.emit('postupdate');
+    scene.events.emit('prerender');
+  }
+  return {
+    step,
+    scene,
+    system,
+    pool,
+    hits,
+    targets,
+    target,
+    sprites,
+    textures,
+    off,
+    blade: sprites.find((o) => o.depth === 146),
+    flash: sprites.find((o) => o.key === 'impact'),
+  };
+}
+{
+  const { step, scene, target, flash, hits, targets } = setup();
+  const other = { ...target, x: 810 };
+  targets.push(other);
+  step(0);
+  // Later waves register enemy interpolation after the sword's update.
+  target.visual = { active: true, x: target.x, y: target.y };
+  scene.events.on('postupdate', () => {
+    target.visual.x = target.x + 2;
+    target.visual.y = target.y - 1;
+  });
+  step(170);
+  const dx = -target.width * 0.23,
+    dy = target.height * 0.5 - target.height * 0.43;
+  for (const [t, x, y] of [
+    [186, 510, 878],
+    [215, 571, 842],
+    [255, 604, 858],
+    [275, 611, 878],
+  ]) {
+    target.x = x;
+    target.y = y;
+    other.x -= 50;
+    step(t);
+    assert.equal(flash.x, target.visual.x + dx, 'stays attached to the original walking or knocked-back enemy');
+    assert.ok(Math.abs(flash.y - target.visual.y - dy) < 1e-8);
+    assert.ok(flash.drawn);
+  }
+  assert.equal(hits.length, 1);
+  target.active = false;
+  step(280);
+  assert.ok(!flash.drawn, 'no stray impact on despawn');
+}
+{
+  const { step, target, flash } = setup();
+  step(0);
+  step(170);
+  assert.equal(flash.reach, 58, 'full strike on the damage frame');
+  assert.equal(flash.alpha, 1);
+  const x = flash.x;
+  target.x += 25;
+  step(220);
+  assert.equal(flash.x, x + 25);
+  assert.ok(flash.alpha < 1 && flash.alpha > 0);
+  assert.ok(flash.reach < 58 && flash.reach > 0);
+  step(289);
+  assert.ok(flash.drawn);
+  step(290);
+  assert.ok(!flash.drawn, 'ends at 120 ms');
+  step(354);
+  assert.ok(!flash.drawn);
+}
+for (const distance of [85, 650]) {
+  const { step, blade, flash, target, pool, hits } = setup({
+    distance,
+    damage: (e) => {
+      e.active = false;
+      e.x = -1;
+      return true;
+    },
+  });
+  const chest = target.x - 0.23 * target.width;
+  const turns = [];
+  for (let t = 0; t < 170; t += 10) {
+    step(t);
+    turns.push(blade.frame);
+    assert.ok(!flash.drawn);
+    assert.equal(blade.depth, 146);
+  }
+  assert.equal(hits.length, 0);
+  assert.equal(pool.swords[0].attackEndsAt, 170);
+  step(170);
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0][1], 34);
+  assert.ok(flash.drawn);
+  assert.equal(flash.x, chest);
+  assert.ok(Math.abs(blade.x + 49 * Math.cos(blade.rotation + 0.187) - chest) < 5);
+  const back = [];
+  for (let t = 180; t < 600; t += 10) {
+    step(t);
+    back.push(blade.frame);
+  }
+  for (const frames of [turns, back]) assert.ok(new Set(frames.filter((x) => x > 0)).size > 7);
+  assert.equal(blade.frame, 0);
+  assert.ok(!flash.drawn);
+}
+{
+  const { target, targets, step, hits, flash } = setup();
+  step(0);
+  target.active = false;
+  targets.push({ ...target, active: true, x: 650 });
+  step(100);
+  step(170);
+  assert.equal(hits.length, 0);
+  assert.ok(!flash.drawn);
+  step(2000);
+  step(2170);
+  assert.equal(hits[0][2], targets[1]);
+}
+{
+  const { step, flash } = setup({ damage: () => false });
+  step(0);
+  step(170);
+  assert.ok(!flash.drawn);
+}
+{
+  const { system, scene, step, off, pool, sprites, textures } = setup({ four: true });
+  step(0);
+  step(170);
+  assert.equal(pool.swords.length, 4);
+  assert.equal(sprites.filter((x) => x.drawn).length, 1);
+  step(600);
+  assert.equal(new Set(sprites.filter((x) => x.depth === 146).map((o) => o.y)).size, 4);
+  off();
+  EntrySwordSkill.cleanup(system);
+  assert.equal(system.passiveUpdaters.length, 0);
+  assert.equal(textures.size, 0);
+  assert.equal(scene.events.listenerCount('postupdate'), 0);
+  assert.equal(scene.events.listenerCount('prerender'), 0);
+  assert.ok(sprites.every((x) => x.destroyed));
+  EntrySwordSkill.bind(system);
+  step(620);
+  assert.equal(pool.swords.length, 4);
+  pool.reset();
+  assert.equal(textures.size, 0);
+}
+{
+  const { targets, step, hits, blade } = setup({ mythic: true });
+  for (let t = 0; t <= 520; t += 10) {
+    step(t);
+    assert.ok(Number.isFinite(blade.x + blade.y + blade.rotation));
+  }
+  assert.deepEqual(
+    hits.map((h) => h[2]),
+    targets,
+  );
+}
+{
+  const { step, pool, textures } = setup({ mode: 'test' });
+  step(0);
+  assert.ok(pool.swords[0].view.blade);
+  assert.equal(textures.size, 0);
+}
+console.log('Jade sword flight, impact, chain, cleanup and mode checks passed');

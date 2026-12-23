@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.100 保留蓝天、白云与远山，恢复 v0.11.98 的路边草丛、原土路及下方底色，不修改战斗或镜头。",
+  "reason": "v0.11.101 正式模式御剑术青玉剑图集、动态剑穗、双向自转和命中首帧爆发、快速消散与移动目标跟随，验证剑系机制、挂接、清理、模式隔离及版本同步。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -14,9 +14,14 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
+    "scripts/validate-011101-jade-sword.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "src/assets/blue-sky-dirt-road.png",
-    "src/config/version.js"
+    "src/assets/jade-sword.png",
+    "src/config/version.js",
+    "src/scenes/GameScene.js",
+    "src/skills/handlers/EntryArchetypeSkills.js",
+    "src/systems/FlyingSwordSystem.js",
+    "src/systems/JadeSwordView.js"
   ],
   "tests": [
     "scripts/validate-01044-flame-rework.mjs",
@@ -31,6 +36,8 @@
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01164-cozy-pixel-art.mjs"
+    "scripts/validate-01164-cozy-pixel-art.mjs",
+    "scripts/validate-01045-sword-rework.mjs",
+    "scripts/validate-011101-jade-sword.mjs"
   ]
 }
