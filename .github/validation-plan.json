@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.97 主角深蓝布料、红围巾与银灰剑刃。核对透明度、重开缓存、怪物配色和动作。",
+  "reason": "v0.11.98 正式模式波间去掉额外的 1.5 秒等待，保留清场结算、组末奖励和测试模式。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -15,13 +15,11 @@
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01197-hero-palette.mjs",
+    "scripts/validate-01128-three-wave-growth.mjs",
     "src/config/version.js",
-    "src/entities/createPlayer.js",
-    "src/entities/enemyPalette.js"
+    "src/systems/StageSystem.js"
   ],
   "tests": [
-    "scripts/validate-01164-cozy-pixel-art.mjs",
     "scripts/validate-01044-flame-rework.mjs",
     "scripts/validate-01048-visual-polish.mjs",
     "scripts/validate-01049-attached-visual-fix.mjs",
@@ -34,12 +32,8 @@
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01159-same-frame-melee.mjs",
-    "scripts/validate-01174-skill-art.mjs",
-    "scripts/validate-01193-fire-effects.mjs",
-    "scripts/validate-01195-enemy-walk.mjs",
-    "scripts/validate-01196-enemy-palette.mjs",
-    "scripts/validate-01197-hero-palette.mjs",
-    "scripts/validate-hero-grip.mjs"
+    "scripts/validate-01118-two-wave-shop-loop.mjs",
+    "scripts/validate-01119-wave-settlement.mjs",
+    "scripts/validate-01128-three-wave-growth.mjs"
   ]
 }

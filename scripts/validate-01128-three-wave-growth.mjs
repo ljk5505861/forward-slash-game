@@ -22,7 +22,8 @@ for(let group=1;group<=18;group++){
   const bossPrep=group%3===0,skillsBefore=skills.length,shopsBefore=shops.length;
   assert.equal(stage.isBossPrepGroup(),bossPrep);
   for(let wave=1;wave<=3;wave++){
-    time+=BALANCE.enemyPopulation.waveClearDelayMs;stage.update(time);
+    if(wave===1)stage.update(time);
+    assert.equal(stage.waveQueue[0]?.at,time,'normal wave is queued immediately after settlement');
     assert.equal(stage.currentWave,wave);assert.equal(stage.flowState,F.GROUP_COMBAT);
     assert.equal(stage.progressionWaveIndex(),(group-1)*3+wave-1);
     assert.match(scene.hud.stage,new RegExp(`第${wave}/3波`));
@@ -31,6 +32,7 @@ for(let group=1;group<=18;group++){
     time+=100000;stage.update(time);assert.equal(scene.enemies.length,stage.currentWaveSize);
     scene.enemies=[];stage.update(time);
     time+=WAVE_SETTLEMENT_MS-1;stage.update(time);
+    assert.equal(stage.currentWave,wave,'no early wave during death animation');
     assert.equal(skills.length,skillsBefore);assert.equal(shops.length,shopsBefore,'wait for corpse settlement');
     time++;stage.update(time);
     assert.equal(stage.completedWaveCount,(group-1)*3+wave);
