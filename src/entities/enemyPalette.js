@@ -34,20 +34,56 @@ export function gradeEnemyPixels(data,width,warrior){
   }
 }
 
+// Keep the hood blue even in shadow, with separate ramps for steel and leather.
+export function gradeHeroPixels(data){
+  for(let i=0;i<data.length;i+=4){
+    if(!data[i+3])continue;
+    const r=data[i],g=data[i+1],b=data[i+2];
+    if(r>b+25){
+      // Vermilion scarf, brass guard and amber eyes.
+      data[i]=r*1.22-24;
+      data[i+1]=g*1.14-27;
+      data[i+2]=b*.91-12;
+    }else if(b-g>32 && b-r>26){
+      data[i]=Math.max(15,g*.61-19);
+      data[i+1]=Math.max(25,g*1.24-34);
+      data[i+2]=b*1.15-29;
+    }else if(g>=92){
+      const steel=g*1.19-23;
+      data[i]=steel;
+      data[i+1]=steel+6;
+      data[i+2]=steel+10;
+    }else{
+      const shade=Math.max(15,g*.99-8);
+      data[i]=shade+(r>g+5?9:0);
+      data[i+1]=shade;
+      data[i+2]=shade+(b>r+15?10:2);
+    }
+  }
+}
+
+export function prepareHeroSheet(textures){
+  prepareSheet(textures,'duel-hero',gradeHeroPixels);
+}
+
 export function prepareEnemySheets(textures){
   for(const key of ['woodland','actor-grunt']){
-    if(!textures.exists(key))continue;
-    const image=textures.get(key).getSourceImage();
-    if(image instanceof HTMLCanvasElement)continue; // Reused across scene restarts.
-    const canvas=document.createElement('canvas');
-    canvas.width=image.width;
-    canvas.height=image.height;
-    const ctx=canvas.getContext('2d');
-    ctx.drawImage(image,0,0);
-    const pixels=ctx.getImageData(0,0,image.width,image.height);
-    gradeEnemyPixels(pixels.data,image.width,key==='actor-grunt');
-    ctx.putImageData(pixels,0,0);
-    textures.remove(key);
-    textures.addImage(key,canvas);
+    prepareSheet(textures,key,(pixels,width)=>gradeEnemyPixels(pixels,width,key==='actor-grunt'));
   }
+}
+
+function prepareSheet(textures,key,grade){
+  if(!textures.exists(key))return;
+  const image=textures.get?.(key)?.getSourceImage?.();
+  if(!image || image instanceof HTMLCanvasElement)return; // Reused across scene restarts.
+  const canvas=document.createElement('canvas');
+  canvas.width=image.width;
+  canvas.height=image.height;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(image,0,0);
+  const pixels=ctx.getImageData(0,0,image.width,image.height);
+  grade(pixels.data,image.width);
+  ctx.putImageData(pixels,0,0);
+  textures.remove(key);
+  textures.addImage(key,canvas);
 }

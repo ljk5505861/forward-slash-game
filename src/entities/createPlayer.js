@@ -1,3 +1,4 @@
+import { prepareHeroSheet } from './enemyPalette.js';
 import { attachMotion } from './duelMotion.js';
 export default function createPlayer(scene, cfg, groundTopY) {
   const player = scene.add
@@ -34,6 +35,7 @@ export default function createPlayer(scene, cfg, groundTopY) {
     .setOrigin(0.5, 1 - cfg.height / 2 / height)
     .setDepth(player.depth + 1);
   player.visual = visual;
+  prepareHeroSheet(scene.textures);
   const animate = attachMotion(scene,player,'hero');
   const scale = visual.scaleX;
   player.setFillStyle(0xffffff, 0).setStrokeStyle(0, 0x000000, 0);
