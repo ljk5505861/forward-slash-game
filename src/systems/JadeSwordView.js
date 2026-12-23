@@ -2,7 +2,10 @@
 const sheet = 'jade-sword'
 const lastImpact = new WeakMap()
 const mix = (a, b, t) => a + (b - a) * t
-const aim = (e) => ({ x: e.x - e.width * 0.23, y: e.y + e.height * 0.5 - (e.artHeight || e.height) * 0.43 })
+const aim = (e, position = e) => ({
+  x: position.x - e.width * 0.23,
+  y: position.y + e.height * 0.5 - (e.artHeight || e.height) * 0.43,
+})
 
 function restPose(s, sword, now) {
   const group = s.flyingSwords.swords.filter((q) => q.jade)
@@ -141,7 +144,7 @@ function drawImpact(g, f) {
     taper(g, x2, y2, m, n, r, c, 1)
   }
   const r = 14 + 44 * a,
-    d = f * f * 48
+    d = f * f * 14
   for (const [q, c] of [
     [5.8, ink],
     [4.3, mint],
@@ -164,7 +167,7 @@ export function attachJadeSword(s, sword) {
   const blade = s.add.image(0, 0, sheet, 0).setDepth(146)
   const aura = s.add.image(0, 0, sheet, 49).setDepth(145)
   const flash = s.add.graphics().setDepth(150)
-  let start, back, contact, impactTime, pose, lastTime
+  let start, back, contact, impact, pose, lastTime
   sword.jade = {
     aim,
     hit(point, target) {
@@ -172,9 +175,28 @@ export function attachJadeSword(s, sword) {
       contact = point
       if (lastImpact.get(target) === now) return
       lastImpact.set(target, now)
-      impactTime = now
+      impact = { time: now, target }
       flash.setPosition(point.x, point.y)
     },
+  }
+  // 敌人的行走插值在 postupdate 完成，后生成的敌人也要用本帧显示位置。
+  function followImpact() {
+    if (!impact) return
+    const { target, time } = impact
+    const elapsed = s.getGameplayTime() - time
+    const visual = target.visual ?? target
+    if (elapsed >= 183 || target.active === false || visual.active === false) {
+      // 击杀事件可能在伤害回调内销毁目标，首帧保留命中前的快照。
+      if (elapsed === 0) drawImpact(flash, 0)
+      else {
+        flash.clear()
+        impact = null
+      }
+      return
+    }
+    const point = aim(target, visual)
+    flash.setPosition(point.x, point.y)
+    drawImpact(flash, elapsed / 183)
   }
   function update() {
     const now = s.getGameplayTime()
@@ -185,13 +207,6 @@ export function attachJadeSword(s, sword) {
     const active = sword.state === 'attack' && sword.target
     pose ??= rest
     let roll = 0
-    if (impactTime != null) {
-      const f = (now - impactTime) / 183
-      if (f >= 1) {
-        flash.clear()
-        impactTime = null
-      } else drawImpact(flash, f)
-    }
     if (contact) {
       const origin = start ?? pose
       const angle = Math.atan2(contact.y - origin.y, Math.max(1, contact.x - origin.x))
@@ -270,8 +285,10 @@ export function attachJadeSword(s, sword) {
     silk.tick(x, y, angle, now, roll * 2 * Math.PI, active ? 1 : back ? 0.62 : 0, k)
   }
   s.events.on('postupdate', update)
+  s.events.on('prerender', followImpact)
   sword.view.once('destroy', () => {
     s.events.off('postupdate', update)
+    s.events.off('prerender', followImpact)
     sword.jade = null
     silk.remove()
     blade.destroy()

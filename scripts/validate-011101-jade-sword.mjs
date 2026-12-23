@@ -131,6 +131,7 @@ function setup({ mythic = false, mode = 'normal', four = false, distance = 240, 
     system.passiveUpdaters.forEach((f) => f());
     pool.update(t);
     scene.events.emit('postupdate');
+    scene.events.emit('prerender');
   }
   return {
     step,
@@ -146,6 +147,50 @@ function setup({ mythic = false, mode = 'normal', four = false, distance = 240, 
     blade: sprites.find((o) => o.depth === 146),
     flash: sprites.find((o) => o.key === 'impact'),
   };
+}
+{
+  const { step, scene, target, flash, hits, targets } = setup();
+  const other = { ...target, x: 810 };
+  targets.push(other);
+  step(0);
+  // Later waves register enemy interpolation after the sword's update.
+  target.visual = { active: true, x: target.x, y: target.y };
+  scene.events.on('postupdate', () => {
+    target.visual.x = target.x + 2;
+    target.visual.y = target.y - 1;
+  });
+  step(170);
+  const dx = -target.width * 0.23,
+    dy = target.height * 0.5 - target.height * 0.43;
+  for (const [t, x, y] of [
+    [186, 510, 878],
+    [215, 571, 842],
+    [255, 604, 858],
+    [310, 611, 878],
+  ]) {
+    target.x = x;
+    target.y = y;
+    other.x -= 50;
+    step(t);
+    assert.equal(flash.x, target.visual.x + dx, 'stays attached to the original walking or knocked-back enemy');
+    assert.ok(Math.abs(flash.y - target.visual.y - dy) < 1e-8);
+    assert.ok(flash.drawn);
+  }
+  assert.equal(hits.length, 1);
+  target.active = false;
+  step(320);
+  assert.ok(!flash.drawn, 'no stray impact on despawn');
+}
+{
+  const { step, target, flash } = setup();
+  step(0);
+  step(170);
+  const x = flash.x;
+  target.x += 25;
+  step(220);
+  assert.equal(flash.x, x + 25);
+  step(354);
+  assert.ok(!flash.drawn);
 }
 for (const distance of [85, 650]) {
   const { step, blade, flash, target, pool, hits } = setup({
@@ -213,6 +258,7 @@ for (const distance of [85, 650]) {
   assert.equal(system.passiveUpdaters.length, 0);
   assert.equal(textures.size, 0);
   assert.equal(scene.events.listenerCount('postupdate'), 0);
+  assert.equal(scene.events.listenerCount('prerender'), 0);
   assert.ok(sprites.every((x) => x.destroyed));
   EntrySwordSkill.bind(system);
   step(620);
