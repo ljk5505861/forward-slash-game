@@ -1,5 +1,5 @@
 {
-  "reason": "v0.11.98 正式模式波间额外等待从 1.5 秒缩短至 0.5 秒，保留清场结算、组末奖励和测试模式。",
+  "reason": "v0.11.99 更换蓝天远山、草皮与岩土贴图，保留现有地面高度、镜头滚动和战斗规则。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -15,9 +15,8 @@
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01128-three-wave-growth.mjs",
-    "src/config/version.js",
-    "src/systems/StageSystem.js"
+    "src/assets/blue-sky-dirt-road.png",
+    "src/config/version.js"
   ],
   "tests": [
     "scripts/validate-01044-flame-rework.mjs",
@@ -32,8 +31,6 @@
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01118-two-wave-shop-loop.mjs",
-    "scripts/validate-01119-wave-settlement.mjs",
-    "scripts/validate-01128-three-wave-growth.mjs"
+    "scripts/validate-01164-cozy-pixel-art.mjs"
   ]
 }
