@@ -140,7 +140,7 @@ function passiveUpdater(system, key, apply){
   const updater=()=>apply(system.getData(key),system.getLevel(key));
   system.passiveUpdaters.push(updater);
   updater();
-  return ()=>{};
+  return ()=>{ system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==updater); };
 }
 
 export const EntryFireballSkill={
@@ -274,12 +274,18 @@ export const EntryPoisonNeedleSkill={
 };
 
 export const EntrySwordSkill={
+  cleanup(system){
+    const pool=system.scene.flyingSwords;
+    pool?.getAll().filter(s=>s.ownerSkillId==='sword_wave').forEach(s=>pool.removeSword(s.id,'skillRemoved'));
+  },
   bind(system){
     const states=new Map();
-    const hitTarget=(target,stats)=>{
+    const hitTarget=(sword,target,stats)=>{
       const s=system.scene;
       if(!target||!s.targeting.valid(target)) return false;
+      const point=sword.jade?.aim(target);
       const damaged=s.combatSystem.damageEnemy(target,stats.damage,{source:'skill',skillId:'sword_wave',tags:SKILLS.sword_wave.tags,allowLifeSteal:false,noKnockback:true,canCrit:true,bonusCritChance:stats.critChance,bonusCritMultiplier:stats.critMultiplierBonus});
+      if(damaged && point) sword.jade?.hit(point,target);
       if(damaged) applyElementalSouls(system,target,stats,'sword_wave',false);
       return damaged;
     };
@@ -306,10 +312,10 @@ export const EntrySwordSkill={
         if(!target){ chain.returning=true; chain.returnDoneAt=now+260; s.flyingSwords.returnToOrbit(sword.id); return; }
         if(sword.target!==target) s.flyingSwords.markAttack(sword.id,target,{skillId:'sword_wave',mythic:true});
         const arrived=sword.view?Math.hypot(sword.view.x-target.x,sword.view.y-(target.y-48))<=42*stats.glowSize:true;
-        if(arrived){ if(!chain.hit.has(target)){ hitTarget(target,stats); chain.hit.add(target); } chain.index+=1; }
+        if(arrived){ if(!chain.hit.has(target)){ hitTarget(sword,target,stats); chain.hit.add(target); } chain.index+=1; }
         return;
       }
-      if(sword.attackEndsAt&&now>=sword.attackEndsAt){ hitTarget(sword.target,stats); sword.attackEndsAt=0; s.flyingSwords.returnToOrbit(sword.id); }
+      if(sword.attackEndsAt&&now>=sword.attackEndsAt){ hitTarget(sword,sword.target,stats); sword.attackEndsAt=0; s.flyingSwords.returnToOrbit(sword.id); }
       if(now<state.readyAt||sword.state==='attack') return;
       if(stats.mythic){
         const targets=s.targeting.all().filter(e=>e.active&&!e.isDefeated);

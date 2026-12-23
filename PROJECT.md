@@ -15,7 +15,7 @@ main.js 载入 config/gameConfig.js，使用 Phaser Canvas、Arcade 物理和 FI
 | 选敌、移动、命中 | systems/ 下的 TargetingSystem.js、MovementSystem.js、CombatSystem.js、StatusEffectSystem.js | validate-01159-same-frame-melee.mjs |
 | 角色、敌人动作 | entities/ 下的 createPlayer.js、createEnemy.js、duelMotion.js、enemyMotion.js、enemyPalette.js。特殊行为查 enemies/behaviors/ | validate-hero-grip.mjs，另看实速和逐帧回放 |
 | 技能、三选一、遗物 | systems/ 下的 SkillSystem.js、UpgradeSystem.js、ArtifactSystem.js，ui/ 下的 UpgradePanel.js、ArtifactRewardPanel.js | validate-selection-ui.mjs、validate-01175-relics.mjs |
-| 御剑 | skills/handlers/EntryArchetypeSkills.js 搜 sword_wave，跟到 systems/FlyingSwordSystem.js 和 CombatSystem.js | validate-01045-sword-rework.mjs，另核对命中帧 |
+| 御剑 | skills/handlers/EntryArchetypeSkills.js 搜 sword_wave，跟到 systems/FlyingSwordSystem.js 和 CombatSystem.js，正式模式表现见 systems/JadeSwordView.js | validate-01045-sword-rework.mjs、validate-011101-jade-sword.mjs，另核对命中帧 |
 
 ## 排查例子
 
