@@ -72,10 +72,9 @@ export default class StageSystem{
       this.completedWaveCount=this.groupIndex*this.wavesPerGroup()+this.currentWave;
       if(this.currentWave>=this.wavesPerGroup()) return this.finishGroup();
       this.waveSpawnFinished=false;
-      if(this.scene.runMode==='normal') return this.queueGroupWave(time);
-      if(this.currentWave===2) return this.showMidGroupSkillReward();
+      if(this.scene.runMode!=='normal'&&this.currentWave===2) return this.showMidGroupSkillReward();
       this.waveState='waitingNextWave';
-      this.nextWaveAt=time+this.scene.balance.enemyPopulation.waveClearDelayMs;
+      this.nextWaveAt=time+(this.scene.runMode==='normal'?500:this.scene.balance.enemyPopulation.waveClearDelayMs);
       return;
     }
     if(this.waveState==='waitingNextWave'&&time<this.nextWaveAt) return;

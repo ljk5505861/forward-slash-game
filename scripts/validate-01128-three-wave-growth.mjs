@@ -22,8 +22,14 @@ for(let group=1;group<=18;group++){
   const bossPrep=group%3===0,skillsBefore=skills.length,shopsBefore=shops.length;
   assert.equal(stage.isBossPrepGroup(),bossPrep);
   for(let wave=1;wave<=3;wave++){
-    if(wave===1)stage.update(time);
-    assert.equal(stage.waveQueue[0]?.at,time,'normal wave is queued immediately after settlement');
+    if(wave>1){
+      time+=499;stage.update(time);
+      assert.equal(stage.currentWave,wave-1);
+      assert.equal(stage.waveQueue.length,0);
+      time++;
+    }
+    stage.update(time);
+    assert.equal(stage.waveQueue[0]?.at,time,'normal wave is queued 500ms after settlement');
     assert.equal(stage.currentWave,wave);assert.equal(stage.flowState,F.GROUP_COMBAT);
     assert.equal(stage.progressionWaveIndex(),(group-1)*3+wave-1);
     assert.match(scene.hud.stage,new RegExp(`第${wave}/3波`));
