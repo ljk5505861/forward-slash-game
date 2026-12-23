@@ -39,7 +39,8 @@ class Sprite extends EventEmitter {
   setOrigin() {
     return this;
   }
-  setAlpha() {
+  setAlpha(value) {
+    this.alpha = value;
     return this;
   }
   setStrokeStyle() {
@@ -48,12 +49,14 @@ class Sprite extends EventEmitter {
   fillStyle() {
     return this;
   }
-  fillTriangle() {
+  fillTriangle(x) {
+    this.reach = Math.max(this.reach ?? 0, x);
     this.drawn = true;
     return this;
   }
   clear() {
     this.drawn = false;
+    this.reach = 0;
     return this;
   }
   destroy() {
@@ -166,7 +169,7 @@ function setup({ mythic = false, mode = 'normal', four = false, distance = 240, 
     [186, 510, 878],
     [215, 571, 842],
     [255, 604, 858],
-    [310, 611, 878],
+    [275, 611, 878],
   ]) {
     target.x = x;
     target.y = y;
@@ -178,17 +181,25 @@ function setup({ mythic = false, mode = 'normal', four = false, distance = 240, 
   }
   assert.equal(hits.length, 1);
   target.active = false;
-  step(320);
+  step(280);
   assert.ok(!flash.drawn, 'no stray impact on despawn');
 }
 {
   const { step, target, flash } = setup();
   step(0);
   step(170);
+  assert.equal(flash.reach, 58, 'full strike on the damage frame');
+  assert.equal(flash.alpha, 1);
   const x = flash.x;
   target.x += 25;
   step(220);
   assert.equal(flash.x, x + 25);
+  assert.ok(flash.alpha < 1 && flash.alpha > 0);
+  assert.ok(flash.reach < 58 && flash.reach > 0);
+  step(289);
+  assert.ok(flash.drawn);
+  step(290);
+  assert.ok(!flash.drawn, 'ends at 120 ms');
   step(354);
   assert.ok(!flash.drawn);
 }

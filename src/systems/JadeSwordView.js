@@ -129,21 +129,23 @@ function taper(g, x, y, xx, yy, w, c, a) {
     v = (-(xx - x) * w) / d
   g.fillStyle(c, a).fillTriangle(x, y, xx + u, yy + v, xx - u, yy - v)
 }
+const impactDurationMs = 120
+
 function drawImpact(g, f) {
   const ink = 0x155655,
     mint = 0x8be4ca,
     pale = 0xf4ffed
   g.clear()
-  const w = Math.pow(1 - f, 1.5),
-    a = 1 - (1 - f) ** 3
-  g.setAlpha(1 - f * f)
+  // 命中首帧完整展开，主剑痕收短，碎光继续向外散开。
+  const w = (1 - f) ** 1.25
+  g.setAlpha(1 - f)
   const stroke = (x1, y1, x2, y2, r, c) => {
     const m = x1 * 0.59 + x2 * 0.41,
       n = y1 * 0.59 + y2 * 0.41
     taper(g, x1, y1, m, n, r, c, 1)
     taper(g, x2, y2, m, n, r, c, 1)
   }
-  const r = 14 + 44 * a,
+  const r = 58 - 16 * f,
     d = f * f * 14
   for (const [q, c] of [
     [5.8, ink],
@@ -152,10 +154,10 @@ function drawImpact(g, f) {
   ])
     stroke(-14 + d, 0, r, 0, q * w, c)
   for (let j of [-1, 1]) {
-    stroke(1 + 40 * f, j * 2, 10 + 36 * a, j * (5 + 7 * a), 2.15 * w, mint)
+    stroke(1 + 32 * f, j * 2, 43 + 5 * f, j * (11 + 4 * f), 2.15 * w, mint)
     for (let i = 0; i < 3; i++) {
-      const xx = (12 + i * 12) * a + 5,
-        yy = j * (6 + (2 - i) * 8) * a
+      const xx = 14 + i * 12 + 12 * f,
+        yy = j * (5 + (2 - i) * 6) * (1 + 0.6 * f)
       taper(g, xx + 9 * w, yy + j * 4 * w, xx, yy, 2 * w, i === 1 ? mint : pale, 1)
     }
   }
@@ -185,7 +187,7 @@ export function attachJadeSword(s, sword) {
     const { target, time } = impact
     const elapsed = s.getGameplayTime() - time
     const visual = target.visual ?? target
-    if (elapsed >= 183 || target.active === false || visual.active === false) {
+    if (elapsed >= impactDurationMs || target.active === false || visual.active === false) {
       // 击杀事件可能在伤害回调内销毁目标，首帧保留命中前的快照。
       if (elapsed === 0) drawImpact(flash, 0)
       else {
@@ -196,7 +198,7 @@ export function attachJadeSword(s, sword) {
     }
     const point = aim(target, visual)
     flash.setPosition(point.x, point.y)
-    drawImpact(flash, elapsed / 183)
+    drawImpact(flash, elapsed / impactDurationMs)
   }
   function update() {
     const now = s.getGameplayTime()
