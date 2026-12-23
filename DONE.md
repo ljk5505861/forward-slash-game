@@ -1,0 +1,28 @@
+# 最近变更
+
+首次整理以 main 的 4298c26 为准。下表按 PR 倒序列出最近 20 条合并记录，含一次合到其他分支的记录。查看具体测试、限制和手机待验项请打开相应 PR。合并状态不等于手机验收通过。
+
+| PR | 变更 | 后续状态 |
+| --- | --- | --- |
+| [#293](https://github.com/ljk5505861/forward-slash-game/pull/293) | v0.11.100 保留远山背景，恢复原版土路 | 原 PR 报告构建和 13 项专项通过，全套有 82 项历史失败，无新增。手机拼接待复核 |
+| [#292](https://github.com/ljk5505861/forward-slash-game/pull/292) | v0.11.99 更新蓝天远山、草皮和岩土地面 | 地面部分被 #293 撤回 |
+| [#291](https://github.com/ljk5505861/forward-slash-game/pull/291) | v0.11.98 正式模式组内下一波提前 1 秒生成 | 详见原 PR |
+| [#290](https://github.com/ljk5505861/forward-slash-game/pull/290) | v0.11.97 主角配色与怪物 B 版统一，减弱紫调 | 详见原 PR |
+| [#289](https://github.com/ljk5505861/forward-slash-game/pull/289) | v0.11.96 正式模式全部 23 种怪物按 B 版加深配色、减弱紫调 | 详见原 PR |
+| [#288](https://github.com/ljk5505861/forward-slash-game/pull/288) | v0.11.95 修复普通怪物行走顿挫和战士换步跳动 | 详见原 PR |
+| [#287](https://github.com/ljk5505861/forward-slash-game/pull/287) | v0.11.94 将临时技能刷新按钮补入主分支 | 临时测试，见待办 |
+| [#286](https://github.com/ljk5505861/forward-slash-game/pull/286) | v0.11.94 临时测试用技能三选一刷新 | 仅合入火系分支，主线见 #287 |
+| [#285](https://github.com/ljk5505861/forward-slash-game/pull/285) | v0.11.93 火球、火种、燃爆、太阳与统一灼烧特效 | 详见原 PR |
+| [#284](https://github.com/ljk5505861/forward-slash-game/pull/284) | v0.11.92 修复角色面板误开战、收剑缺损，区分放松与战斗站姿 | 原 PR 报告触屏模拟及挥剑六帧检查通过 |
+| [#283](https://github.com/ljk5505861/forward-slash-game/pull/283) | 开发流程：按改动范围实测、复查动作和交互、修复后复测 | 仅流程更新 |
+| [#282](https://github.com/ljk5505861/forward-slash-game/pull/282) | v0.11.90 主界面出发、追击步态、挥剑和全体角色比例 | 详见原 PR |
+| [#281](https://github.com/ljk5505861/forward-slash-game/pull/281) | v0.11.89 采用原图怪物、恢复蓝天土路和原场景一键开战 | 背景后续见 #292、#293 |
+| [#280](https://github.com/ljk5505861/forward-slash-game/pull/280) | v0.11.88 蓝雾森林、兜帽剑士和 23 种敌方造型 | 场景和造型后续见 #281 |
+| [#279](https://github.com/ljk5505861/forward-slash-game/pull/279) | v0.11.87：撤销 #278，恢复上一版主角 | 详见原 PR |
+| [#278](https://github.com/ljk5505861/forward-slash-game/pull/278) | v0.11.86：接入 B 款主角原版站立与走路帧 | 已由 #279 撤回 |
+| [#277](https://github.com/ljk5505861/forward-slash-game/pull/277) | v0.11.85 主角与普通战士试用 B 风格逐帧动画 | 详见原 PR |
+| [#276](https://github.com/ljk5505861/forward-slash-game/pull/276) | v0.11.84 保留新版造型和动作，恢复旧版怪物比例与像素画风 | 详见原 PR |
+| [#275](https://github.com/ljk5505861/forward-slash-game/pull/275) | v0.11.83 普通模式全 23 种怪物外观、体型、攻击与技能动作 | 详见原 PR |
+| [#274](https://github.com/ljk5505861/forward-slash-game/pull/274) | v0.11.82 怪物出手与攻击判定同步，护盾吸收也显示攻击 | 详见原 PR |
+
+后续按 [交接规则](AGENTS.md) 维护。记录版本或分支、变更、验证结果、未验项和 PR 或提交。更早历史可查 [合并记录](https://github.com/ljk5505861/forward-slash-game/pulls?q=is%3Apr+is%3Amerged)。
