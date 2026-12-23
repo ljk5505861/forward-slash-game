@@ -21,6 +21,7 @@
     "src/entities/enemyPalette.js"
   ],
   "tests": [
+    "scripts/validate-01164-cozy-pixel-art.mjs",
     "scripts/validate-01044-flame-rework.mjs",
     "scripts/validate-01048-visual-polish.mjs",
     "scripts/validate-01049-attached-visual-fix.mjs",

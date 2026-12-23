@@ -74,8 +74,8 @@ export function prepareEnemySheets(textures){
 
 function prepareSheet(textures,key,grade){
   if(!textures.exists(key))return;
-  const image=textures.get(key).getSourceImage();
-  if(image instanceof HTMLCanvasElement)return; // Reused across scene restarts.
+  const image=textures.get?.(key)?.getSourceImage?.();
+  if(!image || image instanceof HTMLCanvasElement)return; // Reused across scene restarts.
   const canvas=document.createElement('canvas');
   canvas.width=image.width;
   canvas.height=image.height;
