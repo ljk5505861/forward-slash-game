@@ -12,6 +12,7 @@
 - For subsequent programming tasks, use the `stop-that-shit` skill by default. Avoid excessive defensive programming, unnecessary abstractions, and redundant verification; retain necessary validation and required checks, and reuse still-valid verification results.
 
 ## 项目交接
+涉及 2D 奖励、战斗反馈、角色动画或光照时，先查 [2D 游戏开发资料库](docs/2d-game-reference.md) 对应小节。按采用状态区分现行规则和备选实验。
 
 1. 开始时核对最新 main、当前分支差异、package.json 和 src/config/version.js。读 [方向](GOAL.md)、[待办](TODO.md) 和 [代码地图](PROJECT.md) 的相关部分，按任务查 [决定](DECISIONS.md)、[最近变更](DONE.md) 与相关目录规则。开发流程见 [.agents/skills/forward-slash-game-dev/SKILL.md](.agents/skills/forward-slash-game-dev/SKILL.md)。
 2. 用户最新明确要求决定目标，当前分支源码说明实际行为。记录冲突时先查对应代码和 PR 的目标分支。预览、旧文档、历史待办都不授权额外改动。

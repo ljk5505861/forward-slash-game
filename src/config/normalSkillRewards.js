@@ -1,8 +1,9 @@
+import { BUILD_TAGS } from './tags.js';
 import { SKILLS } from './skills.js';
 import { weightedPick } from '../utils/rewardWeighting.js';
 
 // Only normal runs use this table. Percentages are conditional on a new-skill
-// choice; upgrades keep their existing weights and bypass rarity restrictions.
+// choice; upgrades bypass rarity restrictions.
 export const NORMAL_SKILL_RARITY_TIERS = Object.freeze([
   { minLevel:1, weights:{COMMON:70,FINE:25,RARE:5,EPIC:0,LEGENDARY:0,MYTHIC:0} },
   { minLevel:4, weights:{COMMON:45,FINE:30,RARE:20,EPIC:5,LEGENDARY:0,MYTHIC:0} },
@@ -16,31 +17,64 @@ export function normalSkillRarityWeights(level){
   return NORMAL_SKILL_RARITY_TIERS.findLast(tier=>safeLevel>=tier.minLevel).weights;
 }
 
-export function rollNormalSkillCandidates(candidates,level,{random=Math.random,count=3}={}){
-  const weights=normalSkillRarityWeights(level);
-  let pool=candidates.filter(option=>option.type==='skillLevel'||weights[SKILLS[option.skillId]?.rarity]>0);
-  const picked=[];
-  while(pool.length&&picked.length<count){
-    const upgrades=pool.filter(option=>option.type==='skillLevel');
-    const fresh=pool.filter(option=>option.type==='newSkill');
-    // Keep the existing candidate weights for upgrade vs acquisition decisions.
-    const groups=[{kind:'upgrade',weight:upgrades.reduce((sum,o)=>sum+o.weight,0)},
-      {kind:'new',weight:fresh.reduce((sum,o)=>sum+o.weight,0)}].filter(group=>group.weight>0);
-    if(!groups.length) break;
-    const group=weightedPick(groups,{random});
-    let choice;
-    if(group.kind==='upgrade') choice=weightedPick(upgrades,{random});
-    else {
-      // Empty/exhausted rarities are omitted and the remaining weights normalize.
-      const rarities=Object.entries(weights).filter(([rarity,weight])=>weight>0&&fresh.some(o=>SKILLS[o.skillId]?.rarity===rarity))
-        .map(([rarity,weight])=>({rarity,weight}));
-      const rarity=weightedPick(rarities,{random});
-      if(!rarity) break;
-      choice=weightedPick(fresh.filter(o=>SKILLS[o.skillId]?.rarity===rarity.rarity),{random});
+// Per draw, before pool exhaustion and the existing full-slot guarantee.
+const upgradeChances = [0, .15, .25, .35, .50, .65, .85];
+
+export function qualityTarget(level){
+  if(level >= 10) return ['LEGENDARY','MYTHIC'];
+  return [level >= 4 ? 'EPIC' : 'RARE'];
+}
+
+function pickRarity(fresh, weights, target, misses, random){
+  const available = Object.entries(weights)
+    .filter(([rarity,weight])=>weight && fresh.some(o=>SKILLS[o.skillId].rarity===rarity))
+    .map(([rarity,weight])=>({rarity,weight}));
+  if(misses){
+    const high = available.filter(o=>target.includes(o.rarity));
+    const low = available.filter(o=>!target.includes(o.rarity));
+    const sum = list=>list.reduce((total,o)=>total+o.weight,0);
+    if(high.length && low.length){
+      const chance = sum(high)/sum(available) + .05*Math.min(4,misses);
+      return weightedPick(random()<chance ? high : low,{random}).rarity;
     }
-    if(!choice) break;
+  }
+  return weightedPick(available,{random}).rarity;
+}
+
+export function rollNormalSkillCandidates(candidates,level,{random=Math.random,count=3,skills=[],misses=0}={}){
+  const weights=normalSkillRarityWeights(level);
+  const target=qualityTarget(level);
+  const owned=new Map();
+  for(const {id} of skills){
+    for(const tag of SKILLS[id]?.tags || []){
+      if(BUILD_TAGS.includes(tag)) owned.set(tag,(owned.get(tag)||0)+1);
+    }
+  }
+  // Count locked members too. A level gate must not make a partial build complete.
+  const missing=new Set(candidates.filter(o=>o.type==='newSkill').flatMap(o=>SKILLS[o.skillId].tags));
+  const complete=[...owned.keys()].filter(tag=>!missing.has(tag));
+  const upgradeChance=upgradeChances[Math.min(6,skills.length)];
+  let pool=candidates.filter(o=>o.type==='skillLevel'||weights[SKILLS[o.skillId].rarity]>0);
+  pool=pool.map(o=>{
+    const tags=SKILLS[o.skillId].tags;
+    const matches=Math.max(0,...tags.map(tag=>owned.get(tag)||0));
+    const factor=o.type==='newSkill' ? Math.min(7,1+2*matches)
+      : complete.some(tag=>tags.includes(tag)) ? 2 : 1;
+    return {...o,weight:o.weight*factor};
+  });
+  const picked=[];
+  while(pool.length && picked.length<count){
+    const upgrades=pool.filter(o=>o.type==='skillLevel');
+    const fresh=pool.filter(o=>o.type==='newSkill');
+    let choice;
+    if(!fresh.length || (upgrades.length && random()<upgradeChance)){
+      choice=weightedPick(upgrades,{random});
+    }else{
+      const rarity=pickRarity(fresh,weights,target,misses,random);
+      choice=weightedPick(fresh.filter(o=>SKILLS[o.skillId].rarity===rarity),{random});
+    }
     picked.push(choice);
-    pool=pool.filter(option=>option.skillId!==choice.skillId);
+    pool=pool.filter(o=>o.skillId!==choice.skillId);
   }
   return picked;
 }
