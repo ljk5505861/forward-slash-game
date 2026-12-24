@@ -10,7 +10,7 @@ const enemy=x=>({x,y:880,height:80,artHeight:80,hp:200});
 let enemies=[90,370,475,580].map(enemy);
 const images=[];
 function image(x,y,key,name){
-  const o={x,y,frame:{name},active:true,setDepth(){return this},setOrigin(){return this},setScale(){return this},
+  const o={x,y,frame:{name},active:true,setDepth(){return this},setOrigin(){return this},setScale(sx,sy=sx){this.scaleX=sx;this.scaleY=sy;return this},
     setAlpha(){return this},setRotation(){return this},setFrame(name){this.frame.name=name;return this},
     setPosition(x,y){this.x=x;this.y=y;return this},setVisible(v){this.visible=v;return this},destroy(){this.active=false}};
   images.push(o);
@@ -44,6 +44,7 @@ assert.equal(enemies[1].hp,200);
 advance(1010);
 assert.equal(newcomer.hp,186);
 assert.equal(zone.x,475);
+assert.equal(zone.scaleX,0.7);
 advance(3961);
 assert.ok(!zone.active);
 enemies=[];
@@ -99,6 +100,18 @@ for(let i=0;i<2;i++){
   assert.ok(suns.every(o=>!o.active));
   assert.equal(system.passiveUpdaters.length,0);
 }
+enemies=[enemy(500)];
+BurnBurstSkill.cast(system,cfg,cfg.levels[8],9,{castId:5});
+assert.equal(images.at(-1).scaleX,0.7);
+enemies.push(enemy(688),enemy(689));
+advance(5560);
+assert.deepEqual(enemies.map(e=>e.hp),[187,187,200]);
+advance(5710);
+assert.equal(images.at(-1).scaleX,(188/105)*0.7);
+fx.burst('ignite','ring',500,880);
+assert.equal(images.at(-1).scaleX,0.7);
+fx.burst('fireball','impact',500,880);
+assert.equal(images.at(-1).scaleX,1);
 fx.fireball(enemy(510));
 shutdown();
 assert.equal(fx.running.size,0);

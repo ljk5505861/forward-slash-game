@@ -72,7 +72,7 @@ export class FireEffects {
   }
 
   burst(owner, name, x, y, scale = 1) {
-    const image = this.image(name, x, y).setScale(scale);
+    const image = this.image(name, x, y).setScale(name === 'ring' ? scale * 0.7 : scale);
     const [, , , count, fps] = clips[name];
     this.play(owner, image, (1000 * count) / fps, (_, ms) => pose(image, name, ms));
   }
@@ -138,7 +138,7 @@ export class FireEffects {
     const { player } = this.scene;
     const sx = player.x + 30,
       sy = player.y + player.height / 2 - 63;
-    const bomb = this.image('bomb', sx, sy).setOrigin(80 / 120, 0.5);
+    const bomb = this.image('bomb', sx, sy).setOrigin(80 / 120, 0.5).setScale(0.7);
     this.play(
       'burn_burst',
       bomb,
@@ -152,7 +152,7 @@ export class FireEffects {
         this.play('burn_burst', fire, duration, (_, ms) => {
           pose(fire, 'zone', ms);
           fire
-            .setScale((radius / 105) * Math.min(1, 0.14 + ms / 150), 1)
+            .setScale((radius / 105) * 0.7 * Math.min(1, 0.14 + ms / 150), 1)
             .setAlpha(Math.min(1, (duration - ms) / 180));
         });
       },
