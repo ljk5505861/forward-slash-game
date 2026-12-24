@@ -1,10 +1,11 @@
+import { neutronStarScreenPosition } from '../src/skills/handlers/CelestialFlowSkills.js';
 import assert from 'node:assert/strict';
 import { GAME_VERSION } from '../src/config/version.js';
 import { TAGS, BUILD_TAGS } from '../src/config/tags.js';
 import { SKILL_HANDLERS } from '../src/skills/handlers/index.js';
 import { SKILLS } from '../src/config/skills.js';
 import pkg from '../package.json' with { type:'json' };
-assert.equal(GAME_VERSION,'0.11.49'); assert.equal(pkg.version,'0.11.49'); assert.equal(Object.keys(SKILLS).length,50);
+assert.equal(GAME_VERSION,'0.11.107'); assert.equal(pkg.version,'0.11.107'); assert.equal(Object.keys(SKILLS).length,50);
 assert.equal(Object.values(SKILLS).filter(s=>s.rarity==='MYTHIC').length,10);
 for (const id of ['solar_flame','myriad_afterimage','poison_king','lightning_tribulation','black_hole','neutron_star','white_dwarf']) assert.equal(SKILLS[id].rarity,'MYTHIC');
 assert.equal(TAGS.BUILD_CELESTIAL,'buildCelestial'); assert(BUILD_TAGS.includes(TAGS.BUILD_CELESTIAL));
@@ -20,6 +21,6 @@ assert.deepEqual(SKILLS.white_dwarf.levels.map(x=>x.guardCharges),[1,1,1,1,1,1,1
 for (const id of ['solar_flame','black_hole','neutron_star','white_dwarf']) { assert(SKILLS[id].tags.includes(TAGS.CELESTIAL),id); assert(SKILLS[id].tags.includes(TAGS.BUILD_CELESTIAL),id); }
 assert(SKILLS.solar_flame.tags.includes(TAGS.FIRE)); assert(SKILLS.solar_flame.tags.includes(TAGS.BUILD_FIRE));
 assert(SKILLS.black_hole.tags.includes(TAGS.GRAVITY)); assert(SKILLS.black_hole.tags.includes(TAGS.BUILD_GRAVITY));
-assert.equal((720*.15+720/2)/2,234);
+assert.equal(neutronStarScreenPosition({}).x,270);
 assert.match(SKILLS.neutron_star.description,/两次单体脉冲/); assert.match(SKILLS.white_dwarf.description,/护体/);
 console.log('v0.11.1 celestial flow config validation passed');
