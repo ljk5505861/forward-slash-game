@@ -7,13 +7,13 @@ const aim = (e, position = e) => ({
   y: position.y + e.height * 0.5 - (e.artHeight || e.height) * 0.43,
 })
 
-function restPose(s, sword, now) {
+function restPose(s, sword, now, k) {
   const group = s.flyingSwords.swords.filter((q) => q.jade)
   const row = group.indexOf(sword) - (group.length - 1) / 2
-  // 720 宽画面中，剑心位于 x=48，剑匣在 x=119。整列同步浮动。
+  // 剑尾含飘带最长约 66 像素。按原尺寸留出左侧空间，整列悬在剑匣和血条上方。
   return {
-    x: s.player.x - 132,
-    y: s.player.y - 14 + row * 30 + Math.sin(now * 0.004) * 0.75,
+    x: s.player.x - 170 + 67 * k,
+    y: s.player.y - 143 + row * 36 + Math.sin(now * 0.004) * 0.75,
     angle: 0.07,
   }
 }
@@ -46,7 +46,7 @@ function swordSilk(s, id) {
         Z = 0
       const pts = [],
         N = 18,
-        len = (q < 0 ? 18 : 20) / N
+        len = (q < 0 ? 23 : 26) / N
       for (let j = 0; j <= N; j++) {
         const u = j / N,
           delayed = t - 6.4 * u + q * 0.55
@@ -241,8 +241,8 @@ export function attachJadeSword(s, sword) {
     const now = s.getGameplayTime()
     if (lastTime === now && !contact) return
     lastTime = now
-    const rest = restPose(s, sword, now),
-      k = Math.min(.68, .6 * sword.bodyScale)
+    const k = sword.jade.displayScale ?? sword.bodyScale
+    const rest = restPose(s, sword, now, k)
     const active = sword.state === 'attack' && sword.target
     pose ??= rest
     let roll = 0
@@ -326,7 +326,7 @@ export function attachJadeSword(s, sword) {
       blade.setPosition(x, y).setScale(k)
       aura
         .setFrame(49 + (Math.floor(now / 34) % 36))
-        .setScale(1.1 * k, k)
+        .setScale(1.1 * sword.glowScale, sword.glowScale)
         .setPosition(x + 16 * Math.cos(angle) * k, y + 16 * Math.sin(angle) * k)
         .setRotation(angle)
     }

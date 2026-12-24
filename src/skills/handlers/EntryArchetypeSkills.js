@@ -3,7 +3,7 @@ import { SKILLS } from '../../config/skills.js';
 import { TAGS } from '../../config/tags.js';
 import { CombatEvents } from '../../core/CombatEvents.js';
 import { StatusEffects } from '../../systems/StatusEffectSystem.js';
-import { applyElementalSouls, mainSwordStats } from './SwordFlowState.js';
+import { applyElementalSouls, mainSwordStats, swordLevelBonuses } from './SwordFlowState.js';
 
 const nineLevels = (values, build, milestones={}) => values.map((value, index) => ({
   ...build(value, index + 1),
@@ -34,7 +34,7 @@ const configs = {
     ],([swords,damage,attackIntervalMs],level)=>({ swords,damage,attackIntervalMs,desc:level===1?'召出1把常驻主剑自动攻击。':'强化主剑，神话品质化为金剑。' }),{
       3:'御剑迅捷：主剑飞行速度提高25%，攻击间隔缩短15%',
       6:'剑意锋芒：主剑暴击率+15%，暴击伤害+50%',
-      9:'剑威大成：主剑最终伤害+50%，剑体与剑光倍率+30%（影响继承，显示尺寸有上限）'
+      9:'剑威大成：主剑最终伤害+50%，剑体与剑光尺寸+30%'
     })
   },
   poison_cloud: {
@@ -299,7 +299,10 @@ export const EntrySwordSkill={
       const now=s.getGameplayTime(), stats=mainSwordStats(system,data);
       if(hasRelic(s,'ringing_sword_bell')) stats.intervalMs/=2;
       owned.forEach(sword=>{ if(!states.has(sword.id)) states.set(sword.id,{readyAt:0,chain:null}); const state=states.get(sword.id);
-      if(sword.jade) sword.jade.mythic=stats.mythic;
+      if(sword.jade){
+        sword.jade.mythic=stats.mythic;
+        sword.jade.displayScale=stats.mythic ? swordLevelBonuses(level).bodySize : stats.bodySize;
+      }
       if(sword){ sword.flightSpeed=stats.speed; sword.bodyScale=stats.bodySize; sword.glowScale=stats.glowSize; s.flyingSwords.applySwordVisualScale?.(sword.id,stats.bodySize,stats.glowSize); }
       if(state.chain){
         const chain=state.chain;

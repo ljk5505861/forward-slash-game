@@ -163,34 +163,39 @@ function setup({ mythic = false, mode = 'normal', four = false, idle = false, di
     const rows = sprites.filter(o => o.depth === 146);
     assert.equal(rows.length, count);
     for (const [i, row] of rows.entries()) {
-      assert.equal(row.x - scene.player.x, -132);
-      assert.equal(row.y - scene.player.y, -14 + (i - (count - 1) / 2) * 30);
+      assert.equal(row.x - scene.player.x, -103);
+      assert.equal(row.y - scene.player.y, -143 + (i - (count - 1) / 2) * 36);
     }
   }
   pool.reset();
 }
-{
+for (const level of [1, 9]) {
   const { scene, pool, step, sprites, system, blade, textures } = setup({ idle: true, four: true });
-  system.getLevel = id => id === 'sword_wave' ? 9 : 0;
+  system.getLevel = id => id === 'sword_wave' ? level : 0;
   const flow = getSwordFlowState(system);
-  flow.effectiveSouls = 36;
-  step(0);
-  const epicScale = blade.scaleX;
+  const normalScale = level === 9 ? 1.3 : 1;
+  for (const [souls, size] of [[0, 1], [12, 1.15], [36, 1.4]]) {
+    flow.effectiveSouls = souls;
+    step(souls);
+    assert.equal(blade.scaleX, normalScale * size);
+    assert.ok(180 + blade.x - scene.player.x - 66 * blade.scaleX > 0);
+  }
   flow.effectiveSouls = 80;
-  step(16);
+  step(48);
   const gold = sprites.filter(o => o.key === 'impact' && o.depth === 146);
   assert.equal(gold.length, 4);
   assert.equal(blade.visible, false);
-  for (let t = 32; t < 1800; t += 16) {
+  for (let t = 64; t < 1800; t += 16) {
     step(t);
     for (const [i, sword] of gold.entries()) {
       const x = 180 + sword.x - scene.player.x;
-      assert.ok(sword.drawn && sword.scaleX === epicScale);
-      assert.ok(x - 66 * sword.scaleX > 0 && x + 49 * sword.scaleX < 82);
-      assert.ok(Math.abs(sword.y - gold[0].y - i * 30) < 1e-6);
+      assert.ok(sword.drawn && sword.scaleX === normalScale);
+      assert.ok(x - 66 * sword.scaleX > 0 && x + 49 * sword.scaleX < 720);
+      assert.ok(sword.y + 13 * sword.scaleX < scene.player.y - 70, 'above health bar and sheath');
+      assert.ok(Math.abs(sword.y - gold[0].y - i * 36) < 1e-6);
     }
   }
-  assert.equal(pool.swords[0].glowScale, 2.6);
+  assert.equal(pool.swords[0].glowScale, 2 * normalScale);
   pool.reset();
   assert.ok(gold.every(o => o.destroyed));
   assert.equal(textures.size, 0);
