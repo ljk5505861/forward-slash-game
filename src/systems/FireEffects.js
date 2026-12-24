@@ -3,12 +3,13 @@ const clips = {
   zone: [0, 240, 96, 90, 25],
   sun: [1152, 160, 160, 30, 20],
   twin: [1632, 128, 128, 30, 20],
-  ring: [1888, 120, 120, 12, 40],
-  ball: [2008, 112, 80, 18, 30],
-  impact: [2168, 120, 120, 14, 32],
-  bomb: [2288, 96, 64, 10, 30],
-  seed: [2352, 112, 48, 1, 1],
-  spark: [2400, 64, 64, 7, 33],
+  ring: [1888, 160, 208, 12, 40],
+  ball: [2096, 120, 80, 18, 30],
+  impact: [2256, 160, 176, 14, 32],
+  bomb: [2608, 120, 80, 12, 30],
+  seed: [2688, 112, 64, 12, 30],
+  spark: [2752, 64, 64, 7, 33],
+  seedSpark: [2816, 64, 64, 7, 33],
 };
 
 export function loadFireArt(scene) {
@@ -81,7 +82,7 @@ export class FireEffects {
     const dir = target.x >= player.x ? 1 : -1;
     const x = player.x + dir * 34,
       y = player.y + player.height / 2 - 52;
-    const image = this.image('ball', x, y).setOrigin(80 / 112, 0.5);
+    const image = this.image('ball', x, y).setOrigin(80 / 120, 0.5);
     let tx = target.x,
       ty = chest(target);
     this.play(
@@ -99,7 +100,7 @@ export class FireEffects {
           .setRotation(Math.atan2(ty - y, tx - x))
           .setScale(Math.min(1, 0.45 + ms / 100));
       },
-      () => this.burst('fireball', 'impact', tx, ty - 16),
+      () => this.burst('fireball', 'impact', tx, ty),
     );
   }
 
@@ -112,7 +113,8 @@ export class FireEffects {
       'fire_seed',
       image,
       duration,
-      (p) => {
+      (p, ms) => {
+        pose(image, 'seed', ms);
         if (this.scene.targeting.valid(target)) {
           tx = target.x;
           ty = chest(target);
@@ -126,7 +128,7 @@ export class FireEffects {
       },
       () => {
         if (!this.scene.targeting.valid(target)) return;
-        this.burst('fire_seed', 'spark', target.x, chest(target), size);
+        this.burst('fire_seed', 'seedSpark', target.x, chest(target), size);
         onHit();
       },
     );
@@ -136,7 +138,7 @@ export class FireEffects {
     const { player } = this.scene;
     const sx = player.x + 30,
       sy = player.y + player.height / 2 - 63;
-    const bomb = this.image('bomb', sx, sy).setOrigin(64 / 96, 0.5);
+    const bomb = this.image('bomb', sx, sy).setOrigin(80 / 120, 0.5);
     this.play(
       'burn_burst',
       bomb,
@@ -167,10 +169,10 @@ export class FireEffects {
     this.play('solar_flame', light, 300, (_, ms) => {
       light.clear();
       if (!this.scene.targeting.valid(enemy)) return;
-      const strength = (dual ? 0.64 : 0.82) * Math.exp(-ms / 98);
-      for (const width of [15, 6, 2]) {
+      const strength = (dual ? 0.64 : 0.82) * 1.35 * Math.exp(-ms / 98);
+      for (const [width, color, falloff] of [[6, 0xff821c, 15], [3, 0xffcb42, 6], [1.4, 0xfff5b0, 2]]) {
         light
-          .lineStyle(width, 0xffe498, strength / Math.sqrt(width))
+          .lineStyle(width, color, strength / Math.sqrt(falloff))
           .lineBetween(sun.x, sun.y, enemy.x, chest(enemy));
       }
     });
