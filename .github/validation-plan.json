@@ -1,8 +1,9 @@
 {
-  "reason": "青玉剑匣和御剑待机、火球、火种、燃爆及太阳光束，核对燃烧弹、地火与爆圈缩放和伤害边界，检查图集、时序、卸载、模式隔离和版本断言。",
+  "reason": "出发及战斗时保持横坐标 180，检查菜单淡出、镜头平滑跟随、天体定位、御剑与剑匣及版本同步。",
   "files": [
     "package-lock.json",
     "package.json",
+    "scripts/validate-010-gameplay-loop.mjs",
     "scripts/validate-01044-flame-rework.mjs",
     "scripts/validate-01048-visual-polish.mjs",
     "scripts/validate-01049-attached-visual-fix.mjs",
@@ -11,19 +12,17 @@
     "scripts/validate-01052-burn-stack-readability.mjs",
     "scripts/validate-01061-player-info-panel.mjs",
     "scripts/validate-01067-myriad-detail-touch.mjs",
+    "scripts/validate-01088-celestial-flow.mjs",
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-011101-jade-sword.mjs",
     "scripts/validate-011103-jade-sheath.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01193-fire-effects.mjs",
-    "src/assets/fire-fx.webp",
+    "scripts/validate-01121-start-menu.mjs",
+    "src/config/balance.js",
     "src/config/version.js",
-    "src/skills/handlers/SwordReworkSkills.js",
-    "src/systems/FireEffects.js",
-    "src/systems/JadeSheathView.js",
-    "src/systems/JadeSwordView.js"
+    "src/ui/Departure.js"
   ],
   "tests": [
     "scripts/validate-01044-flame-rework.mjs",
@@ -35,12 +34,15 @@
     "scripts/validate-01052-burn-stack-readability.mjs",
     "scripts/validate-01061-player-info-panel.mjs",
     "scripts/validate-01067-myriad-detail-touch.mjs",
+    "scripts/validate-01088-celestial-flow.mjs",
+    "scripts/validate-01088-celestial-runtime.mjs",
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-011101-jade-sword.mjs",
     "scripts/validate-011103-jade-sheath.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01193-fire-effects.mjs"
+    "scripts/validate-01121-start-menu.mjs",
+    "scripts/validate-01164-cozy-pixel-art.mjs"
   ]
 }

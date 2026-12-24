@@ -19,7 +19,7 @@ function makeScene(){
 }
 
 assert.equal(GAME_VERSION,'0.11.49');
-assert.equal(BALANCE.camera.playerScreenAnchorX, 0.15);
+assert.equal(BALANCE.camera.playerScreenAnchorX, 0.25);
 assert.equal(BALANCE.stageWorldWidth, 100000);
 assert.equal('entrySpeed' in BALANCE.enemies, false);
 assert.equal(BALANCE.enemyPopulation.waveClearDelayMs, 1500);

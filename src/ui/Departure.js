@@ -3,7 +3,7 @@ import { ARTIFACTS } from '../config/artifacts.js';
 import { SHOP_ITEMS } from '../config/shopItems.js';
 
 export function createDeparture(scene){
-  const {add,playerData,player}=scene;
+  const {add,playerData}=scene;
   const hud=scene.children.list.filter(n=>n.scrollFactorX===0&&n.depth>0);
   const camera=scene.cameras.main;
   camera.ignore(hud);
@@ -25,7 +25,7 @@ export function createDeparture(scene){
   box(466,39,144,65);icon(40,499,72,40);text(555,70,String(playerData.gold),26);
   box(622,39,72,65);icon(49,658,71,48);
   hit(658,71,72,65,()=>scene.hudSettings.show());
-  text(108,790,'Lv. '+playerData.level,21);
+  text(camera.followOffset.x+360,790,'Lv. '+playerData.level,21);
   text(573,792,'第 1 关',25);
   box(469,831,209,84,0x75546e,0xaa7c92);
   text(552,871,'出 发',35);text(635,869,'❯',29,'#ffe29e');
@@ -74,7 +74,6 @@ export function createDeparture(scene){
     if(!active)hit(x,1179,w,160,()=>entries?catalogue(label,Object.values(entries)):scene.playerInfoPanel.show());
     left+=w+8;
   }
-  // Keep the same world and feet on screen. Only the camera's follow offset changes.
   panel.depart=()=>{
     panel.each(n=>n.disableInteractive());
     const fade=hud.filter(node=>node.alpha===1);
@@ -94,14 +93,6 @@ export function createDeparture(scene){
     transition(0,0);
     scene.events.on('postupdate',transition);
     scene.events.once('shutdown',()=>scene.events.off('postupdate',transition));
-    const start=player.x,offset=camera.followOffset.x;
-    const track=()=>{
-      const travel=Math.max(0,player.x-start);
-      camera.followOffset.x=offset+(travel<80?travel:travel<128?104-(128-travel)**2/96:104)*Math.max(0,1-Math.max(0,travel-128)/420);
-      if(travel>=548)scene.events.off('postupdate',track);
-    };
-    scene.events.on('postupdate',track);
-    scene.events.once('shutdown',()=>scene.events.off('postupdate',track));
   };
   return panel;
 }

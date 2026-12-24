@@ -4,7 +4,7 @@ export const BALANCE = {
   stageWorldWidth:100000, groundTopY: 920, groundHeight: 360,
   player: { startX:220, startY:850, width:45, height:78, bodyWidth:32, bodyHeight:71, speedX:185, pressSpeedX:32, maxHp:500, attack:10, encounterDistance:520, stopBuffer:8 },
   enemyFadeMs: 260,
-  camera: { playerScreenAnchorX: 0.15 },
+  camera: { playerScreenAnchorX: 0.25 },
   enemies: { respawnPadding: 96, fullEntryPadding: 0, rangeBuffer: 24 },
   enemyPopulation: { earlyTarget:10, midTarget:16, lateTarget:22, hardCap:28, initialSpawnDelayMs:2000, waveClearDelayMs:1500, waveGapMs:{ early:[3000,3000], mid:[3000,3000], late:[3000,3000] }, waveSize:{ early:[3,5], mid:[4,6], late:[5,8] }, phaseWaveLimit:{ late:3 }, boss1Initial:[5,7], boss2Initial:[5,7], boss3Initial:[6,9], bossIntroDelayMs:1000, sameTypeSpawnIntervalMs:100, typeSwitchSpawnIntervalMs:120 },
 };
