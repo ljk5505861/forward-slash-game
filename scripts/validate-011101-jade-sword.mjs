@@ -33,7 +33,8 @@ class Sprite extends EventEmitter {
     this.rotation = a;
     return this;
   }
-  setScale() {
+  setScale(x) {
+    this.scaleX = x;
     return this;
   }
   setOrigin() {
@@ -152,6 +153,49 @@ function setup({ mythic = false, mode = 'normal', four = false, idle = false, di
   };
 }
 {
+  const { scene, pool, sprites, step } = setup({ idle: true });
+  step(0);
+  for (let count = 1; count <= 4; count++) {
+    if (count > 1) pool.createSword({ ownerSkillId: 'sword_wave' });
+    scene.player.x += 3;
+    scene.getGameplayTime = () => count * Math.PI / .004;
+    scene.events.emit('postupdate');
+    const rows = sprites.filter(o => o.depth === 146);
+    assert.equal(rows.length, count);
+    for (const [i, row] of rows.entries()) {
+      assert.equal(row.x - scene.player.x, -132);
+      assert.equal(row.y - scene.player.y, -14 + (i - (count - 1) / 2) * 30);
+    }
+  }
+  pool.reset();
+}
+{
+  const { scene, pool, step, sprites, system, blade, textures } = setup({ idle: true, four: true });
+  system.getLevel = id => id === 'sword_wave' ? 9 : 0;
+  const flow = getSwordFlowState(system);
+  flow.effectiveSouls = 36;
+  step(0);
+  const epicScale = blade.scaleX;
+  flow.effectiveSouls = 80;
+  step(16);
+  const gold = sprites.filter(o => o.key === 'impact' && o.depth === 146);
+  assert.equal(gold.length, 4);
+  assert.equal(blade.visible, false);
+  for (let t = 32; t < 1800; t += 16) {
+    step(t);
+    for (const [i, sword] of gold.entries()) {
+      const x = 180 + sword.x - scene.player.x;
+      assert.ok(sword.drawn && sword.scaleX === epicScale);
+      assert.ok(x - 66 * sword.scaleX > 0 && x + 49 * sword.scaleX < 82);
+      assert.ok(Math.abs(sword.y - gold[0].y - i * 30) < 1e-6);
+    }
+  }
+  assert.equal(pool.swords[0].glowScale, 2.6);
+  pool.reset();
+  assert.ok(gold.every(o => o.destroyed));
+  assert.equal(textures.size, 0);
+}
+{
   const { step, blade, off } = setup({ idle: true });
   const heights = [];
   for (let t = 0; t <= 1600; t += 16) {
@@ -238,7 +282,7 @@ for (const distance of [85, 650]) {
   assert.equal(hits[0][1], 34);
   assert.ok(flash.drawn);
   assert.equal(flash.x, chest);
-  assert.ok(Math.abs(blade.x + 49 * Math.cos(blade.rotation + 0.187) - chest) < 5);
+  assert.ok(Math.abs(blade.x + 49 * blade.scaleX * Math.cos(blade.rotation + 0.187) - chest) < 5);
   const back = [];
   for (let t = 180; t < 600; t += 10) {
     step(t);
@@ -289,10 +333,11 @@ for (const distance of [85, 650]) {
   assert.equal(textures.size, 0);
 }
 {
-  const { targets, step, hits, blade } = setup({ mythic: true });
+  const { targets, step, hits, sprites } = setup({ mythic: true });
   for (let t = 0; t <= 520; t += 10) {
     step(t);
-    assert.ok(Number.isFinite(blade.x + blade.y + blade.rotation));
+    const gold = sprites.find(o => o.key === 'impact' && o.depth === 146);
+    assert.ok(gold.drawn && Number.isFinite(gold.x + gold.y + gold.rotation));
   }
   assert.deepEqual(
     hits.map((h) => h[2]),
