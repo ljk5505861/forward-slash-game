@@ -64,7 +64,7 @@ class Sprite extends EventEmitter {
     this.destroyed = true;
   }
 }
-function setup({ mythic = false, mode = 'normal', four = false, distance = 240, damage = () => true } = {}) {
+function setup({ mythic = false, mode = 'normal', four = false, idle = false, distance = 240, damage = () => true } = {}) {
   const sprites = [],
     textures = new Set(),
     hits = [];
@@ -74,7 +74,7 @@ function setup({ mythic = false, mode = 'normal', four = false, distance = 240, 
     return obj;
   };
   const target = { x: 300 + distance, y: 878, width: 52, height: 84, active: true };
-  const targets = [target];
+  const targets = idle ? [] : [target];
   let now = 0;
   const scene = {
     runMode: mode,
@@ -150,6 +150,17 @@ function setup({ mythic = false, mode = 'normal', four = false, distance = 240, 
     blade: sprites.find((o) => o.depth === 146),
     flash: sprites.find((o) => o.key === 'impact'),
   };
+}
+{
+  const { step, blade, off } = setup({ idle: true });
+  const heights = [];
+  for (let t = 0; t <= 1600; t += 16) {
+    step(t);
+    heights.push(blade.y);
+  }
+  const travel = Math.max(...heights) - Math.min(...heights);
+  assert.ok(Math.abs(travel - 1.5) < 0.002, 'idle sword floats ±0.75 px');
+  off();
 }
 {
   const { step, scene, target, flash, hits, targets } = setup();

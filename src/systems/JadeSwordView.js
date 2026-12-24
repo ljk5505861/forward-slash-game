@@ -17,7 +17,7 @@ function restPose(s, sword, now) {
     y:
       s.player.y +
       (single ? -25 : -27 + 33 * u) +
-      Math.sin(now * 0.004 + sword.id * 0.23) * 1.5 -
+      Math.sin(now * 0.004 + sword.id * 0.23) * 0.75 -
       8 * Math.sin(angle),
     angle,
   }

@@ -1,5 +1,5 @@
 {
-  "reason": "正式模式剑匣图集、温养、连发与命中，复核御剑术和旧模式隔离。",
+  "reason": "青玉剑匣和御剑待机、火球、火种、燃爆及太阳光束，核对燃烧弹、地火与爆圈缩放和伤害边界，检查图集、时序、卸载、模式隔离和版本断言。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -14,12 +14,14 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
+    "scripts/validate-011101-jade-sword.mjs",
     "scripts/validate-011103-jade-sheath.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "src/assets/jade-sheath.png",
+    "scripts/validate-01193-fire-effects.mjs",
+    "src/assets/fire-fx.webp",
     "src/config/version.js",
-    "src/scenes/GameScene.js",
     "src/skills/handlers/SwordReworkSkills.js",
+    "src/systems/FireEffects.js",
     "src/systems/JadeSheathView.js",
     "src/systems/JadeSwordView.js"
   ],
@@ -38,6 +40,7 @@
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-011101-jade-sword.mjs",
     "scripts/validate-011103-jade-sheath.mjs",
-    "scripts/validate-01115-game-speed.mjs"
+    "scripts/validate-01115-game-speed.mjs",
+    "scripts/validate-01193-fire-effects.mjs"
   ]
 }
