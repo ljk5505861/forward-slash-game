@@ -1,5 +1,5 @@
 {
-  "reason": "正式模式剑匣图集、温养、连发与命中，复核御剑术和旧模式隔离。",
+  "reason": "正式模式剑匣蓄力、逐发闪光、剑气与消散，核对贯穿命中、卸载、旧模式隔离和版本断言。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -16,12 +16,9 @@
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-011103-jade-sheath.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "src/assets/jade-sheath.png",
     "src/config/version.js",
-    "src/scenes/GameScene.js",
     "src/skills/handlers/SwordReworkSkills.js",
-    "src/systems/JadeSheathView.js",
-    "src/systems/JadeSwordView.js"
+    "src/systems/JadeSheathView.js"
   ],
   "tests": [
     "scripts/validate-01044-flame-rework.mjs",

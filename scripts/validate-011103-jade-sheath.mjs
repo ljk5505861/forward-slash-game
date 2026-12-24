@@ -9,6 +9,8 @@ class Sprite extends EventEmitter {
     super();
     Object.assign(this, { x, y, key, frame, active: true });
   }
+  clear() { this.triangles = 0; return this; }
+  fillTriangle() { this.triangles++; return this; }
   add(list) { this.list = list; }
   setDepth(d) { this.depth = d; return this; }
   setAlpha(a) { this.alpha = a; return this; }
@@ -20,7 +22,7 @@ class Sprite extends EventEmitter {
     this.list?.forEach(child => child.destroy());
   }
 }
-for (const method of ['clear','setScale','setRotation','setFlipX','setStrokeStyle','fillStyle','fillRect','fillPoints','fillTriangle']) {
+for (const method of ['setScale','setRotation','setFlipX','setStrokeStyle','fillStyle','fillRect','fillPoints','fillCircle']) {
   Sprite.prototype[method] = function () { return this; };
 }
 
@@ -69,7 +71,13 @@ function run(level, linked = false, runMode = 'normal') {
   step(interval);
   assert.equal(system.active.length, 1);
   if (normal) {
+    const flash = sh.container.list[2];
+    assert.ok(flash.triangles > 0);
+    step(interval + 125);
+    assert.equal(flash.triangles, 0);
     step(interval + 180);
+    const trail = nodes.find(n => n.depth === 146 && !n.key);
+    assert.ok(trail.triangles > 2);
     assert.equal(body.frame, level === 9 ? 0 : Math.round(31 * 180 / (interval - 110)));
     assert.equal(damage, 1);
     const hit = nodes.find(o => o.depth === 150);
@@ -77,8 +85,10 @@ function run(level, linked = false, runMode = 'normal') {
     enemy.visual.x += 12;
     step(interval + 190);
     assert.equal(hit.x, x + 12);
+    const charging = flash.triangles;
     step(interval + 200);
     assert.ok(body.frame <= 2);
+    if (level === 9) assert.ok(flash.triangles > charging, 'second shot flashes independently');
     assert.equal(system.active.length, level === 9 ? 2 : 1);
     step(interval + 300);
     assert.equal(hit.active, false);
@@ -90,6 +100,12 @@ function run(level, linked = false, runMode = 'normal') {
   step(interval + (normal ? 760 : 520));
   assert.ok(system.active[0].ended);
   assert.equal(damage, system.active.length);
+  if (normal) {
+    const end = nodes.find(n => n.depth === 145 && !n.key);
+    assert.ok(end.triangles > 0);
+    step(interval + 876);
+    assert.equal(end.triangles, 0);
+  }
   system.active.filter(a => !a.ended).forEach(a => a.onEnd('removed'));
   off();
   assert.equal(scene.events.listenerCount('prerender'), 0);

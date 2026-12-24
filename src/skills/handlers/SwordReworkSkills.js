@@ -44,7 +44,7 @@ function spawnSheathProjectile(system, st, data, origin, dir){
   const s=system.scene, inherited=hasMainSword(system)?sheathInheritedStats(system):{damageMultiplier:1,sizeMultiplier:1,glowMultiplier:1,fireSoul:0,poisonSoul:0,hasMain:false};
   const size=data.sizeScale*inherited.sizeMultiplier, color=inherited.hasMain?0xb8f7ff:0x8fdcff;
   const jade=hasJadeSheath(s), flightMs=jade?760:520;
-  const sword=jade?ghostSword(s,origin,dir,data.sizeScale,inherited):makeSheathSword(s,origin.x,origin.y,color,size);
+  const sword=jade?ghostSword(s,origin,dir,data.sizeScale,inherited,st.sheath):makeSheathSword(s,origin.x,origin.y,color,size);
   const x2=origin.x+dir*data.range, y2=origin.y-24;
   const hit=new Set();
   const damage=Math.round(data.damage*inherited.damageMultiplier+(inherited.fireSoul||0)*6+(inherited.poisonSoul||0)*5);
