@@ -163,8 +163,8 @@ function setup({ mythic = false, mode = 'normal', four = false, idle = false, di
     const rows = sprites.filter(o => o.depth === 146);
     assert.equal(rows.length, count);
     for (const [i, row] of rows.entries()) {
-      assert.equal(row.x - scene.player.x, -103);
-      assert.equal(row.y - scene.player.y, -143 + (i - (count - 1) / 2) * 36);
+      assert.ok(Math.abs(row.x + 49 * Math.cos(row.rotation + .187) - scene.player.x + 104) < 1e-6);
+      assert.equal(row.y - scene.player.y, -15 + (i - (count - 1) / 2) * 30);
     }
   }
   pool.reset();
@@ -178,7 +178,8 @@ for (const level of [1, 9]) {
     flow.effectiveSouls = souls;
     step(souls);
     assert.equal(blade.scaleX, normalScale * size);
-    assert.ok(180 + blade.x - scene.player.x - 66 * blade.scaleX > 0);
+    const tip = 180 + blade.x - scene.player.x + 49 * blade.scaleX * Math.cos(blade.rotation + .187);
+    assert.ok(Math.abs(tip - 76) < 1e-6, 'quality and level keep the tip left of the sheath ribbons');
   }
   flow.effectiveSouls = 80;
   step(48);
@@ -190,9 +191,10 @@ for (const level of [1, 9]) {
     for (const [i, sword] of gold.entries()) {
       const x = 180 + sword.x - scene.player.x;
       assert.ok(sword.drawn && sword.scaleX === normalScale);
-      assert.ok(x - 66 * sword.scaleX > 0 && x + 49 * sword.scaleX < 720);
-      assert.ok(sword.y + 13 * sword.scaleX < scene.player.y - 70, 'above health bar and sheath');
-      assert.ok(Math.abs(sword.y - gold[0].y - i * 36) < 1e-6);
+      const tip = x + 49 * sword.scaleX * Math.cos(sword.rotation);
+      assert.ok(Math.abs(tip - 76) < 1e-6);
+      assert.ok(Math.abs(sword.y - scene.player.y + 15 - (i - 1.5) * 30) <= .751);
+      assert.ok(Math.abs(sword.y - gold[0].y - i * 30) < 1e-6);
     }
   }
   assert.equal(pool.swords[0].glowScale, 2 * normalScale);

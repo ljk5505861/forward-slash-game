@@ -10,11 +10,12 @@ const aim = (e, position = e) => ({
 function restPose(s, sword, now, k) {
   const group = s.flyingSwords.swords.filter((q) => q.jade)
   const row = group.indexOf(sword) - (group.length - 1) / 2
-  // 剑尾含飘带最长约 66 像素。按原尺寸留出左侧空间，整列悬在剑匣和血条上方。
+  // 剑尖对齐在剑匣飘带左侧（屏幕 x=76），剑尾随尺寸向屏外延伸。
+  const angle = 0.07
   return {
-    x: s.player.x - 170 + 67 * k,
-    y: s.player.y - 143 + row * 36 + Math.sin(now * 0.004) * 0.75,
-    angle: 0.07,
+    x: s.player.x - 104 - 49 * k * Math.cos(angle),
+    y: s.player.y - 15 + row * 30 + Math.sin(now * 0.004) * 0.75,
+    angle,
   }
 }
 
