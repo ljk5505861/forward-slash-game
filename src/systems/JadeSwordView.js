@@ -131,7 +131,7 @@ function taper(g, x, y, xx, yy, w, c, a) {
 }
 const impactDurationMs = 120
 
-function drawImpact(g, f) {
+export function drawImpact(g, f) {
   const ink = 0x155655,
     mint = 0x8be4ca,
     pale = 0xf4ffed

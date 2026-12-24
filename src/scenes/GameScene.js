@@ -65,6 +65,7 @@ export default class GameScene extends Phaser.Scene {
   preload(){
     loadFireArt(this);
     if(!this.textures.exists('jade-sword')) this.load.spritesheet('jade-sword',new URL('../assets/jade-sword.png',import.meta.url).href,{frameWidth:132,frameHeight:68});
+    if(!this.textures.exists("jade-sheath")) this.load.spritesheet("jade-sheath",new URL("../assets/jade-sheath.png",import.meta.url).href,{frameWidth:360,frameHeight:180});
     if(!this.textures.exists('relic-icons')) this.load.atlas('relic-icons',relicIconsUrl,relicIconsAtlasUrl);
     if(!this.textures.exists('skill-icons')) this.load.atlas('skill-icons',skillIconsUrl,skillIconsAtlasUrl);
     if(!this.textures.exists('skill-frames')) this.load.spritesheet('skill-frames',new URL('../assets/skill-frames.png',import.meta.url).href,{frameWidth:144,frameHeight:162});

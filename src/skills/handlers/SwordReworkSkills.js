@@ -1,3 +1,4 @@
+import { attachSheath, ghostSword, hasJadeSheath } from '../../systems/JadeSheathView.js';
 import { hasRelic } from '../../config/artifacts.js';
 import { CombatEvents } from '../../core/CombatEvents.js';
 import { SKILLS } from '../../config/skills.js';
@@ -42,14 +43,23 @@ function makeSheathSword(scene,x,y,color,size){ const blade=scene.add.rectangle(
 function spawnSheathProjectile(system, st, data, origin, dir){
   const s=system.scene, inherited=hasMainSword(system)?sheathInheritedStats(system):{damageMultiplier:1,sizeMultiplier:1,glowMultiplier:1,fireSoul:0,poisonSoul:0,hasMain:false};
   const size=data.sizeScale*inherited.sizeMultiplier, color=inherited.hasMain?0xb8f7ff:0x8fdcff;
-  const sword=makeSheathSword(s,origin.x,origin.y,color,size), x2=origin.x+dir*data.range, y2=origin.y-24;
+  const jade=hasJadeSheath(s), flightMs=jade?760:520;
+  const sword=jade?ghostSword(s,origin,dir,data.sizeScale,inherited):makeSheathSword(s,origin.x,origin.y,color,size);
+  const x2=origin.x+dir*data.range, y2=origin.y-24;
   const hit=new Set();
   const damage=Math.round(data.damage*inherited.damageMultiplier+(inherited.fireSoul||0)*6+(inherited.poisonSoul||0)*5);
   const active={ skillId:'sword_sheath', nextAt:s.getGameplayTime(), endAt:s.getGameplayTime()+900, tick(){
-    const t=Math.min(1,(s.getGameplayTime()-(this.startedAt||=s.getGameplayTime()))/520);
+    const t=Math.min(1,(s.getGameplayTime()-(this.startedAt||=s.getGameplayTime()))/flightMs);
     const x=origin.x+(x2-origin.x)*t, y=origin.y+(y2-origin.y)*t, rot=Math.atan2(y2-origin.y,x2-origin.x);
-    sword.set(x,y,rot);
-    lineHitTargets(s,origin.x,origin.y,x,y,28*size).forEach(enemy=>{ if(hit.has(enemy)) return; hit.add(enemy); const ok=s.combatSystem.damageEnemy(enemy,damage,{source:'skill',skillId:'sword_sheath',tags:SKILLS.sword_sheath.tags,allowLifeSteal:false,noKnockback:true}); if(ok) applyElementalSouls(system,enemy,inherited,'sword_sheath',false); });
+    sword.set(x,y,rot,t);
+    lineHitTargets(s,origin.x,origin.y,x,y,28*size).forEach(enemy=>{
+      if(hit.has(enemy)) return;
+      hit.add(enemy);
+      const ok=s.combatSystem.damageEnemy(enemy,damage,{source:'skill',skillId:'sword_sheath',tags:SKILLS.sword_sheath.tags,allowLifeSteal:false,noKnockback:true});
+      if(!ok) return;
+      st.sheath?.impact?.(enemy);
+      applyElementalSouls(system,enemy,inherited,'sword_sheath',false);
+    });
     if(t>=1){ this.ended=true; sword.destroy(); }
   }, onEnd(){ sword.destroy(); } };
   system.active.push(active);
@@ -62,7 +72,17 @@ export const SwordSheathSkill = {
       const s=system.scene, st=getSwordFlowState(system), data=system.getData('sword_sheath'), level=system.getLevel('sword_sheath');
       if(!data||level<=0){ st.sheath?.container?.destroy?.(); st.sheath=null; return; }
       const now=s.getGameplayTime(), anchor=sheathAnchor(s.player); const volley=data.volley+(hasRelic(s,'double_edge_talisman')?1:0); const interval=data.warmupMs*(hasRelic(s,'ringing_sword_bell')?.5:1);
-      if(!st.sheath){ const container=s.add.container(anchor.x,anchor.y).setDepth(18).setRotation(0); const view=s.add.rectangle(0,0,30,54,0x2a3558,0.82).setStrokeStyle(3,0x9deaff,0.8); const charge=s.add.rectangle(0,0,16,32,0x9deaff,0.15); container.add([view,charge]); st.sheath={ readyAt:now+interval, pending:[], container, view, charge, chargeReady:false }; }
+      if(!st.sheath){
+        const container=s.add.container(anchor.x,anchor.y).setDepth(18).setRotation(0);
+        st.sheath={ readyAt:now+interval, interval, releasedAt:-Infinity, pending:[], container, chargeReady:false };
+        if(hasJadeSheath(s)) attachSheath(s,st.sheath);
+        else {
+          const view=s.add.rectangle(0,0,30,54,0x2a3558,0.82).setStrokeStyle(3,0x9deaff,0.8);
+          const charge=s.add.rectangle(0,0,16,32,0x9deaff,0.15);
+          container.add([view,charge]);
+          Object.assign(st.sheath,{view,charge});
+        }
+      }
       const sh=st.sheath;
       syncSwordAttachedVisuals(system);
       const chargeReady=now>=sh.readyAt;
@@ -71,6 +91,8 @@ export const SwordSheathSkill = {
       if(now<sh.readyAt || sh.pending.length) return;
       spawnSheathProjectile(system,st,data,{x:anchor.x,y:anchor.y},anchor.dir);
       for(let i=1;i<volley;i++) sh.pending.push({at:now+i*(data.secondDelayMs||200)});
+      sh.releasedAt=now;
+      sh.interval=interval;
       sh.readyAt=now+interval+(volley-1)*(data.secondDelayMs||200);
     };
     system.passiveUpdaters.push(updater);
