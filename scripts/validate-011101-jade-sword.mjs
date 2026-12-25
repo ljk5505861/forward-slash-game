@@ -170,8 +170,8 @@ function setup({ mythic = false, mode = 'normal', four = false, idle = false, di
     const rows = sprites.filter(o => o.depth === 146);
     assert.equal(rows.length, count);
     for (const [i, row] of rows.entries()) {
-      const tipX = 180 + row.x - scene.player.x + 49 * Math.cos(row.rotation);
-      const tipY = row.y - scene.player.y + 49 * Math.sin(row.rotation);
+      const tipX = 180 + row.x - scene.player.x + 49 * row.scaleX * Math.cos(row.rotation);
+      const tipY = row.y - scene.player.y + 49 * row.scaleX * Math.sin(row.rotation);
       assert.ok(tipX >= 115 && tipX <= 126.01);
       assert.ok(Math.abs(tipY + 23 - (i - (count - 1) / 2) * 15) < 1e-6);
       if (count === 1) assert.equal(row.rotation, .187);
@@ -181,15 +181,17 @@ function setup({ mythic = false, mode = 'normal', four = false, idle = false, di
   }
   pool.reset();
 }
-for (const level of [1, 9]) {
+for (const level of [1, 8, 9]) {
   const { scene, pool, step, sprites, system, blade, textures } = setup({ idle: true, four: true });
   system.getLevel = id => id === 'sword_wave' ? level : 0;
   const flow = getSwordFlowState(system);
-  const normalScale = level === 9 ? 1.3 : 1;
+  const normalScale = level === 9 ? 0.98 : 0.82;
+  const inheritedScale = level === 9 ? 1.3 : 1;
   for (const [souls, size] of [[0, 1], [12, 1.15], [36, 1.4]]) {
     flow.effectiveSouls = souls;
     step(souls);
-    assert.equal(blade.scaleX, normalScale * size);
+    assert.equal(blade.scaleX, normalScale);
+    assert.equal(pool.swords[0].bodyScale, inheritedScale * size);
     const tip = 180 + blade.x - scene.player.x + 49 * blade.scaleX * Math.cos(blade.rotation);
     assert.ok(Math.abs(tip - 126) < 1e-6, 'outer tip stays left of the sheath body');
     assert.ok(blade.bladeWidth > 0);
@@ -214,7 +216,7 @@ for (const level of [1, 9]) {
       assert.ok(Math.abs(tipY - topY - i * 15) < 1e-6);
     }
   }
-  assert.equal(pool.swords[0].glowScale, 2 * normalScale);
+  assert.equal(pool.swords[0].glowScale, 2 * inheritedScale);
   pool.reset();
   assert.ok(gold.every(o => o.destroyed));
   assert.equal(textures.size, 0);
