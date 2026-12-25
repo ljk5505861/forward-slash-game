@@ -19,7 +19,7 @@ export const playerHealthBarSize = player => {
   return { width, height, outlineWidth:width+OUTLINE_PAD*2, outlineHeight:height+OUTLINE_PAD*2 };
 };
 export const playerHealthBarY = player => player.artHeight
-  ? playerBodyTop(player)+basePlayerHeight(player)-player.artHeight-12
+  ? playerBodyTop(player)+basePlayerHeight(player)-player.artHeight*(player.scaleY??1)-12
   : playerBodyTop(player)-(player?.visual?.texture?.key==='duel-hero'?46:10);
 export const playerHitTextY = (player,offset) => player.artHeight ? playerHealthBarY(player)-26 : player.y-offset;
 
