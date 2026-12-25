@@ -3,7 +3,7 @@ import { SKILLS } from '../../config/skills.js';
 import { TAGS } from '../../config/tags.js';
 import { CombatEvents } from '../../core/CombatEvents.js';
 import { StatusEffects } from '../../systems/StatusEffectSystem.js';
-import { applyElementalSouls, mainSwordStats, swordLevelBonuses } from './SwordFlowState.js';
+import { applyElementalSouls, mainSwordStats } from './SwordFlowState.js';
 
 const nineLevels = (values, build, milestones={}) => values.map((value, index) => ({
   ...build(value, index + 1),
@@ -301,7 +301,7 @@ export const EntrySwordSkill={
       owned.forEach(sword=>{ if(!states.has(sword.id)) states.set(sword.id,{readyAt:0,chain:null}); const state=states.get(sword.id);
       if(sword.jade){
         sword.jade.mythic=stats.mythic;
-        sword.jade.displayScale=stats.mythic ? swordLevelBonuses(level).bodySize : stats.bodySize;
+        sword.jade.displayScale=level >= 9 ? 0.98 : 0.82;
       }
       if(sword){ sword.flightSpeed=stats.speed; sword.bodyScale=stats.bodySize; sword.glowScale=stats.glowSize; s.flyingSwords.applySwordVisualScale?.(sword.id,stats.bodySize,stats.glowSize); }
       if(state.chain){
