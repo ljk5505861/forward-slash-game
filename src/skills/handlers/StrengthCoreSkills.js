@@ -17,7 +17,7 @@ const lastRows=[[.15,.15,.40],[.18,.18,.50],[.22,.22,.60],[.26,.25,.75],[.30,.28
 
 const STRENGTH_SKILLS={
  giant_force:{id:'giant_force',name:'力量体魄',rarity:'COMMON',handler:'giant_force',passive:true,maxLevel:9,coreSkill:true,tags:['physical',TAGS.NORMAL_ATTACK,TAGS.MELEE,TAGS.BUILD_STRENGTH],cooldownMs:999999,targetType:'passive',color:0xffffff,short:'力',description:'获得基础力量；拥有时总力量转化为最大生命，并让角色可见模型随力量变大。',levels:levels(giantRows,([strength,bonusStrength,hpPerStrength],level)=>({strength,bonusStrength,hpPerStrength,attackRangeMultiplier:level>=3?.05:0,desc:`基础力量+${strength}${bonusStrength?`，额外力量+${bonusStrength}`:''}；每点总力量增加${hpPerStrength}最大生命${level>=3?'，普通攻击范围+5%':''}。`}),{3:'强壮体魄：模型成长增强，普通攻击实际范围+5%',6:'力量突破：额外获得4点力量',9:'极道之躯：每点力量增加4最大生命，体型上限提高'})},
- spinning_blade:{id:'spinning_blade',name:'裂空劲',rarity:'RARE',handler:'spinning_blade',passive:true,maxLevel:9,coreSkill:true,tags:['physical',TAGS.NORMAL_ATTACK,TAGS.BUILD_STRENGTH],cooldownMs:999999,targetType:'passive',color:0x58aaff,short:'裂',description:'每次真实普通攻击向前轰出一道贯穿敌人的物理冲击波。',levels:levels(bladeRows,([ratio,range,width,empoweredRatio],level)=>({ratio,range,width,empoweredRatio,empoweredEvery:level>=6?3:0,empoweredRangeMultiplier:1.3,empoweredWidthMultiplier:1.3,explosionRatio:level>=9?.5:0,explosionRadius:level>=9?95:0,desc:`普通攻击后释放${pct(ratio)}伤害裂空冲击波，距离${range}，宽度${width}${level>=6?`；每第3击强化为${pct(empoweredRatio)}`:''}${level>=9?'；首次命中爆裂50%伤害':''}。`}),{3:'裂空：伤害、距离、宽度和视觉冲击提升',6:'叠浪：每第3次真实普通攻击释放强化冲击波',9:'破岳：冲击波首次命中时产生一次范围爆裂'})},
+ spinning_blade:{id:'spinning_blade',name:'裂空劲',rarity:'RARE',handler:'spinning_blade',passive:true,maxLevel:9,coreSkill:true,tags:['physical',TAGS.NORMAL_ATTACK,TAGS.BUILD_STRENGTH],cooldownMs:999999,targetType:'passive',color:0x58aaff,short:'裂',description:'普通攻击后向前发出贯穿冲击波，接触敌人时造成物理伤害。',levels:levels(bladeRows,([ratio,range,width,empoweredRatio],level)=>({ratio,range,width,empoweredRatio,empoweredEvery:level>=6?3:0,empoweredRangeMultiplier:1.3,empoweredWidthMultiplier:1.3,explosionRatio:level>=9?.5:0,explosionRadius:level>=9?95:0,desc:`普攻发出贯穿冲击波，接触时造成${pct(ratio)}伤害，距离${range}，宽度${width}${level>=6?`；每第3击强化为${pct(empoweredRatio)}`:''}${level>=9?'；首次命中在半径95内额外造成50%伤害':''}。`}),{3:'裂空：伤害、距离、宽度和视觉冲击提升',6:'叠浪：每第3次真实普通攻击释放强化冲击波',9:'破岳：冲击波首次命中时产生一次范围爆裂'})},
  bloodthirst:{id:'bloodthirst',name:'血炼',rarity:'EPIC',handler:'bloodthirst',passive:true,maxLevel:9,coreSkill:true,tags:['physical','lifesteal',TAGS.BUILD_STRENGTH],cooldownMs:999999,targetType:'passive',color:0xb66cff,short:'血',description:'所有玩家直接物理伤害获得吸血；受到敌人实际生命伤害后短暂提高物理吸血。',levels:levels(bloodRows,([lifeSteal,empoweredLifeSteal,durationMs,cooldownMs],level)=>({lifeSteal,empoweredLifeSteal,durationMs,cooldownMs,lowHpLifeSteal:level>=9?.30:0,lowHpThreshold:.35,desc:`常态物理吸血${pct(lifeSteal)}；受伤后${durationMs/1000}秒提高至${pct(empoweredLifeSteal)}，冷却${cooldownMs/1000}秒${level>=9?'；强化期间低于35%生命时提高至30%':''}。`}),{3:'血涌：常态物理吸血达到7%，强化期间达到14%',6:'沸血：常态物理吸血达到10%，强化期间达到20%，持续时间达到6秒，冷却缩短至8秒',9:'绝境回生：常态物理吸血达到12%，强化期间达到24%，强化期间生命低于35%时提高至30%'})},
  last_stand:{id:'last_stand',name:'极道',rarity:'MYTHIC',handler:'last_stand',passive:true,maxLevel:9,coreSkill:true,ultimateSkill:true,tags:['physical','critical',TAGS.BUILD_STRENGTH],cooldownMs:999999,targetType:'passive',color:0xff4b4b,short:'极',description:'常驻强化全部玩家直接物理伤害、物理暴击率与物理暴击伤害。',levels:levels(lastRows,([physicalDamageBonus,physicalCritChance,physicalCritMultiplierBonus],level)=>({physicalDamageBonus,physicalCritChance,physicalCritMultiplierBonus,physicalCritFinalMultiplier:level>=9?1.20:level>=6?1.15:level>=3?1.08:1,physicalCritDefenseIgnore:level>=9?.30:0,desc:`直接物理伤害+${pct(physicalDamageBonus)}，物理暴击率+${pct(physicalCritChance)}，额外暴击伤害+${pct(physicalCritMultiplierBonus)}${level>=3?`，物理暴击最终×${level>=9?'1.20':level>=6?'1.15':'1.08'}`:''}${level>=9?'，物理暴击无视30%防御':''}。`}),{3:'极力：物理暴击最终伤害×1.08',6:'破限：极道实际物理暴击率加成为37%，物理暴击最终伤害提高为×1.15',9:'力破万法：极道实际物理暴击率加成为50%，物理暴击最终伤害提高为×1.20，物理暴击无视30%防御'})}
 };
@@ -37,10 +37,136 @@ function setPlayerScale(s,scaleX,scaleY){
   if(height!=null) pl.y+=(height-pl.displayHeight)*(1-pl.originY);
 }
 export const GiantForceSkill={ bind(system){ const s=system.scene,p=s.playerData; let applied=false,visualSnap=null,lastScale=null,lastStrength=null,lastAttack=null,lastRange=null; const updater=()=>{ const data=system.getData('giant_force'),lvl=system.getLevel('giant_force'); clearSource(p,'giant_force'); if(!data){ const hpChanged=applyMaxHp(s,'giant_force',0); if(applied){ setPlayerScale(s,visualSnap.scaleX,visualSnap.scaleY); applied=false; visualSnap=null; lastScale=null; if(!hpChanged) syncUi(s); } lastStrength=getTotalStrength(p); lastAttack=(p.attack||1)+lastStrength; lastRange=0; return; } if(!applied){ visualSnap=capturePlayerVisual(s); applied=true; } setBonus(p,'strengthBonuses','giant_force',getGiantForceStrength(data)); setBonus(p,'attackRangeMultiplierBonuses','giant_force',data.attackRangeMultiplier||0); const total=getTotalStrength(p),attack=(p.attack||1)+total,range=p.attackRangeMultiplierBonuses?.giant_force||0; const hpChanged=applyMaxHp(s,'giant_force',total*(data.hpPerStrength||3)); const scale=Math.min(lvl>=9?1.5:lvl>=3?1.4:1.25,1+total*(lvl>=3?.01:.005)); const scaleChanged=scale!==lastScale; if(scaleChanged){ setPlayerScale(s,visualSnap.scaleX*scale,visualSnap.scaleY*scale); lastScale=scale; } const statChanged=lastStrength!==null&&(lastStrength!==total||lastAttack!==attack||lastRange!==range); if(!hpChanged&&statChanged) syncUi(s); lastStrength=total; lastAttack=attack; lastRange=range; }; system.passiveUpdaters.push(updater); updater(); return ()=>{ clearSource(p,'giant_force'); const hpChanged=applyMaxHp(s,'giant_force',0); if(applied){ setPlayerScale(s,visualSnap.scaleX,visualSnap.scaleY); if(!hpChanged) syncUi(s); } applied=false; visualSnap=null; lastScale=null; system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==updater); }; } };
-function trackVisual(s,active,node,tweenConfig){ if(!node) return null; const rec={node,tween:null}; const cleanup=()=>{ active.delete(rec); node.destroy?.(); }; active.add(rec); rec.tween=s.tweens?.add?.({...tweenConfig,targets:node,onComplete:cleanup})||null; return rec; }
-function makeShockwaveVisual(s,x,y,range,width,empowered,active){ if(!s.add?.rectangle) return; const color=empowered?0xffe7a3:0xf8fbff,alpha=empowered?0.34:0.24; const node=s.add.rectangle(x+range/2,y,range,width,color,alpha).setDepth?.(138); node?.setStrokeStyle?.(empowered?8:5,color,empowered?0.9:0.7); trackVisual(s,active,node,{alpha:0,scaleY:1.18,duration:empowered?230:180}); }
-function makeExplosionVisual(s,x,y,radius,active){ if(!s.add?.circle) return; const node=s.add.circle(x,y,radius,0xfff0c0,0.22).setStrokeStyle?.(6,0xffffff,0.82).setDepth?.(142); trackVisual(s,active,node,{alpha:0,scale:1.18,duration:220}); }
-function cleanupVisuals(active){ active.forEach(rec=>{ rec.tween?.stop?.(); rec.tween?.remove?.(); rec.node?.destroy?.(); }); active.clear(); }
-export const SpinningBladeSkill={ bind(system){ const s=system.scene; let count=0,lastAt=0; const activeVisuals=new Set(); system.passiveState.spinningBladeVisuals=activeVisuals; const fire=(payload={})=>{ const data=system.getData('spinning_blade'); if(!data||payload?.fromSpinningBlade) return; const now=s.getGameplayTime?.()??0; if(now-lastAt>4000) count=0; lastAt=now; count++; const empowered=!!(data.empoweredEvery&&count%data.empoweredEvery===0); const ratio=empowered?data.empoweredRatio:data.ratio; const range=data.range*(empowered?1.3:1),width=data.width*(empowered?1.3:1); const base=payload.baseDamage ?? s.combatSystem?.calcNonCritAttackBaseDamage?.(payload.weapon,payload.profile,payload.heavy) ?? s.playerData.attack; const x0=s.player.x,y0=s.player.y-45; const valid=e=>s.targeting.valid(e)&&s.targeting.isEnemyFullyInsideViewport(e)&&e.x>=x0&&e.x-x0<=range&&Math.abs(e.y-y0)<=width/2; const hits=s.targeting.all().filter(valid).sort((a,b)=>(a.x-x0)-(b.x-x0)); makeShockwaveVisual(s,x0,y0,range,width,empowered,activeVisuals); const first=hits[0],explosionSnapshot=first&&data.explosionRatio?{x:first.x,y:first.y}:null; const hitSet=new Set(); hits.forEach(e=>{ if(hitSet.has(e)) return; hitSet.add(e); s.combatSystem.damageEnemy(e,Math.max(1,Math.round(base*ratio)),{source:'skill',skillId:'spinning_blade',damageKind:empowered?'empoweredShockwave':'shockwave',tags:['physical',TAGS.NORMAL_ATTACK,TAGS.BUILD_STRENGTH],canCrit:true,allowLifeSteal:false,fromSpinningBlade:true}); }); if(explosionSnapshot){ makeExplosionVisual(s,explosionSnapshot.x,explosionSnapshot.y,data.explosionRadius,activeVisuals); const burstHit=new Set(); s.targeting.all().filter(t=>s.targeting.valid(t)&&s.targeting.isEnemyFullyInsideViewport(t)&&Math.hypot(t.x-explosionSnapshot.x,t.y-explosionSnapshot.y)<=data.explosionRadius).sort((a,b)=>Math.hypot(a.x-explosionSnapshot.x,a.y-explosionSnapshot.y)-Math.hypot(b.x-explosionSnapshot.x,b.y-explosionSnapshot.y)).forEach(t=>{ if(burstHit.has(t)) return; burstHit.add(t); s.combatSystem.damageEnemy(t,Math.max(1,Math.round(base*data.explosionRatio)),{source:'skill',skillId:'spinning_blade',damageKind:'shockwaveExplosion',tags:['physical','area',TAGS.BUILD_STRENGTH],canCrit:true,allowLifeSteal:false,noKnockback:true,fromSpinningBlade:true}); }); } }; const off=s.eventBus.on(CombatEvents.PLAYER_ATTACK_RESOLVED,fire); return ()=>{ off?.(); count=0; cleanupVisuals(activeVisuals); if(system.passiveState.spinningBladeVisuals===activeVisuals) delete system.passiveState.spinningBladeVisuals; }; } };
+function drawIceArc(g,w,front,alpha){
+   const h=w.h,mid=w.bottom-h,thick=h*.195
+   const band=(lo,hi,c,a)=>{
+     const A=[],B=[]
+     for(let i=0;i<=64;i++){
+       const angle=(i/32-1)*1.47,dy=h*Math.sin(angle)/Math.sin(1.47)
+       const x=front-h*(1-Math.cos(angle))/Math.sin(1.47),b=thick*Math.pow(Math.sin(Math.PI*i/64),.78)
+       A.push({x:x-lo*b,y:mid+dy});B.unshift({x:x-hi*b,y:mid+dy})
+     }
+     g.fillStyle(c,alpha*a).fillPoints(A.concat(B),true)
+   }
+   band(-.62,1.62,0x43bdff,.12)
+   band(-.31,1.31,0x42cdff,.28)
+   band(0,1,0x1554ce,1)
+   band(.08,.92,0x289eff,1)
+   band(.18,.81,0x7aecff,1)
+   band(.31,.68,0xe4ffff,1)
+}
+
+const waveTags=['physical',TAGS.NORMAL_ATTACK,TAGS.BUILD_STRENGTH];
+function strike(s,e,amount,damageKind){
+  const burst=damageKind==='shockwaveExplosion';
+  return s.combatSystem.damageEnemy(e,Math.max(1,Math.round(amount)),{
+    source:'skill',skillId:'spinning_blade',damageKind,canCrit:true,allowLifeSteal:false,fromSpinningBlade:true,
+    tags:burst?['physical','area',TAGS.BUILD_STRENGTH]:[...waveTags],
+    ...(burst?{noKnockback:true}:{})
+  });
+}
+
+export const SpinningBladeSkill={
+  bind(system){
+    const s=system.scene, waves=new Set(), rings=[], recoil=new Map();
+    system.passiveState.spinningBladeVisuals=waves;
+    let count=0,lastAt=0,g,closed=false;
+    const valid=e=>s.targeting.valid(e)&&s.targeting.isEnemyFullyInsideViewport(e);
+    function fire(payload={}){
+      const data=system.getData('spinning_blade');
+      if(!data||payload.fromSpinningBlade)return;
+      const now=s.getGameplayTime(), player=s.player;
+      if(now-lastAt>4000)count=0;
+      lastAt=now;
+      count++;
+      const empowered=!!data.empoweredEvery&&count%data.empoweredEvery===0;
+      const range=data.range*(empowered?data.empoweredRangeMultiplier:1);
+      const width=data.width*(empowered?data.empoweredWidthMultiplier:1);
+      const base=payload.baseDamage??s.combatSystem.calcNonCritAttackBaseDamage(payload.weapon,payload.profile,payload.heavy);
+      const x=player.x,y=player.y-45,h=empowered?66:range>250?56:50;
+      const bottom=player.y+(player.displayHeight??78)/2-3;
+      const front=Math.min(x+range,x+81*(player.visual?.scaleX??1)+7+h*.905);
+      // Snapshot the attack corridor. A moving target never steers the arc.
+      const hits=s.targeting.all().filter(e=>valid(e)&&e.x>=x&&e.x<=x+range&&Math.abs(e.y-y)<=width/2);
+      waves.add({x,y,width,h,bottom,front,end:x+range,empowered,hits:new Set(hits),first:true,
+        damage:base*(empowered?data.empoweredRatio:data.ratio),burst:base*data.explosionRatio,
+        radius:data.explosionRadius,release:now+32,last:null,pause:0});
+    }
+    function explode(w,x,y){
+      const distance=e=>Math.hypot(e.x-x,e.y-y);
+      const nearby=s.targeting.all().filter(e=>valid(e)&&distance(e)<=w.radius).sort((a,b)=>distance(a)-distance(b));
+      for(const target of new Set(nearby)){
+        if(closed)return;
+        if(valid(target))strike(s,target,w.burst,'shockwaveExplosion');
+      }
+    }
+    function advance(w,now){
+      if(now<w.release)return;
+      if(w.last!==null)w.front+=Math.max(0,now-Math.max(w.last,w.pause))*(w.empowered?.345:.26);
+      w.last=now;
+      const front=Math.min(w.front,w.end);
+      for(const e of [...w.hits].filter(valid).sort((a,b)=>a.x-b.x)){
+        if(!valid(e)||e.x<w.x||e.x>w.end||Math.abs(e.y-w.y)>w.width/2)continue;
+        const x=e.x,y=e.y,cy=y+e.height/2-(e.artHeight||e.height)/2;
+        const v=Math.min(.99,Math.abs(cy-w.bottom+w.h)/w.h);
+        const edge=front-w.h*(1-Math.sqrt(1-v*v));
+        if(x-e.width*.31>edge)continue;
+        w.hits.delete(e);
+        const first=w.first;
+        w.first=false;
+        const hit=strike(s,e,w.damage,w.empowered?'empoweredShockwave':'shockwave');
+        if(closed)return;
+        if(first)w.pause=now+(w.empowered?70:47);
+        if(hit&&valid(e)&&e.visual&&!recoil.has(e.visual)){
+          recoil.set(e.visual,{t:now,a:e.visual.rotation,b:w.empowered?1.3:1});
+        }
+        rings.push({x:Math.min(edge-4,x+6),y:cy+2,t:now,b:(first?1:.63)*(w.empowered?1.28:1)});
+        if(first&&w.burst)explode(w,x,y);
+        if(closed)return;
+      }
+      drawIceArc(g,w,front,Math.min(1,(w.end+9-front)/26));
+      if(w.front>=w.end)waves.delete(w);
+    }
+    function update(){
+      g?.clear();
+      if(!waves.size&&!rings.length&&!recoil.size)return;
+      const now=s.getGameplayTime();
+      g??=s.add.graphics().setDepth(21.5);
+      for(const w of waves){
+        advance(w,now);
+        if(closed)return;
+      }
+      for(const [v,r] of recoil){
+        const u=Math.min(1,(now-r.t)/155);
+        if(v.active)v.rotation=r.a+r.b*.19*Math.min(1,.55+u*4)*Math.pow(1-u,1.4);
+        if(!v.active||u>=1)recoil.delete(v);
+      }
+      while(rings.length&&now-rings[0].t>=165)rings.shift();
+      for(const p of rings){
+        const u=(now-p.t)/165,b=p.b*(1-u);
+        const r=(8+33*(1-(1-u)**2))*Math.sqrt(p.b);
+        g.lineStyle(7*b,0xffedb2,.3*(1-u)).strokeEllipse(p.x+u*7,p.y,1.5*r,2*r,48);
+        g.lineStyle(2.6*b,0xfffdf2,.95*(1-u)).strokeEllipse(p.x+u*7,p.y,1.5*r,2*r,48);
+      }
+    }
+    const off=s.eventBus.on(CombatEvents.PLAYER_ATTACK_RESOLVED,fire);
+    system.passiveUpdaters.push(update);
+    function remove(){
+      if(closed)return;
+      closed=true;
+      off?.();
+      s.events?.off?.('shutdown',remove);
+      system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==update);
+      for(const [v,r] of recoil)if(v.active)v.rotation=r.a;
+      recoil.clear();
+      waves.clear();
+      rings.length=0;
+      g?.destroy();
+      delete system.passiveState.spinningBladeVisuals;
+    }
+    s.events?.once?.('shutdown',remove);
+    return remove;
+  }
+};
 export const BloodthirstSkill={ bind(system){ const s=system.scene,p=s.playerData; let activeUntil=0,cooldownUntil=0,aura=null; const destroyAura=()=>{ aura?.destroy?.(); aura=null; }; const rate=()=>{ const d=system.getData('bloodthirst'); if(!d) return 0; const now=s.getGameplayTime?.()??0; if(now<activeUntil) return d.lowHpLifeSteal&&p.hp<p.maxHp*d.lowHpThreshold?d.lowHpLifeSteal:d.empoweredLifeSteal; return d.lifeSteal; }; const update=()=>{ const now=s.getGameplayTime?.()??0; if(activeUntil&&now>=activeUntil){ activeUntil=0; destroyAura(); } if(aura){ aura.setPosition?.(s.player.x,s.player.y-48); aura.x=s.player.x; aura.y=s.player.y-48; } setBonus(p,'physicalLifeStealBonuses','bloodthirst',rate()); }; const hitOff=s.eventBus.on(CombatEvents.ENEMY_HIT,m=>{ if(m._bloodthirstDone) return; m._bloodthirstDone=true; if(!m.tags?.includes('physical')||!(['attack','skill','normalAttack'].includes(m.source)||(m.source==='reflect'&&m.skillId==='thorn_armor'&&hasRelic(s,'blood_thorn_clasp')))||m.damage<=0) return; update(); const r=p.physicalLifeStealBonuses?.bloodthirst||0; if(r>0) s.healPlayer?.(Math.floor(m.damage*r),'bloodthirst'); }); const dmgOff=s.eventBus.on(CombatEvents.PLAYER_DAMAGED,m=>{ const d=system.getData('bloodthirst'),now=s.getGameplayTime?.()??0; if(!d||m.hpDamage<=0||!m.enemy||now<activeUntil||now<cooldownUntil) return; activeUntil=now+d.durationMs; cooldownUntil=now+d.cooldownMs; destroyAura(); aura=s.add?.circle?.(s.player.x,s.player.y-48,52,0x8b0000,.18).setDepth?.(130)||null; update(); }); system.passiveUpdaters.push(update); update(); return ()=>{ hitOff?.(); dmgOff?.(); destroyAura(); activeUntil=0; cooldownUntil=0; clearSource(p,'bloodthirst'); system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==update); }; } };
 export const LastStandSkill={ bind(system){ const p=system.scene.playerData; const updater=()=>{ const d=system.getData('last_stand'); clearSource(p,'last_stand'); if(!d) return; setBonus(p,'physicalDamageBonuses','last_stand',d.physicalDamageBonus); setBonus(p,'physicalCritChanceBonuses','last_stand',d.physicalCritChance); setBonus(p,'physicalCritMultiplierBonuses','last_stand',d.physicalCritMultiplierBonus); setBonus(p,'physicalCritFinalMultiplierBonuses','last_stand',d.physicalCritFinalMultiplier-1); setBonus(p,'physicalCritDefenseIgnoreBonuses','last_stand',d.physicalCritDefenseIgnore); }; system.passiveUpdaters.push(updater); updater(); return ()=>{ clearSource(p,'last_stand'); system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==updater); }; } };
