@@ -1,3 +1,4 @@
+import { CombatEvents } from '../src/core/CombatEvents.js';
 import { createPlayerRuntime } from '../src/config/balance.js';
 import CombatSystem from '../src/systems/CombatSystem.js';
 import SkillSystem from '../src/systems/SkillSystem.js';

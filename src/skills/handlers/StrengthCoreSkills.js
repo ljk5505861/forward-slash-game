@@ -1,3 +1,4 @@
+import { createBloodthirstView } from '../../systems/BloodthirstView.js';
 import { hasRelic } from '../../config/artifacts.js';
 import { SKILLS } from '../../config/skills.js';
 import { TAGS } from '../../config/tags.js';
@@ -168,5 +169,70 @@ export const SpinningBladeSkill={
     return remove;
   }
 };
-export const BloodthirstSkill={ bind(system){ const s=system.scene,p=s.playerData; let activeUntil=0,cooldownUntil=0,aura=null; const destroyAura=()=>{ aura?.destroy?.(); aura=null; }; const rate=()=>{ const d=system.getData('bloodthirst'); if(!d) return 0; const now=s.getGameplayTime?.()??0; if(now<activeUntil) return d.lowHpLifeSteal&&p.hp<p.maxHp*d.lowHpThreshold?d.lowHpLifeSteal:d.empoweredLifeSteal; return d.lifeSteal; }; const update=()=>{ const now=s.getGameplayTime?.()??0; if(activeUntil&&now>=activeUntil){ activeUntil=0; destroyAura(); } if(aura){ aura.setPosition?.(s.player.x,s.player.y-48); aura.x=s.player.x; aura.y=s.player.y-48; } setBonus(p,'physicalLifeStealBonuses','bloodthirst',rate()); }; const hitOff=s.eventBus.on(CombatEvents.ENEMY_HIT,m=>{ if(m._bloodthirstDone) return; m._bloodthirstDone=true; if(!m.tags?.includes('physical')||!(['attack','skill','normalAttack'].includes(m.source)||(m.source==='reflect'&&m.skillId==='thorn_armor'&&hasRelic(s,'blood_thorn_clasp')))||m.damage<=0) return; update(); const r=p.physicalLifeStealBonuses?.bloodthirst||0; if(r>0) s.healPlayer?.(Math.floor(m.damage*r),'bloodthirst'); }); const dmgOff=s.eventBus.on(CombatEvents.PLAYER_DAMAGED,m=>{ const d=system.getData('bloodthirst'),now=s.getGameplayTime?.()??0; if(!d||m.hpDamage<=0||!m.enemy||now<activeUntil||now<cooldownUntil) return; activeUntil=now+d.durationMs; cooldownUntil=now+d.cooldownMs; destroyAura(); aura=s.add?.circle?.(s.player.x,s.player.y-48,52,0x8b0000,.18).setDepth?.(130)||null; update(); }); system.passiveUpdaters.push(update); update(); return ()=>{ hitOff?.(); dmgOff?.(); destroyAura(); activeUntil=0; cooldownUntil=0; clearSource(p,'bloodthirst'); system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==update); }; } };
+export const BloodthirstSkill={
+  bind(system){
+    const s=system.scene, p=s.playerData;
+    let started=0, activeUntil=0, cooldownUntil=0, view, removed=false;
+    const lowLife=d=>d.lowHpLifeSteal>0 && p.hp<p.maxHp*d.lowHpThreshold;
+    function update(){
+      const d=system.getData('bloodthirst');
+      const active=activeUntil>0 && s.getGameplayTime()<activeUntil;
+      const rate=!d ? 0 : !active ? d.lifeSteal : lowLife(d) ? d.lowHpLifeSteal : d.empoweredLifeSteal;
+      setBonus(p,'physicalLifeStealBonuses','bloodthirst',rate);
+    }
+    function render(){
+      const now=s.getGameplayTime();
+      const d=system.getData('bloodthirst');
+      const active=!!d && now<activeUntil;
+      view.render(now,active,active && lowLife(d),now-started);
+    }
+    function visuals(){
+      if(!view && s.player.visual?.active){
+        view=createBloodthirstView(s);
+        s.events.on('postupdate',render);
+      }
+      return view;
+    }
+    const hitOff=s.eventBus.on(CombatEvents.ENEMY_HIT,m=>{
+      if(m._bloodthirstDone)return;
+      m._bloodthirstDone=true;
+      if(!m.tags?.includes('physical') || m.damage<=0)return;
+      if(!['attack','skill','normalAttack'].includes(m.source) &&
+         !(m.source==='reflect' && m.skillId==='thorn_armor' && hasRelic(s,'blood_thorn_clasp')))return;
+      update();
+      const rate=p.physicalLifeStealBonuses?.bloodthirst||0;
+      if(rate<=0)return;
+      // Healing callbacks may remove the skill or destroy the original target.
+      const e=m.enemy, x=e?.x, y=e && e.y+e.height/2-(e.artHeight||e.height)*.54;
+      const healed=s.healPlayer?.(Math.floor(m.damage*rate),'bloodthirst');
+      if(healed>0 && !removed && Number.isFinite(x) && Number.isFinite(y)){
+        visuals()?.returnBlood(x,y,s.getGameplayTime());
+      }
+    });
+    const dmgOff=s.eventBus.on(CombatEvents.PLAYER_DAMAGED,m=>{
+      const d=system.getData('bloodthirst'), now=s.getGameplayTime?.()??0;
+      if(!d||m.hpDamage<=0||!m.enemy||now<activeUntil||now<cooldownUntil)return;
+      started=now;
+      activeUntil=now+d.durationMs;
+      cooldownUntil=now+d.cooldownMs;
+      visuals();
+      update();
+    });
+    system.passiveUpdaters.push(update);
+    update();
+    function remove(){
+      if(removed)return;
+      removed=true;
+      hitOff?.();
+      dmgOff?.();
+      s.events?.off?.('shutdown',remove);
+      s.events?.off?.('postupdate',render);
+      view?.destroy();
+      clearSource(p,'bloodthirst');
+      system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==update);
+    }
+    s.events?.once?.('shutdown',remove);
+    return remove;
+  }
+};
 export const LastStandSkill={ bind(system){ const p=system.scene.playerData; const updater=()=>{ const d=system.getData('last_stand'); clearSource(p,'last_stand'); if(!d) return; setBonus(p,'physicalDamageBonuses','last_stand',d.physicalDamageBonus); setBonus(p,'physicalCritChanceBonuses','last_stand',d.physicalCritChance); setBonus(p,'physicalCritMultiplierBonuses','last_stand',d.physicalCritMultiplierBonus); setBonus(p,'physicalCritFinalMultiplierBonuses','last_stand',d.physicalCritFinalMultiplier-1); setBonus(p,'physicalCritDefenseIgnoreBonuses','last_stand',d.physicalCritDefenseIgnore); }; system.passiveUpdaters.push(updater); updater(); return ()=>{ clearSource(p,'last_stand'); system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==updater); }; } };

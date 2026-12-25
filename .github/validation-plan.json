@@ -1,5 +1,5 @@
 {
-  "reason": "裂空劲接触判定、首次爆裂、强化、受击和清理，另验版本一致性。旧版力量脚本只迁移裂空劲用例。",
+  "reason": "血炼实际吸血、受伤强化、低血量阈值、角色跟随与清理。仅版本断言变化的其他系统只验版本。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -17,14 +17,14 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
-    "scripts/validate-011116-rift.mjs",
+    "scripts/validate-011117-bloodthirst.mjs",
     "scripts/validate-01115-game-speed.mjs",
     "src/config/version.js",
     "src/skills/handlers/StrengthCoreSkills.js",
-    "src/ui/selectionFormatters.js"
+    "src/systems/BloodthirstView.js"
   ],
   "tests": [
     "scripts/validate-01046-version-consistency.mjs",
-    "scripts/validate-011116-rift.mjs"
+    "scripts/validate-011117-bloodthirst.mjs"
   ]
 }
