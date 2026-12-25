@@ -1,27 +1,30 @@
 {
-  "reason": "检验力量体魄升级与移除时的脚底、血条、飘字位置和版本一致性。仅同步版本断言的其他脚本不运行。",
+  "reason": "裂空劲接触判定、首次爆裂、强化、受击和清理，另验版本一致性。旧版力量脚本只迁移裂空劲用例。",
   "files": [
     "package-lock.json",
     "package.json",
+    "scripts/strength-scene.mjs",
     "scripts/validate-01044-flame-rework.mjs",
     "scripts/validate-01048-visual-polish.mjs",
     "scripts/validate-01049-attached-visual-fix.mjs",
     "scripts/validate-01050-sheath-burn-visual-tune.mjs",
     "scripts/validate-01051-sheath-x-burn-text.mjs",
     "scripts/validate-01052-burn-stack-readability.mjs",
+    "scripts/validate-01059-strength-rework.mjs",
+    "scripts/validate-01060-strength-balance.mjs",
     "scripts/validate-01061-player-info-panel.mjs",
     "scripts/validate-01088-celestial-flow.mjs",
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
-    "scripts/validate-011115-strength-growth.mjs",
+    "scripts/validate-011116-rift.mjs",
     "scripts/validate-01115-game-speed.mjs",
     "src/config/version.js",
     "src/skills/handlers/StrengthCoreSkills.js",
-    "src/ui/PlayerHealthBar.js"
+    "src/ui/selectionFormatters.js"
   ],
   "tests": [
     "scripts/validate-01046-version-consistency.mjs",
-    "scripts/validate-011115-strength-growth.mjs"
+    "scripts/validate-011116-rift.mjs"
   ]
 }

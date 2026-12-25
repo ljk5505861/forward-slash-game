@@ -32,7 +32,7 @@ const choiceSummaries = {
   sword_sheath: '温养飞剑，出匣后贯穿敌阵',
   sword_tomb: '魂斩残血敌人，吸魂强化剑术',
   giant_force: '增加力量，力量还会提高生命上限',
-  spinning_blade: '普攻向前发出贯穿敌人的冲击波',
+  spinning_blade: '普攻发出贯穿冲击波，触碰敌人时造成伤害',
   bloodthirst: '直接物理伤害可以吸血',
   last_stand: '提高物理伤害、暴击率和暴击伤害',
   thorn_armor: '受击时按防御对攻击者造成反伤',
