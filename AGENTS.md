@@ -48,6 +48,7 @@
 
 ## UI and Visual Rules
 
+- 改技能外观尺寸、位置或轨迹时，同步核对并修正已受影响的命中范围、伤害触发时机和特效落点。技能机制变化同步更新技能详情、升级及三选一说明，检查实机命中帧。主动报告可见异常，未经确认不另调平衡。
 - Check whether later UI refreshes overwrite newly displayed values.
 - Keep status indicators stable when other UI elements update.
 - Visual effects must not follow the player as a fallback unless explicitly designed to do so.

@@ -16,7 +16,7 @@ export default class FlyingSwordSystem {
       const color=config.color??0xcff5ff;
       const imperial=config.ownerSkillId==='sword_wave'&&!config.shadowSword;
       if(imperial && this.scene.runMode==='normal' && this.scene.textures?.exists?.('jade-sword')){
-        // The original position still drives mythic arrival checks.
+        // The jade blade tracks its own tip for mythic hits.
         sword.view=this.scene.add.container(this.scene.player.x-58,this.scene.player.y-72);
         attachJadeSword(this.scene,sword);
       } else if(imperial && this.scene.add.container){

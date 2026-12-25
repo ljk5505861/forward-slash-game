@@ -5,7 +5,7 @@ import { CombatEvents } from '../../core/CombatEvents.js';
 import { SKILLS } from '../../config/skills.js';
 import { TAGS } from '../../config/tags.js';
 import { StatusEffects } from '../../systems/StatusEffectSystem.js';
-import { addSoulFromEnemy, absorbElementalSouls, applyElementalSouls, getSwordFlowState, hasMainSword, mainSwordStats, refreshSwordQuality, sheathInheritedStats, SOUL_THRESHOLDS, SWORD_MYTHIC, tryPromoteSwordTomb } from './SwordFlowState.js';
+import { DOMAIN_HIT_MS, domainBladeCount, domainDamage, addSoulFromEnemy, absorbElementalSouls, applyElementalSouls, getSwordFlowState, hasMainSword, mainSwordStats, refreshSwordQuality, sheathInheritedStats, SOUL_THRESHOLDS, SWORD_MYTHIC, tryPromoteSwordTomb } from './SwordFlowState.js';
 
 const PhaserRef = globalThis.Phaser || { Math:{ Distance:{ Between:(x1,y1,x2,y2)=>Math.hypot(x2-x1,y2-y1) } } };
 const nineLevels = (rows, build, milestones={}) => rows.map((row,index)=>({ ...build(row,index+1), ...(milestones[index+1]?{ milestoneText:milestones[index+1] }:{}) }));
@@ -32,7 +32,7 @@ export const SWORD_REWORK_SKILLS = {
     description:'悬浮剑形王冠周期性魂斩残血敌人，吸魂强化御剑术或自身。',
     levels:nineLevels([
       [42,0.10,2600,160],[52,0.11,2450,175],[64,0.12,2300,190],[78,0.13,2150,205],[94,0.14,2000,220],[114,0.15,1850,235],[138,0.16,1700,250],[166,0.17,1550,265],[200,0.18,1380,285]
-    ],([damage,executeRatio,intervalMs,range],level)=>({ damage,executeRatio,intervalMs,range,desc:level>=9?'具备封神资格：魂量足够且神话名额空闲时化为万魂剑域。':level>=6?'魂魄提纯，并让火魂/毒魂附加实际灼烧/中毒。':'周期性魂斩残血敌人，击杀后吸收魂魄。' }),{6:'魂魄提纯',9:'获得封神资格'})
+    ],([damage,executeRatio,intervalMs,range],level)=>({ damage,executeRatio,intervalMs,range,desc:level>=9?'神话名额空闲且有效魂魄达到80时，环绕剑触敌造成伤害。':level>=6?'魂魄提纯，并让火魂/毒魂附加实际灼烧/中毒。':'周期性魂斩残血敌人，击杀后吸收魂魄。' }),{6:'魂魄提纯',9:'80有效魂魄且神话名额空闲时开启万魂剑域'})
   }
 };
 
@@ -164,16 +164,51 @@ export const SwordTombSkill = {
   }
 };
 
+// 从剑尖沿刃口向护手取样，记录第一个进入躯干的像素。
+function bladeContact(blades,e){
+  const ground=e.y+e.height/2, height=e.artHeight||e.height;
+  for(const b of blades){
+    if(Math.abs(b.x-e.x)>24+e.width*0.31) continue;
+    for(let f=24;f>=-7;f--){
+      const x=b.x+f*b.c, y=b.y+f*b.d;
+      if(Math.abs(x-e.x)<=e.width*0.31 && y>ground-height*0.88 && y<ground-height*0.06) return {x,y};
+    }
+  }
+}
+
 function updateDomain(system,st,data,now){
   const s=system.scene;
-  st.domain ||= { lastHit:new WeakMap() };
-  const count=Math.min(10,3+Math.floor(st.effectiveSouls/35));
-  st.domain.count=count;
-  if(!st.tomb.fx){
-    st.domain.views ||= [];
-    while(st.domain.views.length<count) st.domain.views.push(s.add.rectangle(s.player.x,s.player.y-92,38,7,0xd8c9ff,0.76).setStrokeStyle(2,0xffffff,0.45).setDepth(137));
-    st.domain.views.forEach((v,i)=>{ const a=now*0.004+i*Math.PI*2/count; v.setPosition(s.player.x+Math.cos(a)*118,s.player.y-70+Math.sin(a)*58).setRotation(a); });
+  const domain=st.domain ||= { lastHit:new WeakMap(), start:now, blades:[] };
+  const count=domainBladeCount(st.effectiveSouls);
+  domain.blades.length=count;
+  domain.progress=Math.min(1,(now-domain.start)/370);
+  for(let i=0;i<count;i++){
+    const b=domain.blades[i] ||= {};
+    b.a=now*0.004+i*2*Math.PI/count;
+    const u=Math.cos(b.a), w=Math.sin(b.a);
+    b.x=s.player.x+130*u;
+    b.y=s.player.y-8+26*w;
+    b.angle=Math.atan2(0.54*w,u);
+    b.c=Math.cos(b.angle);
+    b.d=Math.sin(b.angle);
+    if(!st.tomb.fx){
+      domain.views ||= [];
+      const v=domain.views[i] ||= s.add.rectangle(0,0,38,7,0xd8c9ff,0.76).setStrokeStyle(2,0xffffff,0.45).setDepth(137);
+      v.setPosition(b.x,b.y).setRotation(b.angle);
+    }
   }
-  const radius=170, damage=Math.round(data.damage*0.32+st.effectiveSouls*0.22+(st.affinities.fire||0)*3+(st.affinities.poison||0)*3);
-  s.targeting.all().filter(e=>PhaserRef.Math.Distance.Between(e.x,e.y,s.player.x,s.player.y)<=radius).forEach(e=>{ if(!st.domain) return; const next=st.domain.lastHit.get(e)||0; if(now<next) return; st.domain.lastHit.set(e,now+520); const point=soulPosition(e); const ok=s.combatSystem.damageEnemy(e,damage,{source:'skill',skillId:'sword_tomb',damageKind:'soulDomain',tags:[...SKILLS.sword_tomb.tags,'area'],allowLifeSteal:false,noKnockback:true}); if(ok){ st.tomb?.fx?.hit(point,true); applyElementalSouls(system,e,{fireSoul:st.affinities.fire,poisonSoul:st.affinities.poison},'sword_tomb_domain',false); } });
+  if(domain.progress<1) return;
+  const damage=domainDamage(data.damage,st);
+  for(const e of s.targeting.all()){
+    if(st.domain!==domain) return;
+    if(e.active===false || e.isDefeated || dist(e,s.player)>170 || now<(domain.lastHit.get(e)||0)) continue;
+    const point=bladeContact(domain.blades,e);
+    if(!point) continue;
+    domain.lastHit.set(e,now+DOMAIN_HIT_MS);
+    const ok=s.combatSystem.damageEnemy(e,damage,{source:'skill',skillId:'sword_tomb',damageKind:'soulDomain',tags:[...SKILLS.sword_tomb.tags,'area'],allowLifeSteal:false,noKnockback:true});
+    if(ok && st.domain===domain){
+      st.tomb.fx?.hit(point,true);
+      applyElementalSouls(system,e,{fireSoul:st.affinities.fire,poisonSoul:st.affinities.poison},'sword_tomb_domain',false);
+    }
+  }
 }
