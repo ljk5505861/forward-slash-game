@@ -1,3 +1,4 @@
+import { createTombView, soulPosition } from '../../systems/SwordTombView.js';
 import { attachSheath, ghostSword, hasJadeSheath } from '../../systems/JadeSheathView.js';
 import { hasRelic } from '../../config/artifacts.js';
 import { CombatEvents } from '../../core/CombatEvents.js';
@@ -109,35 +110,70 @@ export const SwordSheathSkill = {
 export const SwordTombSkill = {
   syncAttachedVisuals:syncSwordAttachedVisuals,
   bind(system){
-    const offKill=system.scene.eventBus.on(CombatEvents.ENEMY_KILLED,(payload={})=>{ if(payload.skillId==='sword_tomb') addSoul(system,payload.enemy,payload); });
+    const s=system.scene;
+    const clear=()=>{
+      const st=system.passiveState.swordFlow;
+      if(!st?.tomb) return;
+      st.tomb.view.destroy();
+      st.domain?.views?.forEach(v=>v.destroy());
+      st.tomb=null;
+      st.domain=null;
+    };
+    const offKill=s.eventBus.on(CombatEvents.ENEMY_KILLED,(payload={})=>{
+      if(payload.skillId!=='sword_tomb') return;
+      addSoul(system,payload.enemy,payload);
+      const fx=getSwordFlowState(system).tomb?.fx;
+      if(fx && payload.enemy) fx.collect(soulPosition(payload.enemy));
+    });
     const updater=()=>{
-      let data=system.getData('sword_tomb'), level=system.getLevel('sword_tomb'), s=system.scene, st=getSwordFlowState(system), now=s.getGameplayTime();
-      if(!data||level<=0){ st.tomb?.view?.destroy?.(); st.tomb=null; st.domain?.views?.forEach(v=>v.destroy?.()); st.domain=null; return; }
+      let data=system.getData('sword_tomb'), level=system.getLevel('sword_tomb'), st=getSwordFlowState(system), now=s.getGameplayTime();
+      if(!data||level<=0){ clear(); return; }
       const tx=s.player.x, ty=s.player.y-SWORD_TOMB_OFFSET_Y;
-      if(!st.tomb) st.tomb={ nextAt:now+400, view:s.add.triangle(tx,ty,0,34,28,0,56,34,0xcbb6ff,0.8).setStrokeStyle(3,0xffffff,0.55).setDepth(139) };
+      if(!st.tomb){
+        const fx=s.runMode==='normal' && s.textures?.exists('sword-tomb') ? createTombView(s,st,tx,ty) : null;
+        const view=fx?.view ?? s.add.triangle(tx,ty,0,34,28,0,56,34,0xcbb6ff,0.8).setStrokeStyle(3,0xffffff,0.55).setDepth(139);
+        st.tomb={nextAt:now+400,view,fx};
+      }
       syncSwordAttachedVisuals(system);
       if(hasMainSword(system)) refreshSwordQuality(system); else { data={...data, damage:Math.round(data.damage+st.effectiveSouls*1.5+(st.affinities.fire||0)*5+(st.affinities.poison||0)*4), intervalMs:Math.max(620,data.intervalMs-st.effectiveSouls*8) }; }
       tryPromoteSwordTomb(system);
       if(st.mythicOwner===SWORD_MYTHIC.TOMB) updateDomain(system,st,data,now);
-      if(now<st.tomb.nextAt) return;
+      if(!st.tomb || now<st.tomb.nextAt) return;
       const target=s.targeting.all().filter(e=>dist(e,s.player)<=data.range).sort((a,b)=>(a.hp/a.maxHp)-(b.hp/b.maxHp))[0];
       st.tomb.nextAt=now+data.intervalMs; if(!target) return;
-      const g=s.add.line(0,0,st.tomb.view.x,st.tomb.view.y,target.x,target.y-40,0xcbb6ff,0.65).setOrigin(0).setDepth(142).setLineWidth(8); s.tweens.add({targets:g,alpha:0,duration:180,onComplete:()=>g.destroy()});
+      if(!st.tomb.fx){
+        const g=s.add.line(0,0,st.tomb.view.x,st.tomb.view.y,target.x,target.y-40,0xcbb6ff,0.65).setOrigin(0).setDepth(142).setLineWidth(8); s.tweens.add({targets:g,alpha:0,duration:180,onComplete:()=>g.destroy()});
+      }
+      const point=soulPosition(target);
       const hpRatio=target.hp/Math.max(1,target.maxHp||target.hp), ratio=target.isElite?data.executeRatio*0.6:data.executeRatio;
       const damage=target.isBoss?Math.round(data.damage*3.2):hpRatio<=ratio?target.hp:data.damage;
       const ok=s.combatSystem.damageEnemy(target,damage,{source:'skill',skillId:'sword_tomb',tags:SKILLS.sword_tomb.tags,allowLifeSteal:false,noKnockback:true});
-      if(ok) applyElementalSouls(system,target,{fireSoul:st.affinities.fire,poisonSoul:st.affinities.poison},'sword_tomb',hasMainSword(system));
+      if(ok){
+        st.tomb?.fx?.hit(point,false);
+        applyElementalSouls(system,target,{fireSoul:st.affinities.fire,poisonSoul:st.affinities.poison},'sword_tomb',hasMainSword(system));
+      }
     };
-    system.passiveUpdaters.push(updater); updater(); return ()=>{ offKill?.(); };
+    system.passiveUpdaters.push(updater);
+    updater();
+    return ()=>{
+      offKill?.();
+      const index=system.passiveUpdaters.indexOf(updater);
+      if(index>=0) system.passiveUpdaters.splice(index,1);
+      clear();
+    };
   }
 };
 
 function updateDomain(system,st,data,now){
-  const s=system.scene; st.domain ||= { lastHit:new Map(), views:[] };
+  const s=system.scene;
+  st.domain ||= { lastHit:new WeakMap() };
   const count=Math.min(10,3+Math.floor(st.effectiveSouls/35));
-  while(st.domain.views.length<count) st.domain.views.push(s.add.rectangle(s.player.x,s.player.y-92,38,7,0xd8c9ff,0.76).setStrokeStyle(2,0xffffff,0.45).setDepth(137));
-  while(st.domain.views.length>count) st.domain.views.pop().destroy();
-  st.domain.views.forEach((v,i)=>{ const a=now*0.004+i*Math.PI*2/count; v.setPosition(s.player.x+Math.cos(a)*118,s.player.y-70+Math.sin(a)*58).setRotation(a); });
+  st.domain.count=count;
+  if(!st.tomb.fx){
+    st.domain.views ||= [];
+    while(st.domain.views.length<count) st.domain.views.push(s.add.rectangle(s.player.x,s.player.y-92,38,7,0xd8c9ff,0.76).setStrokeStyle(2,0xffffff,0.45).setDepth(137));
+    st.domain.views.forEach((v,i)=>{ const a=now*0.004+i*Math.PI*2/count; v.setPosition(s.player.x+Math.cos(a)*118,s.player.y-70+Math.sin(a)*58).setRotation(a); });
+  }
   const radius=170, damage=Math.round(data.damage*0.32+st.effectiveSouls*0.22+(st.affinities.fire||0)*3+(st.affinities.poison||0)*3);
-  s.targeting.all().filter(e=>PhaserRef.Math.Distance.Between(e.x,e.y,s.player.x,s.player.y)<=radius).forEach(e=>{ const next=st.domain.lastHit.get(e)||0; if(now<next) return; st.domain.lastHit.set(e,now+520); const ok=s.combatSystem.damageEnemy(e,damage,{source:'skill',skillId:'sword_tomb',damageKind:'soulDomain',tags:[...SKILLS.sword_tomb.tags,'area'],allowLifeSteal:false,noKnockback:true}); if(ok) applyElementalSouls(system,e,{fireSoul:st.affinities.fire,poisonSoul:st.affinities.poison},'sword_tomb_domain',false); });
+  s.targeting.all().filter(e=>PhaserRef.Math.Distance.Between(e.x,e.y,s.player.x,s.player.y)<=radius).forEach(e=>{ if(!st.domain) return; const next=st.domain.lastHit.get(e)||0; if(now<next) return; st.domain.lastHit.set(e,now+520); const point=soulPosition(e); const ok=s.combatSystem.damageEnemy(e,damage,{source:'skill',skillId:'sword_tomb',damageKind:'soulDomain',tags:[...SKILLS.sword_tomb.tags,'area'],allowLifeSteal:false,noKnockback:true}); if(ok){ st.tomb?.fx?.hit(point,true); applyElementalSouls(system,e,{fireSoul:st.affinities.fire,poisonSoul:st.affinities.poison},'sword_tomb_domain',false); } });
 }
