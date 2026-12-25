@@ -1,4 +1,4 @@
-// 帧 0 为待机剑，1–48 为一圈轴向旋转，49–84 为青玉灵光。
+// 剑身实时绘制，图集的 49–84 帧保留青玉灵光。
 const sheet = 'jade-sword'
 const lastImpact = new WeakMap()
 const mix = (a, b, t) => a + (b - a) * t
@@ -10,11 +10,14 @@ const aim = (e, position = e) => ({
 function restPose(s, sword, now, k) {
   const group = s.flyingSwords.swords.filter((q) => q.jade)
   const row = group.indexOf(sword) - (group.length - 1) / 2
-  // 剑尖对齐在剑匣飘带左侧（屏幕 x=76），剑尾随尺寸向屏外延伸。
-  const angle = 0.07
+  const single = group.length === 1
+  const u = single ? 0 : 2 * row / (group.length - 1)
+  const angle = single ? .187 : .091 - .355 * u
+  // 以剑尖定位，剑柄向外展开，放大时剑尾可以超出屏幕。
+  const tip = single ? 122 : 116 + 8 * u * u - 2 * u
   return {
-    x: s.player.x - 104 - 49 * k * Math.cos(angle),
-    y: s.player.y - 15 + row * 30 + Math.sin(now * 0.004) * 0.75,
+    x: s.player.x - 180 + tip - 49 * k * Math.cos(angle),
+    y: s.player.y - 23 + 15 * row - 49 * k * Math.sin(angle) + Math.sin(now * .004) * .75,
     angle,
   }
 }
@@ -125,6 +128,69 @@ function taper(g, x, y, xx, yy, w, c, a) {
     v = (-(xx - x) * w) / d
   g.fillStyle(c, a).fillTriangle(x, y, xx + u, yy + v, xx - u, yy - v)
 }
+function drawJade(g, roll, now) {
+  const turn = Math.cos(roll * Math.PI * 2)
+  const f = Math.abs(turn)
+  const w = 1.55 + 3.55 * f
+  const ink = 0x102f36, dark = 0x175457, jade = 0x58bf9d
+  const mint = 0xb7f6cf, white = 0xf6fff0, gold = 0xffdf84, bronze = 0x946127
+  const poly = (color, ...points) => g.fillStyle(color, 1).fillPoints(points.map(([x,y]) => ({x,y})),true)
+  const dot = (x,y,r,color) => g.fillStyle(color,1).fillCircle(x,y,r)
+  const body = (h, tip, color) => poly(color,[-17,-h],[38,-h*.9],[tip,0],[38,h*.9],[-17,h])
+  const t = now / 1530
+  const pulse = .5 + .5 * Math.sin(2 * Math.PI * t)
+  const ice = 0x64ffdc, glow = 0x00eab5
+  const gem = (x,y,rx,ry,c,a) => {
+    taper(g,x-rx,y,x,y,ry,c,a)
+    taper(g,x+rx,y,x,y,ry,c,a)
+  }
+  for (const side of [-1,1]) {
+    const edge = side * w * .93
+    gem(12,edge,37,6+3*pulse,glow,.18+.09*pulse)
+    gem(12,edge,35,3.8,ice,.4)
+    const q=(t+side*.34+1)%1
+    const px=34-47*q
+    const py=side*(w+2.7+1.8*Math.sin(q*Math.PI))
+    gem(px,py,13,.83,0xdffff8,.96*Math.sin(q*Math.PI))
+  }
+  for(let i=0;i<4;i++){
+    const u=(now/1080+.27*i)%1, size=Math.sin(u*Math.PI)
+    const x=36-12*i-19*u, y=(i%2?1:-1)*(w+2+7*u)
+    gem(x,y,2.2*size,3*size,glow,.8*size)
+    gem(x,y,1.35*size,2.15*size,white,size)
+  }
+  body(w,49,ink)
+  body(w-1.2,46.6,jade)
+  const y = -(w-1.25)*Math.sign(turn)
+  poly(white,[-15,y],[38,y*.9],[46.6,0],[-15,0])
+  poly(mint,[-15,-y*.76],[37,-y*.63],[44,0],[-15,0])
+  poly(dark,[-16,-.95],[34,-.74],[39,0],[34,.74],[-16,.95])
+  g.fillStyle(ink,1).fillRect(-40,-3.3,24,6.6)
+  g.fillStyle(dark,1).fillRect(-38,-2,21,4)
+  for (let x=-34;x<-21;x+=3) poly(jade,[x,-1.9],[x+1,-1.9],[x-.4,1.9])
+  for (const x of [-36,-21]) {
+    g.fillStyle(bronze,1).fillRect(x,-3,2.5,6)
+    g.fillStyle(gold,1).fillRect(x,-2.8,1.7,4)
+  }
+  dot(-40,0,5.2,ink)
+  dot(-40,0,4,mint)
+  dot(-40,0,3.2,jade)
+  dot(-40,0,2.45,ink)
+  dot(-40,0,1.35,0x8edcd1)
+  poly(ink,[-23,0],[-16,-4.7],[-8,0],[-16,4.7])
+  poly(gold,[-22,0],[-16,-3.6],[-9,0],[-16,3.6])
+  for(const sign of [-1,1]) {
+    const a = sign*(1+4.1*f)
+    dot(-16,a,4.45,ink)
+    dot(-16,a,3.45,gold)
+    dot(-16,a,2.55,sign*turn<0?jade:dark)
+    dot(-16.55,a-.55,1.5,mint)
+    dot(-14.8,a+.3,1.15,jade)
+  }
+  poly(bronze,[-18,0],[-14,-2.6],[-10,0],[-14,2.6])
+  poly(gold,[-16.5,0],[-14,-1.6],[-11,0],[-14,1.6])
+}
+
 // 金剑沿用玉剑的剑尖和飘带挂点，护手随原有轴向翻转收放。
 function drawGold(g, now, roll) {
   const turn = Math.cos(roll * Math.PI * 2)
@@ -203,10 +269,9 @@ export function drawImpact(g, f, gold = false) {
 // 只移动美术层。神话连击仍由 FlyingSwordSystem 的逻辑位置判定到达。
 export function attachJadeSword(s, sword) {
   const silk = swordSilk(s, sword.id)
-  const blade = s.add.image(0, 0, sheet, 0).setDepth(146)
+  const blade = s.add.graphics().setDepth(146)
   const aura = s.add.image(0, 0, sheet, 49).setDepth(145)
   const flash = s.add.graphics().setDepth(150)
-  let goldBlade
   let start, back, contact, impact, pose, lastTime
   sword.jade = {
     aim,
@@ -307,24 +372,12 @@ export function attachJadeSword(s, sword) {
     }
     const { x, y, angle } = pose
     const gold = sword.jade.mythic
-    blade.visible = aura.visible = !gold
+    aura.visible = !gold
+    blade.clear().setPosition(x, y).setRotation(angle).setScale(k)
     if (gold) {
-      goldBlade ??= s.add.graphics().setDepth(146)
-      goldBlade.clear().setPosition(x, y).setRotation(angle).setScale(k)
-      drawGold(goldBlade, now + sword.id * 137, roll)
+      drawGold(blade, now + sword.id * 137, roll)
     } else {
-      goldBlade?.clear()
-      if (roll > 0 && roll < 2)
-        blade
-          .setFrame(1 + (Math.round(roll * 48) % 48))
-          .setOrigin(0.5)
-          .setRotation(angle)
-      else
-        blade
-          .setFrame(0)
-          .setOrigin(69.36 / 132, 32.5 / 68)
-          .setRotation(angle - 0.187)
-      blade.setPosition(x, y).setScale(k)
+      drawJade(blade, roll, now + sword.id * 283)
       aura
         .setFrame(49 + (Math.floor(now / 34) % 36))
         .setScale(1.1 * sword.glowScale, sword.glowScale)
@@ -340,7 +393,6 @@ export function attachJadeSword(s, sword) {
     s.events.off('prerender', followImpact)
     sword.jade = null
     silk.remove()
-    goldBlade?.destroy()
     blade.destroy()
     aura.destroy()
     flash.destroy()

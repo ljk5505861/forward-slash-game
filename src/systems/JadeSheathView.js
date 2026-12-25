@@ -87,9 +87,6 @@ function charge(g, now, ramp, released, shot) {
   g.clear();
   glow(g, 0, 0, 23, (.1 + .05 * Math.sin(now * .006) + ramp * .16) * Math.min(1, released / 160));
   if (released >= 160) {
-    const y = 24 - 47 * ramp;
-    glow(g, 0, y, 10, .76);
-    star(g, 0, y, .3 + .14 * ramp, .9);
     for (let i = 0; i < 4; i++) {
       const a = (now / 1230 + i * .25) % 1;
       star(g, Math.sin(a * 6 + i) * 7 * (1 - a), 29 - 55 * a, .11, .76 * Math.sin(Math.PI * a));
@@ -109,7 +106,7 @@ export function attachSheath(scene, sh) {
   const hits = new Map();
   const group = sh.container;
   const lightFx = scene.add.graphics();
-  group.add([body, silk, lightFx]);
+  group.setDepth(22).add([body, silk, lightFx]);
   // 剑尾消散留在世界坐标。连发间隔 200ms，大于消散时长。
   const endFx = scene.add.graphics().setDepth(145);
   sh.shotAt = -Infinity;
@@ -121,7 +118,7 @@ export function attachSheath(scene, sh) {
   function render() {
     const now = scene.getGameplayTime(), player = scene.player, v = player.visual;
     const dir = player.flipX ? -1 : 1;
-    const x = v.x - group.x - dir * 60.75;
+    const x = v.x - group.x - dir * 38.75;
     const y = v.y - group.y + .9 * (82 - v.originY * 176 + 2.2 * Math.sin(now * .0035));
     const ramp = Math.min(1, Math.max(0, (now + sh.interval - sh.readyAt) / (sh.interval - 110)));
     const light = Math.max(ramp, 1 - (now - sh.releasedAt) / 160);
