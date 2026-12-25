@@ -1,5 +1,5 @@
 {
-  "reason": "检查御剑四种品质在 1、8、9 级的显示尺寸、剑尖位置、原有继承与判定倍率、剑匣间距和版本同步。",
+  "reason": "检查剑冢普通魂斩、吸魂、金色剑域五至十剑成长、范围伤害和卸载，回归剑系联动及版本断言。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -15,10 +15,13 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
-    "scripts/validate-011101-jade-sword.mjs",
+    "scripts/validate-011113-sword-tomb.mjs",
     "scripts/validate-01115-game-speed.mjs",
+    "src/assets/sword-tomb.png",
     "src/config/version.js",
-    "src/skills/handlers/EntryArchetypeSkills.js"
+    "src/scenes/GameScene.js",
+    "src/skills/handlers/SwordReworkSkills.js",
+    "src/systems/SwordTombView.js"
   ],
   "tests": [
     "scripts/validate-01044-flame-rework.mjs",
@@ -36,6 +39,7 @@
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-011101-jade-sword.mjs",
     "scripts/validate-011103-jade-sheath.mjs",
-    "scripts/validate-01115-game-speed.mjs"
+    "scripts/validate-01115-game-speed.mjs",
+    "scripts/validate-011113-sword-tomb.mjs"
   ]
 }
