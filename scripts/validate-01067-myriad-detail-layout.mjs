@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 
-await import('./validate-01067-myriad-detail-touch.mjs');
-const { default: SkillBar } = await import('../src/ui/SkillBar.js');
+import { SkillBar } from './skill-bar-fixture.mjs';
 
 function node(type,x=0,y=0,text=''){
   return {type,x,y,text,width:120,height:40,children:[],handlers:{},depth:0,destroyed:false,interactive:false,originX:0.5,originY:0.5,
@@ -47,4 +46,4 @@ assert.equal(detail.body.y,475,'ordinary skill body starts at the original posit
 assert.equal(detail.bodyText.hitArea.height,Math.max(430,detail.bodyText.height),'ordinary body interaction uses the original visible height');
 assert.equal(detail.maxScroll,Math.max(0,detail.bodyText.height-430),'ordinary skill maxScroll uses the original viewport height');
 
-console.log('v0.11.1 ordinary skill detail layout validation passed.');
+console.log('Ordinary skill detail layout validation passed.');

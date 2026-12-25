@@ -1,0 +1,21 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const read=p=>fs.readFileSync(new URL(`../${p}`, import.meta.url),'utf8');
+const ind=read('src/ui/EnemyStatusIndicators.js');
+assert.ok(!ind.includes('StatusEffectSystem'));
+assert.ok(ind.includes('IconPlaceholder'));
+assert.ok(ind.includes('StackText'));
+assert.match(ind,/burnStacks\s*=\s*0/);
+assert.match(ind,/poisonStacks\s*=\s*0/);
+assert.match(ind,/setVisible\(false\).*setAlpha\(0\).*setStrokeStyle\(0/s);
+assert.match(ind,/setText\(burn>0\?String\(burn\):''\)/);
+assert.match(ind,/setText\(poison>0\?String\(poison\):''\)/);
+assert.match(ind,/setVisible\(burn>0\|\|poison>0\)/);
+const status=read('src/systems/StatusEffectSystem.js');
+assert.match(status,/export const POISON_STACK_CAP=15/);
+assert.match(status,/syncStatusIndicators\(target\)/);
+assert.match(status,/this\.getStackCount\(target,StatusEffects\.POISON\)/);
+assert.match(status,/syncBurnIndicator\(target\)/);
+assert.match(status,/syncPoisonIndicator\(target\)/);
+assert.ok(!fs.existsSync(new URL('../src/entities/EnemyStatusIndicators.js',import.meta.url)));
