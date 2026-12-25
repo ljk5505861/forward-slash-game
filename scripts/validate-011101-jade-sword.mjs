@@ -33,7 +33,8 @@ class Sprite extends EventEmitter {
     this.rotation = a;
     return this;
   }
-  setScale() {
+  setScale(x) {
+    this.scaleX = x;
     return this;
   }
   setOrigin() {
@@ -49,12 +50,19 @@ class Sprite extends EventEmitter {
   fillStyle() {
     return this;
   }
+  fillCircle() { return this; }
+  fillRect() { return this; }
+  fillPoints(points) {
+    if (points.some(p => p.x === 49)) this.bladeWidth = points.at(-1).y - points[0].y;
+    return this;
+  }
   fillTriangle(x) {
     this.reach = Math.max(this.reach ?? 0, x);
     this.drawn = true;
     return this;
   }
   clear() {
+    this.bladeWidth = undefined;
     this.drawn = false;
     this.reach = 0;
     return this;
@@ -148,8 +156,68 @@ function setup({ mythic = false, mode = 'normal', four = false, idle = false, di
     textures,
     off,
     blade: sprites.find((o) => o.depth === 146),
-    flash: sprites.find((o) => o.key === 'impact'),
+    flash: sprites.find((o) => o.depth === 150),
   };
+}
+{
+  const { scene, pool, sprites, step } = setup({ idle: true });
+  step(0);
+  for (let count = 1; count <= 4; count++) {
+    if (count > 1) pool.createSword({ ownerSkillId: 'sword_wave' });
+    scene.player.x += 3;
+    scene.getGameplayTime = () => count * Math.PI / .004;
+    scene.events.emit('postupdate');
+    const rows = sprites.filter(o => o.depth === 146);
+    assert.equal(rows.length, count);
+    for (const [i, row] of rows.entries()) {
+      const tipX = 180 + row.x - scene.player.x + 49 * Math.cos(row.rotation);
+      const tipY = row.y - scene.player.y + 49 * Math.sin(row.rotation);
+      assert.ok(tipX >= 115 && tipX <= 126.01);
+      assert.ok(Math.abs(tipY + 23 - (i - (count - 1) / 2) * 15) < 1e-6);
+      if (count === 1) assert.equal(row.rotation, .187);
+      if (i) assert.ok(rows[i-1].rotation > row.rotation, 'hilts fan out');
+    }
+    if (count > 1) assert.ok(rows[0].rotation > 0 && rows.at(-1).rotation < 0);
+  }
+  pool.reset();
+}
+for (const level of [1, 9]) {
+  const { scene, pool, step, sprites, system, blade, textures } = setup({ idle: true, four: true });
+  system.getLevel = id => id === 'sword_wave' ? level : 0;
+  const flow = getSwordFlowState(system);
+  const normalScale = level === 9 ? 1.3 : 1;
+  for (const [souls, size] of [[0, 1], [12, 1.15], [36, 1.4]]) {
+    flow.effectiveSouls = souls;
+    step(souls);
+    assert.equal(blade.scaleX, normalScale * size);
+    const tip = 180 + blade.x - scene.player.x + 49 * blade.scaleX * Math.cos(blade.rotation);
+    assert.ok(Math.abs(tip - 126) < 1e-6, 'outer tip stays left of the sheath body');
+    assert.ok(blade.bladeWidth > 0);
+  }
+  flow.effectiveSouls = 80;
+  step(48);
+  const gold = sprites.filter(o => o.key === 'impact' && o.depth === 146);
+  assert.equal(gold.length, 4);
+  assert.ok(sprites.filter(o => o.depth === 145 && o.key === 'jade-sword').every(o => !o.visible));
+  for (let t = 64; t < 1800; t += 16) {
+    step(t);
+    for (const [i, sword] of gold.entries()) {
+      const x = 180 + sword.x - scene.player.x;
+      assert.ok(sword.drawn && sword.scaleX === normalScale);
+      const tip = x + 49 * sword.scaleX * Math.cos(sword.rotation);
+      assert.equal(sword.bladeWidth, undefined, 'jade shape removed after promotion');
+      assert.ok(tip >= 115 && tip <= 126.01);
+      const tipY = sword.y + 49 * sword.scaleX * Math.sin(sword.rotation);
+      assert.ok(Math.abs(tipY - scene.player.y + 23 - (i - 1.5) * 15) <= .751);
+      const top = gold[0];
+      const topY = top.y + 49 * top.scaleX * Math.sin(top.rotation);
+      assert.ok(Math.abs(tipY - topY - i * 15) < 1e-6);
+    }
+  }
+  assert.equal(pool.swords[0].glowScale, 2 * normalScale);
+  pool.reset();
+  assert.ok(gold.every(o => o.destroyed));
+  assert.equal(textures.size, 0);
 }
 {
   const { step, blade, off } = setup({ idle: true });
@@ -227,7 +295,7 @@ for (const distance of [85, 650]) {
   const turns = [];
   for (let t = 0; t < 170; t += 10) {
     step(t);
-    turns.push(blade.frame);
+    turns.push(blade.bladeWidth);
     assert.ok(!flash.drawn);
     assert.equal(blade.depth, 146);
   }
@@ -238,14 +306,14 @@ for (const distance of [85, 650]) {
   assert.equal(hits[0][1], 34);
   assert.ok(flash.drawn);
   assert.equal(flash.x, chest);
-  assert.ok(Math.abs(blade.x + 49 * Math.cos(blade.rotation + 0.187) - chest) < 5);
+  assert.ok(Math.abs(blade.x + 49 * blade.scaleX * Math.cos(blade.rotation) - chest) < 5);
   const back = [];
   for (let t = 180; t < 600; t += 10) {
     step(t);
-    back.push(blade.frame);
+    back.push(blade.bladeWidth);
   }
   for (const frames of [turns, back]) assert.ok(new Set(frames.filter((x) => x > 0)).size > 7);
-  assert.equal(blade.frame, 0);
+  assert.equal(blade.bladeWidth, turns[0]);
   assert.ok(!flash.drawn);
 }
 {
@@ -272,7 +340,7 @@ for (const distance of [85, 650]) {
   step(0);
   step(170);
   assert.equal(pool.swords.length, 4);
-  assert.equal(sprites.filter((x) => x.drawn).length, 1);
+  assert.equal(sprites.filter((x) => x.depth === 150 && x.drawn).length, 1);
   step(600);
   assert.equal(new Set(sprites.filter((x) => x.depth === 146).map((o) => o.y)).size, 4);
   off();
@@ -289,10 +357,11 @@ for (const distance of [85, 650]) {
   assert.equal(textures.size, 0);
 }
 {
-  const { targets, step, hits, blade } = setup({ mythic: true });
+  const { targets, step, hits, sprites } = setup({ mythic: true });
   for (let t = 0; t <= 520; t += 10) {
     step(t);
-    assert.ok(Number.isFinite(blade.x + blade.y + blade.rotation));
+    const gold = sprites.find(o => o.key === 'impact' && o.depth === 146);
+    assert.ok(gold.drawn && Number.isFinite(gold.x + gold.y + gold.rotation));
   }
   assert.deepEqual(
     hits.map((h) => h[2]),

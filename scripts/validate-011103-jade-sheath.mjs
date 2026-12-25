@@ -61,9 +61,12 @@ function run(level, linked = false, runMode = 'normal') {
   step(0);
   const normal = runMode === 'normal';
   if (normal) {
+    assert.equal(sh.container.depth, 22, 'in front of the scarf');
+    assert.equal(sh.container.x + body.x, scene.player.visual.x - 38.75);
     assert.equal(body.frame, 0);
     step(interval / 2);
     assert.ok(body.frame > 0 && body.frame < 31);
+    assert.equal(sh.container.list[2].triangles, 16, 'four drifting stars without a sweep star');
     step(interval - 50);
     assert.equal(body.frame, 31);
   } else assert.equal(scene.events.listenerCount('prerender'), 0);

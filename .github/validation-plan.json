@@ -1,9 +1,8 @@
 {
-  "reason": "出发及战斗时保持横坐标 180，检查菜单淡出、镜头平滑跟随、天体定位、御剑与剑匣及版本同步。",
+  "reason": "接入确认的扇形剑阵、实时青玉剑与无扫光剑匣，检查前后层次、剑尖间距、旋转、命中、金剑切换、卸载及版本同步。",
   "files": [
     "package-lock.json",
     "package.json",
-    "scripts/validate-010-gameplay-loop.mjs",
     "scripts/validate-01044-flame-rework.mjs",
     "scripts/validate-01048-visual-polish.mjs",
     "scripts/validate-01049-attached-visual-fix.mjs",
@@ -19,10 +18,11 @@
     "scripts/validate-011101-jade-sword.mjs",
     "scripts/validate-011103-jade-sheath.mjs",
     "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01121-start-menu.mjs",
-    "src/config/balance.js",
     "src/config/version.js",
-    "src/ui/Departure.js"
+    "src/skills/handlers/EntryArchetypeSkills.js",
+    "src/systems/JadeSheathView.js",
+    "src/systems/JadeSwordView.js",
+    "src/ui/skillDetailContent.js"
   ],
   "tests": [
     "scripts/validate-01044-flame-rework.mjs",
@@ -35,14 +35,11 @@
     "scripts/validate-01061-player-info-panel.mjs",
     "scripts/validate-01067-myriad-detail-touch.mjs",
     "scripts/validate-01088-celestial-flow.mjs",
-    "scripts/validate-01088-celestial-runtime.mjs",
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-011101-jade-sword.mjs",
     "scripts/validate-011103-jade-sheath.mjs",
-    "scripts/validate-01115-game-speed.mjs",
-    "scripts/validate-01121-start-menu.mjs",
-    "scripts/validate-01164-cozy-pixel-art.mjs"
+    "scripts/validate-01115-game-speed.mjs"
   ]
 }
