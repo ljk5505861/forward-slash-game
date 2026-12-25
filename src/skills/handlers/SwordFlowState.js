@@ -82,6 +82,11 @@ export function mainSwordStats(system, data=system.getData('sword_wave')){
   const nativeInterval=Math.max(320,Math.round((data?.attackIntervalMs||1200)*q.interval*lv.interval));
   return { state:st, quality:st.mainQuality, mythic:st.mythicOwner===SWORD_MYTHIC.MAIN, damage:Math.max(1,Math.round((data?.damage||1)*q.damage*lv.finalDamage+fireFlat+poisonFlat)), speed:q.speed*lv.speed, intervalMs:professionSwordInterval(system,nativeInterval), bodySize:q.bodySize*lv.bodySize, glowSize:q.glowSize*lv.glowSize, critChance:lv.critChance, critMultiplierBonus:lv.critMultiplierBonus, fireSoul:st.affinities.fire||0, poisonSoul:st.affinities.poison||0 };
 }
+export const DOMAIN_HIT_MS = 520;
+export function domainBladeCount(souls){ return Math.min(10,3+Math.floor(souls/35)); }
+export function domainDamage(damage,st){
+  return Math.round(damage*0.32+st.effectiveSouls*0.22+(st.affinities.fire||0)*3+(st.affinities.poison||0)*3);
+}
 export function tombStats(system, data=system.getData('sword_tomb')){
   const st=getSwordFlowState(system);
   if(hasMainSword(system)) return { state:st, damage:data?.damage||0, intervalMs:data?.intervalMs||0 };
@@ -91,9 +96,10 @@ export function tombStatsReadOnly(system, data=system.getData('sword_tomb'), st=
   if(hasMainSword(system)) return { state:st, damage:data?.damage||0, intervalMs:data?.intervalMs||0 };
   return { state:st, damage:Math.round((data?.damage||0)+(st.effectiveSouls||0)*1.5+(st.affinities.fire||0)*5+(st.affinities.poison||0)*4), intervalMs:Math.max(620,(data?.intervalMs||0)-(st.effectiveSouls||0)*8) };
 }
+export function sheathScale(base){ return 1+(base-1)*0.7; }
 export function sheathInheritedStats(system){
   const st=refreshSwordQuality(system), main=mainSwordStats(system), q=QUALITY_MULTIPLIERS[st.mainQuality]||QUALITY_MULTIPLIERS.COMMON, lv=swordLevelBonuses(system.getLevel('sword_wave'));
-  return { damageMultiplier:1+(q.damage-1)*0.6+(lv.finalDamage-1)*0.5, sizeMultiplier:1+(main.bodySize-1)*0.7, glowMultiplier:1+(main.glowSize-1)*0.7, fireSoul:st.affinities.fire||0, poisonSoul:st.affinities.poison||0, hasMain:hasMainSword(system) };
+  return { damageMultiplier:1+(q.damage-1)*0.6+(lv.finalDamage-1)*0.5, sizeMultiplier:sheathScale(main.bodySize), glowMultiplier:sheathScale(main.glowSize), fireSoul:st.affinities.fire||0, poisonSoul:st.affinities.poison||0, hasMain:hasMainSword(system) };
 }
 export function applyElementalSouls(system, target, stats, sourceId, weakened=false){
   const s=system.scene, level=swordTombLevel(system);

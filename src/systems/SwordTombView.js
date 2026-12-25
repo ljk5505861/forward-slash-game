@@ -56,10 +56,10 @@ export function createTombView(s, st, x, y) {
     for (const z of [front, back, light, halo]) z.clear()
     if (gold) {
       if (start === undefined) {
-        start = now
+        start = st.domain.start
         crown.setFrame(1)
       }
-      const f = clamp((now - start) / 370),
+      const f = st.domain.progress,
         r = 1 - (1 - f) ** 3,
         cy = s.player.y - 8
       glow(X, Y, 38, 0.66 + 0.23 * Math.sin(now * 0.004))
@@ -73,16 +73,11 @@ export function createTombView(s, st, x, y) {
       }
       star(X, Y + 1, 4 + 2 * Math.sin(now * 0.006), 0.93)
 
-      for (let i = 0; i < st.domain.count; i++) {
-        const a = now * 0.004 + (i * 2 * Math.PI) / st.domain.count,
-          u = Math.cos(a),
-          w = Math.sin(a),
-          x = X + 112 * u * r,
-          y = Y + (cy + 26 * w - Y) * r,
+      for (const { a, x: bx, y: by, c, d } of st.domain.blades) {
+        const w = Math.sin(a),
+          x = X + (bx - X) * r,
+          y = Y + (by - Y) * r,
           g = w < 0 ? back : front
-        const angle = Math.atan2(0.54 * w, u),
-          c = Math.cos(angle),
-          d = Math.sin(angle)
         const alpha = clamp(f * 3) * (0.9 + 0.1 * w) * (1 - 0.52 * clamp(1 - Math.abs(x - X) / 35))
         const sword = (p, col, o = 1) =>
           poly(
@@ -96,15 +91,15 @@ export function createTombView(s, st, x, y) {
             A = a - 0.51 * h,
             B = A - 0.043
           g.lineStyle(3.4 * (1 - h), 0xffac16, alpha * r * (1 - h) * 0.73).lineBetween(
-            X + 112 * Math.cos(A),
+            X + 130 * Math.cos(A),
             cy + 26 * Math.sin(A),
-            X + 112 * Math.cos(B),
+            X + 130 * Math.cos(B),
             cy + 26 * Math.sin(B),
           )
           g.lineStyle(1, 0xfffda8, alpha * r * (1 - h)).lineBetween(
-            X + 112 * Math.cos(A),
+            X + 130 * Math.cos(A),
             cy + 26 * Math.sin(A),
-            X + 112 * Math.cos(B),
+            X + 130 * Math.cos(B),
             cy + 26 * Math.sin(B),
           )
         }
@@ -204,26 +199,26 @@ export function createTombView(s, st, x, y) {
     shots = shots.filter((h) => now - h.t < 210)
     for (const h of shots) {
       const k = 1 - (now - h.t) / 210
-      if (!gold) {
+      if (!h.cross) {
         const q = clamp((now - h.t) / 148)
         for (let j = 0; j < 18 && q < 1; j++) {
           const t = j / 18,
             u = (j + 1) / 18
           const px = (v) => X + (h.x - X) * v + 22 * Math.sin(Math.PI * v)
           const py = (v) => Y + (h.y - Y) * v - 43 * Math.sin(Math.PI * v)
-          light.lineStyle(4 * (1 - q), 0x6734cd, 0.65 * (1 - q)).lineBetween(px(t), py(t), px(u), py(u))
-          light.lineStyle(1.6, 0xffdfff, 1 - q).lineBetween(px(t), py(t), px(u), py(u))
+          light.lineStyle(4 * (1 - q), gold ? 0xc37507 : 0x6734cd, 0.65 * (1 - q)).lineBetween(px(t), py(t), px(u), py(u))
+          light.lineStyle(1.6, gold ? 0xfff7a0 : 0xffdfff, 1 - q).lineBetween(px(t), py(t), px(u), py(u))
         }
-        sparkle(X, Y, 14 * k, k, 0xffeaff)
+        sparkle(X, Y, 14 * k, k, gold ? 0xfff690 : 0xffeaff)
       }
       for (let a of h.cross ? [0.83, -0.83] : [-0.83]) {
-        const l = h.cross ? 36 : 65
+        const l = h.cross ? 16 : 65
         ray(light, h.x, h.y, l, 7 * k, a, gold ? 0xcc650a : 0x6426c0, 0.8 * k)
         ray(light, h.x, h.y, l, 4 * k, a, gold ? 0xffce20 : 0xc16bff, k)
         ray(light, h.x, h.y, l, 2 * k, a, 0xffffe9, k)
       }
       sparkle(h.x, h.y, 13 * k, k, gold ? 0xffef89 : 0xffdeff)
-      if (!gold) {
+      if (!gold || h.cross) {
         for (let i = 0; i < 8; i++) {
           const a = i * 2.4,
             r = 8 + (1 - k) * (15 + i * 3)
@@ -232,7 +227,7 @@ export function createTombView(s, st, x, y) {
             h.y + Math.sin(a) * r + 9 * (1 - k),
             2.8 * k,
             k,
-            i % 3 ? 0xffdeff : 0xffdd83,
+            gold ? 0xffdf7c : i % 3 ? 0xffdeff : 0xffdd83,
           )
         }
       }

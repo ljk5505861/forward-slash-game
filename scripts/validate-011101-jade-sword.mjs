@@ -359,9 +359,18 @@ for (const distance of [85, 650]) {
   assert.equal(textures.size, 0);
 }
 {
-  const { targets, step, hits, sprites } = setup({ mythic: true });
+  const { targets, step, hits, sprites, system, blade } = setup({ mythic: true });
+  system.getLevel = id => id === 'sword_wave' ? 9 : 0;
+  let tip = 0;
   for (let t = 0; t <= 520; t += 10) {
     step(t);
+    const nextTip = blade.x + 49 * .98 * Math.cos(blade.rotation);
+    if (hits.at(-1)?.[0] === t) {
+      const e = hits.at(-1)[2];
+      assert.ok(Math.abs(nextTip - (e.x - e.width * .23)) <= 4.01);
+      assert.ok(Math.abs(nextTip - tip) <= 13, '金剑不能隔空跳到目标身上');
+    }
+    tip = nextTip;
     const gold = sprites.find(o => o.key === 'impact' && o.depth === 146);
     assert.ok(gold.drawn && Number.isFinite(gold.x + gold.y + gold.rotation));
   }

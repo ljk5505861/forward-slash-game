@@ -31,10 +31,10 @@ const configs = {
     description:'召出常驻飞剑悬浮身后，自动出击斩杀敌人。',
     levels:nineLevels([
       [1,34,1300],[1,42,1220],[1,50,1180],[1,58,1100],[1,68,1030],[1,78,980],[1,90,920],[1,102,860],[1,116,780]
-    ],([swords,damage,attackIntervalMs],level)=>({ swords,damage,attackIntervalMs,desc:level===1?'召出1把常驻主剑自动攻击。':'强化主剑，神话品质化为金剑。' }),{
+    ],([swords,damage,attackIntervalMs],level)=>({ swords,damage,attackIntervalMs,desc:level===1?'召出1把常驻主剑自动攻击。':'强化主剑。神话金剑依次刺向全场敌人。' }),{
       3:'御剑迅捷：主剑飞行速度提高25%，攻击间隔缩短15%',
       6:'剑意锋芒：主剑暴击率+15%，暴击伤害+50%',
-      9:'剑威大成：主剑最终伤害+50%，剑体与剑光尺寸+30%'
+      9:'剑威大成：主剑最终伤害+50%，剑身略微变大，剑匣继承的剑体基础倍率提高30%'
     })
   },
   poison_cloud: {
@@ -315,7 +315,9 @@ export const EntrySwordSkill={
         while(target&&!s.targeting.valid(target)){ chain.index+=1; target=chain.targets[chain.index]; }
         if(!target){ chain.returning=true; chain.returnDoneAt=now+260; s.flyingSwords.returnToOrbit(sword.id); return; }
         if(sword.target!==target) s.flyingSwords.markAttack(sword.id,target,{skillId:'sword_wave',mythic:true});
-        const arrived=sword.view?Math.hypot(sword.view.x-target.x,sword.view.y-(target.y-48))<=42*stats.glowSize:true;
+        const arrived=sword.jade
+          ? sword.jade.advance(target)
+          : !sword.view || Math.hypot(sword.view.x-target.x,sword.view.y-(target.y-48))<=22*stats.bodySize;
         if(arrived){ if(!chain.hit.has(target)){ hitTarget(sword,target,stats); chain.hit.add(target); } chain.index+=1; }
         return;
       }

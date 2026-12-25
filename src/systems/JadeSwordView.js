@@ -266,7 +266,7 @@ export function drawImpact(g, f, gold = false) {
   }
 }
 
-// 只移动美术层。神话连击仍由 FlyingSwordSystem 的逻辑位置判定到达。
+// 神话连斩直接推进可见剑尖，命中与绘制使用同一个姿态。
 export function attachJadeSword(s, sword) {
   const silk = swordSilk(s, sword.id)
   const blade = s.add.graphics().setDepth(146)
@@ -275,6 +275,24 @@ export function attachJadeSword(s, sword) {
   let start, back, contact, impact, pose, lastTime
   sword.jade = {
     aim,
+    advance(target) {
+      const now = s.getGameplayTime()
+      const k = sword.jade.displayScale
+      pose ??= restPose(s, sword, now, k)
+      if (!start || back) start = { ...pose, time: now }
+      back = null
+      const tip = 49 * k
+      const x = pose.x + tip * Math.cos(pose.angle)
+      const y = pose.y + tip * Math.sin(pose.angle)
+      const p = aim(target)
+      const dx = p.x - x, dy = p.y - y
+      const distance = Math.hypot(dx, dy)
+      const angle = distance > 0 ? Math.atan2(dy, dx) : pose.angle
+      // 保留原追击速度系数，近身时走完最后一段，避免无限逼近。
+      const step = Math.min(distance, Math.max(8, distance * Math.min(0.62, 0.2 * sword.flightSpeed)))
+      pose = { x: x + (step - tip) * Math.cos(angle), y: y + (step - tip) * Math.sin(angle), angle }
+      return step === distance
+    },
     hit(point, target) {
       const now = s.getGameplayTime()
       contact = point
@@ -314,7 +332,7 @@ export function attachJadeSword(s, sword) {
     let roll = 0
     if (contact) {
       const origin = start ?? pose
-      const angle = Math.atan2(contact.y - origin.y, Math.max(1, contact.x - origin.x))
+      const angle = sword.jade.mythic ? pose.angle : Math.atan2(contact.y - origin.y, Math.max(1, contact.x - origin.x))
       // 49 像素长的前段在命中时刺入约 4 像素。
       pose = { x: contact.x - 45 * k * Math.cos(angle), y: contact.y - 45 * k * Math.sin(angle), angle }
       contact = null
@@ -337,10 +355,6 @@ export function attachJadeSword(s, sword) {
           angle: mix(start.angle, angle, Math.min(1, u * 3)),
         }
       } else {
-        // 神话追击没有定时终点，每一段都跟随原有追击进度。
-        const dx = sword.view.x - sword.target.x,
-          dy = sword.view.y - (sword.target.y - 48)
-        pose = { x: p.x + dx - 49 * k * Math.cos(angle), y: p.y + dy - 49 * k * Math.sin(angle), angle }
         roll = (elapsed / 95) % 1
       }
     }
