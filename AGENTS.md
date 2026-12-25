@@ -56,6 +56,8 @@
 
 ## Validation
 
+- 只验证本次改动与直接受影响的行为。选测前检查脚本正文、导入和子命令。混合脚本拆成可独立运行的入口，原断言保留。仅版本号变化时运行版本一致性检查，不因此启动无关玩法测试。
+
 - Add a behavioral regression test for every reported bug.
 - Tests must reproduce the real failure path, not only search source text.
 - Cover relevant edge cases such as:

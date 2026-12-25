@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 
-await import('./validate-01067-myriad-detail-touch.mjs');
-const { default: SkillBar } = await import('../src/ui/SkillBar.js');
+import { SkillBar } from './skill-bar-fixture.mjs';
 
 function node(type,x=0,y=0,text=''){
   return {type,x,y,text,width:120,height:40,children:[],handlers:{},depth:0,destroyed:false,interactive:false,originX:0.5,originY:0.5,

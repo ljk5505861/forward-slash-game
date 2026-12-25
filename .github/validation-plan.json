@@ -1,14 +1,22 @@
 {
-  "reason": "更新技能详情版本、技能数量和长按行为检查，回归共享场景的触控、布局与剑系详情。",
+  "reason": "分别验收版本一致性、技能栏长按、通用详情内容和共享场景的触控与布局。原样移出的战斗断言独立保留，不随详情运行。",
   "files": [
     "scripts/skill-bar-fixture.mjs",
-    "scripts/validate-01067-myriad-detail-layout.mjs",
+    "scripts/validate-01046-flame-damage.mjs",
+    "scripts/validate-01046-flame-visual.mjs",
+    "scripts/validate-01046-skill-detail-content.mjs",
     "scripts/validate-01046-skill-detail-ui.mjs",
+    "scripts/validate-01046-status-indicators.mjs",
+    "scripts/validate-01046-sword-stats.mjs",
+    "scripts/validate-01046-version-consistency.mjs",
+    "scripts/validate-01067-myriad-detail-layout.mjs",
     "scripts/validate-01067-myriad-detail-touch.mjs"
   ],
   "tests": [
+    "scripts/validate-01046-version-consistency.mjs",
     "scripts/validate-01046-skill-detail-ui.mjs",
-    "scripts/validate-01067-myriad-detail-layout.mjs",
-    "scripts/validate-011114-sword-detail.mjs"
+    "scripts/validate-01046-skill-detail-content.mjs",
+    "scripts/validate-01067-myriad-detail-touch.mjs",
+    "scripts/validate-01067-myriad-detail-layout.mjs"
   ]
 }

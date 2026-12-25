@@ -1,10 +1,5 @@
 import assert from 'node:assert/strict';
-import { GAME_VERSION } from '../src/config/version.js';
-
 import { SkillBar, makeScene } from './skill-bar-fixture.mjs';
-import { readFileSync } from 'node:fs';
-
-assert.equal(GAME_VERSION,JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version);
 
 function openDetail(opts){ const {scene,calls}=makeScene(opts); const bar=new SkillBar(scene); bar.showDetail(0); return {bar,scene,calls}; }
 function localPoint(node,worldX,worldY){ return {localX:worldX-(node.x-node.width*node.originX),localY:worldY-(node.y-node.height*node.originY)}; }
