@@ -1,3 +1,4 @@
+import { createJidaoView } from '../../systems/JidaoView.js';
 import { createBloodthirstView } from '../../systems/BloodthirstView.js';
 import { hasRelic } from '../../config/artifacts.js';
 import { SKILLS } from '../../config/skills.js';
@@ -235,4 +236,35 @@ export const BloodthirstSkill={
     return remove;
   }
 };
-export const LastStandSkill={ bind(system){ const p=system.scene.playerData; const updater=()=>{ const d=system.getData('last_stand'); clearSource(p,'last_stand'); if(!d) return; setBonus(p,'physicalDamageBonuses','last_stand',d.physicalDamageBonus); setBonus(p,'physicalCritChanceBonuses','last_stand',d.physicalCritChance); setBonus(p,'physicalCritMultiplierBonuses','last_stand',d.physicalCritMultiplierBonus); setBonus(p,'physicalCritFinalMultiplierBonuses','last_stand',d.physicalCritFinalMultiplier-1); setBonus(p,'physicalCritDefenseIgnoreBonuses','last_stand',d.physicalCritDefenseIgnore); }; system.passiveUpdaters.push(updater); updater(); return ()=>{ clearSource(p,'last_stand'); system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==updater); }; } };
+export const LastStandSkill={
+  bind(system){
+    const s=system.scene, p=s.playerData, state=system.passiveState;
+    function clearView(){
+      state.jidaoView?.destroy();
+      delete state.jidaoView;
+    }
+    function updater(){
+      const d=system.getData('last_stand');
+      clearSource(p,'last_stand');
+      if(!d)return clearView();
+      if(!state.jidaoView && s.textures?.exists?.('jidao-guardian') && s.textures.exists('jidao-fist')){
+        state.jidaoView=createJidaoView(s,()=>system.getLevel('last_stand')>=9);
+      }
+      setBonus(p,'physicalDamageBonuses','last_stand',d.physicalDamageBonus);
+      setBonus(p,'physicalCritChanceBonuses','last_stand',d.physicalCritChance);
+      setBonus(p,'physicalCritMultiplierBonuses','last_stand',d.physicalCritMultiplierBonus);
+      setBonus(p,'physicalCritFinalMultiplierBonuses','last_stand',d.physicalCritFinalMultiplier-1);
+      setBonus(p,'physicalCritDefenseIgnoreBonuses','last_stand',d.physicalCritDefenseIgnore);
+    }
+    system.passiveUpdaters.push(updater);
+    updater();
+    function remove(){
+      s.events?.off?.('shutdown',remove);
+      clearView();
+      clearSource(p,'last_stand');
+      system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==updater);
+    }
+    s.events?.once?.('shutdown',remove);
+    return remove;
+  }
+};

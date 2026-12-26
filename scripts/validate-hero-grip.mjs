@@ -78,7 +78,7 @@ console.log('PASS independent boots, boot and weapon attachments, full simultane
 const hero={body:{top:160,height:71,width:32},visual:{texture:{key:'duel-hero'}}};
 const topOfHood=hero.body.top+71-40*121/48;
 const y=playerHealthBarY(hero);
-assert.ok(y+playerHealthBarSize(hero).outlineHeight/2+6<topOfHood);
+assert.ok(y+playerHealthBarSize(hero).height/2+6<topOfHood);
 hero.visual.y=140;
 assert.equal(playerHealthBarY(hero),y,'pose must not move the health bar');
 
