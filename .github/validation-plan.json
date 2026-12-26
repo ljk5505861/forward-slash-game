@@ -1,5 +1,5 @@
 {
-  "reason": "身法原地虚化、连续闪避、等级与清理。其他模块仅同步版本。",
+  "reason": "幻影步分身生成、攻击、淡出刷新、攻速叠加与清理。其他模块仅同步版本。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -14,14 +14,14 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
-    "scripts/validate-011122-dodge.mjs",
+    "scripts/validate-011123-phantom-step.mjs",
     "scripts/validate-01115-game-speed.mjs",
     "src/config/version.js",
-    "src/skills/handlers/AfterimageEntryRuntime.js",
-    "src/systems/DodgeView.js"
+    "src/skills/handlers/AfterimageCoreSkills.js",
+    "src/systems/PhantomStepView.js"
   ],
   "tests": [
     "scripts/validate-01046-version-consistency.mjs",
-    "scripts/validate-011122-dodge.mjs"
+    "scripts/validate-011123-phantom-step.mjs"
   ]
 }

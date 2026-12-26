@@ -1,3 +1,4 @@
+import { createPhantomStepView } from '../../systems/PhantomStepView.js';
 import { SKILLS } from '../../config/skills.js';
 import { TAGS } from '../../config/tags.js';
 import { CombatEvents } from '../../core/CombatEvents.js';
@@ -105,9 +106,7 @@ function attackFromAfterimage(system,state,afterimage,data){
     afterimage:true,allowLifeSteal:false,noKnockback:true,noInstantStep:true,noSwordTrigger:true,fromAfterimage:true,...roll.meta
   });
   if(damaged){ gainPhantomStack(scene,state,data); scene.afterimages?.relicFirstAttack?.(afterimage,roll.amount); }
-  const x=afterimage.view?.x??scene.player.x,y=afterimage.view?.y??scene.player.y-52;
-  const slash=scene.add.rectangle(x+18,y,46,6,0xa9a3ff,0.58).setDepth(148); slash.rotation=-0.35;
-  scene.tweens.add({targets:slash,x:targetX,y:targetY-45,alpha:0,duration:140,onComplete:()=>slash.destroy()});
+  state.view?.strike(afterimage,targetX,targetY);
   return !!damaged;
 }
 
@@ -119,6 +118,7 @@ export const PhantomStepSkill={
       const data=system.getData('phantom_step');
       if(!data||!scene.afterimages||scene.playerData.hp<=0) return;
       const now=scene.getGameplayTime();
+      state.view??=createPhantomStepView(system);
       const owned=scene.afterimages.getAll().filter(afterimage=>afterimage.ownerSkillId==='phantom_step');
       if(owned.length>=data.maxAfterimages){
         if(system.getLevel('phantom_step')>=9){
@@ -148,6 +148,8 @@ export const PhantomStepSkill={
     system.passiveUpdaters.push(updater);
     return ()=>{
       offDodge?.();
+      state.view?.destroy();
+      state.view=null;
       clearPhantomBuff(scene,state);
       scene.afterimages?.getAll?.().filter(afterimage=>afterimage.ownerSkillId==='phantom_step').forEach(afterimage=>scene.afterimages.removeAfterimage(afterimage.id,'skillRemoved'));
       system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==updater);
