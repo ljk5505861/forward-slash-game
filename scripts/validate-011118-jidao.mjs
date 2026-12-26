@@ -50,6 +50,7 @@ for(const level of [1,9]){
   assert(images.every(o=>o.visible));
   assert.equal(labels.length,0);
   render(50);
+  assert.equal(images.find(o=>o.key==='jidao-guardian').alpha,level===9 ? .61 : .57);
   assert.equal(labels[0].text,'-'+damage+'!');
   assert(e.visual.rotation>0);
   assert.equal(e.x,380);

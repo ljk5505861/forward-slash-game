@@ -1,5 +1,5 @@
 {
-  "reason": "检验极道物理暴击筛选、伤害和飘字、连续攻击、击杀及清理。其余仅同步版本断言。",
+  "reason": "极道物理暴击、虚影浓度、主角血条去框后的尺寸、跟随和清理。其余仅同步版本断言。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -15,17 +15,21 @@
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
     "scripts/validate-011118-jidao.mjs",
+    "scripts/validate-011118-player-bar.mjs",
     "scripts/validate-01115-game-speed.mjs",
+    "scripts/validate-hero-grip.mjs",
     "src/assets/jidao-fist.webp",
     "src/assets/jidao-guardian.webp",
     "src/config/version.js",
     "src/scenes/GameScene.js",
     "src/skills/handlers/StrengthCoreSkills.js",
     "src/systems/CombatSystem.js",
-    "src/systems/JidaoView.js"
+    "src/systems/JidaoView.js",
+    "src/ui/PlayerHealthBar.js"
   ],
   "tests": [
     "scripts/validate-01046-version-consistency.mjs",
-    "scripts/validate-011118-jidao.mjs"
+    "scripts/validate-011118-jidao.mjs",
+    "scripts/validate-011118-player-bar.mjs"
   ]
 }

@@ -19,7 +19,7 @@ export function createJidaoView(s, isMaxLevel) {
     const u=age/350;
     const a=Math.min(1,.46+age/60)*Math.min(1,(1-u)/.6);
     const x=s.player.x-18,y=s.player.y-27-u*9;
-    guardian.setVisible(true).setAlpha(a*(h.max ? .61 : .47)).setPosition(x,y);
+    guardian.setVisible(true).setAlpha(a*(h.max ? .61 : .57)).setPosition(x,y);
     for(const [dx,dy,r] of [[.646,.326,2],[.572,.371,3.3],[.663,.395,2.4]]){
       const sx=x+(dx-.5)*142,sy=y+(dy-.5)*142;
       glow.fillStyle(0xff1c33,.34*a).fillCircle(sx,sy,2.4*r);
