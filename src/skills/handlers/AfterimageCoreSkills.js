@@ -1,3 +1,4 @@
+import { createTracelessView } from '../../systems/TracelessView.js';
 import { createPhantomStepView } from '../../systems/PhantomStepView.js';
 import { SKILLS } from '../../config/skills.js';
 import { TAGS } from '../../config/tags.js';
@@ -160,6 +161,7 @@ export const PhantomStepSkill={
 export const TracelessSkill={
   bind(system){
     const scene=system.scene;
+    let view,removed=false;
     const apply=()=>{
       const data=system.getData('traceless');
       scene.playerData.dodgeChanceBonuses??={};
@@ -170,12 +172,19 @@ export const TracelessSkill={
       const data=system.getData('traceless');
       if(!data||payload?.fromMyriadAfterimage||scene.playerData.hp<=0) return;
       const healed=scene.healPlayer?.(data.dodgeHeal,'traceless',{skillId:'traceless'})||0;
-      if(healed>0) scene.floatText?.(scene.player.x,scene.player.y-116,`无踪 +${healed}`,'#d8b4fe');
+      if(healed<=0||removed) return;
+      scene.floatText?.(scene.player.x-46,scene.player.y-90,`+${healed}`,'#66ff9a');
+      if(scene.player.visual && scene.textures?.createCanvas){
+        view??=createTracelessView(scene);
+        view.play(system.getLevel('traceless')===9);
+      }
     });
     system.passiveUpdaters.push(apply);
     apply();
     return ()=>{
+      removed=true;
       offDodge?.();
+      view?.destroy();
       Reflect.deleteProperty(scene.playerData.dodgeChanceBonuses||{},'traceless');
       system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==apply);
     };
