@@ -1,3 +1,4 @@
+import { createThornArmorView } from '../../systems/ThornArmorView.js';
 import { hasRelic } from '../../config/artifacts.js';
 import { SKILLS } from '../../config/skills.js';
 import { TAGS } from '../../config/tags.js';
@@ -48,7 +49,59 @@ const shieldSourcePriority=effect=>String(effect?.sourceId||'').startsWith('guar
 const actualShieldTotal=(s,p)=>(s.statusEffects?.getEffects?.(p,StatusEffects.SHIELD)||[]).reduce((sum,e)=>sum+Math.max(0,e.remainingValue||0),Math.max(0,p.permanentShield||0));
 const clampShieldToMax=(s,p)=>{ const maxShield=Math.max(0,Number(p.maxShield)||0),effects=s.statusEffects?.getEffects?.(p,StatusEffects.SHIELD)||[]; let excess=Math.max(0,actualShieldTotal(s,p)-maxShield); if(excess>0){ [...effects].sort((a,b)=>shieldSourcePriority(a)-shieldSourcePriority(b)||(b.id||0)-(a.id||0)).forEach(effect=>{ if(excess<=0) return; const current=Math.max(0,effect.remainingValue||0),removed=Math.min(current,excess); effect.remainingValue=current-removed; excess-=removed; if(effect.remainingValue<=0) s.statusEffects?.removeEffect?.(effect,'shieldCapReduced'); }); if(excess>0){ const removed=Math.min(Math.max(0,p.permanentShield||0),excess); p.permanentShield=Math.max(0,(p.permanentShield||0)-removed); } } s.statusEffects?.syncPlayerDerived?.(); };
 
-export const ThornArmorSkill={ bind(system){ let readyAt=0; return system.scene.eventBus.on(CombatEvents.PLAYER_DAMAGED,payload=>{ const s=system.scene,data=system.getData('thorn_armor'),enemy=payload.enemy,now=activeNow(s); if(!data||!validDirectDamage(payload)||now<readyAt||!s.targeting.valid(enemy)) return; readyAt=now+data.internalCooldownMs; const center={x:enemy.x,y:enemy.y}; const suffered=(payload.hpDamage||0)+(payload.shieldAbsorbed||0); const base=Math.max(1,Math.round(getEffectiveDefense(s.playerData)*data.defenseScale+data.flatDamage+suffered*(data.sufferedRatio||0))); s.combatSystem.damageEnemy(enemy,base,{ source:'reflect', skillId:'thorn_armor', tags:['physical',TAGS.BUILD_DEFENSE], allowLifeSteal:false, noKnockback:true, defenseIgnore:data.defenseIgnore||0, noThornTrigger:true }); if(hasRelic(s,'reverse_spike_plate')){ s.targeting.all().filter(e=>e!==enemy&&s.targeting.valid(e)&&Math.hypot(e.x-s.player.x,e.y-s.player.y)<=120).forEach(e=>s.combatSystem.damageEnemy(e,base,{source:'reflect',skillId:'thorn_armor',tags:['physical',TAGS.BUILD_DEFENSE],allowLifeSteal:false,noKnockback:true,defenseIgnore:data.defenseIgnore||0,noThornTrigger:true})); } if(data.burstRadius>0){ s.targeting.all().filter(e=>e!==enemy&&Math.hypot(e.x-center.x,e.y-center.y)<=data.burstRadius&&(!hasRelic(s,'reverse_spike_plate')||Math.hypot(e.x-s.player.x,e.y-s.player.y)>120)).forEach(e=>s.combatSystem.damageEnemy(e,Math.round(base*data.burstRatio),{ source:'reflect', damageKind:'thornBurst', skillId:'thorn_armor', tags:['physical','area',TAGS.BUILD_DEFENSE], allowLifeSteal:false, noKnockback:true, defenseIgnore:data.defenseIgnore||0, noThornTrigger:true })); } s.floatText?.(center.x,center.y-92,`反伤 ${base}`,'#b7e887'); }); } };
+export const ThornArmorSkill={
+  bind(system){
+    const s=system.scene;
+    let readyAt=0, view, removed=false;
+    const off=s.eventBus.on(CombatEvents.PLAYER_DAMAGED,payload=>{
+      const data=system.getData('thorn_armor'), enemy=payload.enemy, now=activeNow(s);
+      if(!data || !validDirectDamage(payload) || now<readyAt || !s.targeting.valid(enemy)) return;
+      readyAt=now+data.internalCooldownMs;
+      const center={x:enemy.x,y:enemy.y};
+      const suffered=(payload.hpDamage||0)+(payload.shieldAbsorbed||0);
+      const base=Math.max(1,Math.round(getEffectiveDefense(s.playerData)*data.defenseScale+data.flatDamage+suffered*(data.sufferedRatio||0)));
+      const hits=[];
+      function reflect(target,burst=false){
+        if(removed || !s.targeting.valid(target)) return;
+        const meta={
+          source:'reflect',skillId:'thorn_armor',tags:['physical',TAGS.BUILD_DEFENSE],
+          allowLifeSteal:false,noKnockback:true,defenseIgnore:data.defenseIgnore||0,noThornTrigger:true,
+          damageTextColor:'#b7ff85',damageTextOffsetY:-43
+        };
+        if(burst){
+          meta.tags.push('area');
+          meta.damageKind='thornBurst';
+        }
+        const hit={target,x:target.x,y:target.y};
+        if(s.combatSystem.damageEnemy(target,burst?Math.round(base*data.burstRatio):base,meta)) hits.push(hit);
+      }
+      reflect(enemy);
+      if(removed) return;
+      const relic=hasRelic(s,'reverse_spike_plate');
+      const inRelicRange=e=>Math.hypot(e.x-s.player.x,e.y-s.player.y)<=120;
+      if(relic){
+        s.targeting.all().filter(e=>e!==enemy && inRelicRange(e)).forEach(e=>reflect(e));
+      }
+      if(!removed && data.burstRadius>0){
+        s.targeting.all().filter(e=>e!==enemy && Math.hypot(e.x-center.x,e.y-center.y)<=data.burstRadius
+          && (!relic || !inRelicRange(e))).forEach(e=>reflect(e,true));
+      }
+      if(!removed && hits.length && s.player.visual && s.add.graphics){
+        view??=createThornArmorView(s);
+        view.play(center,hits,system.getLevel('thorn_armor'));
+      }
+    });
+    function remove(){
+      removed=true;
+      off();
+      s.events?.off?.('shutdown',remove);
+      view?.destroy();
+      view=undefined;
+    }
+    s.events?.once?.('shutdown',remove);
+    return remove;
+  }
+};
 
 export const GuardianShieldSkill={ bind(system){ const s=system.scene,p=s.playerData; let cooldownStartedAt=null,regenDueAt=0,regenCooldownUntil=0,lastHadGuardian=false,cleaned=false; const isGuardian=e=>String(e?.sourceId||'').startsWith('guardian_shield'); const isNormal=e=>e?.guardianShieldKind==='normal'||String(e?.sourceId||'').startsWith('guardian_shield:'); const guardianEffects=()=>s.statusEffects?.getEffects?.(p,StatusEffects.SHIELD)?.filter(isGuardian)||[]; const getSkillBarState=()=>{ const data=system.getData('guardian_shield'),now=activeNow(s); if(!data||p.hp<=0) return null; if(guardianEffects().length>0) return null; if(regenDueAt>now) return { phase:'regen', label:'再生', remainingMs:Math.max(0,regenDueAt-now) }; if(cooldownStartedAt!==null) return { phase:'recharge', label:'充能', remainingMs:Math.max(0,data.rechargeMs-(now-cooldownStartedAt)) }; return null; }; const runtime={ getSkillBarState }; s.guardianShieldRuntime=runtime; const syncMax=()=>{ p.baseMaxShield??=(p.maxShield||50); p.maxShieldBonuses??={}; const data=system.getData('guardian_shield'); if(data) p.maxShieldBonuses.guardian_shield=data.maxShieldBonus||0; else delete p.maxShieldBonuses.guardian_shield; p.maxShield=(p.baseMaxShield||50)+Object.values(p.maxShieldBonuses||{}).reduce((a,b)=>a+(Number(b)||0),0); clampShieldToMax(s,p); }; const startCooldown=now=>{ cooldownStartedAt=now; }; const addGuardianShield=(requested,{persistent=false,sourceId='guardian_shield',durationMs=1,kind='normal'}={})=>{ syncMax(); const room=Math.max(0,(p.maxShield||0)-actualShieldTotal(s,p)); const amount=Math.min(Math.max(0,Math.round(requested||0)),room); if(amount<=0){ startCooldown(activeNow(s)); return null; } const effect=s.statusEffects.add(StatusEffects.SHIELD,p,{ shieldKind:'ordinary', durationMs,persistent,expiresNaturally:!persistent,value:amount,remainingValue:amount,sourceId,guardianShieldKind:kind,shieldGainApplied:kind==='relic' }); clampShieldToMax(s,p); return effect; }; const grant=()=>{ const data=system.getData('guardian_shield'); if(!data||guardianEffects().length) return null; const generated=Math.max(1,Math.round((getEffectiveDefense(p)*data.defenseScale+data.flatShield)*(data.generatedShieldMultiplier||1))); const effect=addGuardianShield(generated,{durationMs:data.durationMs??1,persistent:!!data.persistent,sourceId:'guardian_shield',kind:'normal'}); if(effect){ cooldownStartedAt=null; lastHadGuardian=true; s.floatText?.(s.player.x,s.player.y-104,`守护盾 +${effect.remainingValue}`,'#8fd7ff'); s.hud?.update?.(); } return effect; }; const grantRegen=()=>{ const data=system.getData('guardian_shield'); if(!data||system.getLevel('guardian_shield')<9||guardianEffects().length) return null; const effect=addGuardianShield(Math.round((p.maxShield||0)*(data.regenRatio||0)),{persistent:true,sourceId:'guardian_shield_regen',kind:'regen'}); if(effect){ cooldownStartedAt=null; lastHadGuardian=true; s.floatText?.(s.player.x,s.player.y-104,`护盾再生 +${effect.remainingValue}`,'#8fd7ff'); s.hud?.update?.(); } return effect; }; const updater=()=>{ const data=system.getData('guardian_shield'),now=activeNow(s); syncMax(); if(!data){ cooldownStartedAt=null; regenDueAt=0; lastHadGuardian=false; return; } if(p.hp<=0){ regenDueAt=0; return; } const effects=guardianEffects(); if(data.persistent) effects.filter(e=>isNormal(e)).forEach(e=>{ e.persistent=true; e.expiresNaturally=false; e.expiresAt=Number.POSITIVE_INFINITY; }); const hasGuardian=effects.length>0; if(!hasGuardian&&regenDueAt&&now>=regenDueAt){ regenDueAt=0; if(!grantRegen()) startCooldown(now); }
       if(hasGuardian){ cooldownStartedAt=null; lastHadGuardian=true; return; }
