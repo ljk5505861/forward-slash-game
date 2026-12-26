@@ -1,3 +1,4 @@
+import { bindIronWallView } from '../../systems/IronWallView.js';
 import { hasRelic } from '../../config/artifacts.js';
 import { SKILLS } from '../../config/skills.js';
 import { TAGS } from '../../config/tags.js';
@@ -340,16 +341,21 @@ export const EntrySwordSkill={
 
 export const EntryIronWallSkill={
   bind(system){
+    const s=system.scene;
+    let clearView;
     const updater=()=>{
       const p=system.scene.playerData;
       p.defenseBonuses??={};
       p.damageReductionBonuses??={};
       const data=system.getData('healing');
       if(data){
+        if(!clearView && s.player?.visual?.frame && s.textures?.createCanvas) clearView=bindIronWallView(system);
         p.defenseBonuses.healing=data.defense||0;
         if(data.damageReduction) p.damageReductionBonuses.healing=data.damageReduction;
         else delete p.damageReductionBonuses.healing;
       } else {
+        clearView?.();
+        clearView=undefined;
         delete p.defenseBonuses.healing;
         delete p.damageReductionBonuses.healing;
       }
@@ -358,7 +364,16 @@ export const EntryIronWallSkill={
     };
     system.passiveUpdaters.push(updater);
     updater();
-    return ()=>{ const p=system.scene.playerData; delete p.defenseBonuses?.healing; delete p.damageReductionBonuses?.healing; system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==updater); };
+    s.events?.once?.('shutdown',remove);
+    function remove(){
+      s.events?.off?.('shutdown',remove);
+      clearView?.();
+      clearView=undefined;
+      delete s.playerData.defenseBonuses?.healing;
+      delete s.playerData.damageReductionBonuses?.healing;
+      system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==updater);
+    }
+    return remove;
   }
 };
 
