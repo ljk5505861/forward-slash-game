@@ -1,7 +1,14 @@
+import { createInstantStepView } from '../../systems/InstantStepView.js';
 import { SKILLS } from '../../config/skills.js';
 import { TAGS } from '../../config/tags.js';
 import { CombatEvents } from '../../core/CombatEvents.js';
 import { getWeapon } from '../../config/weapons.js';
+
+const MIN_COOLDOWN_MS=500;
+export function instantStepCooldown(scene, data){
+  const reduction=Math.min(.8,(Number(scene?.playerData?.cooldownReduction)||0)+(scene?.professionSystem?.cooldownReduction?.()||0));
+  return Math.max(MIN_COOLDOWN_MS,Math.round(data.cooldownMs*(1-reduction)));
+}
 
 const SOURCE_STEP='instant_step';
 const sumBonuses=bonuses=>Object.values(bonuses||{}).reduce((sum,value)=>sum+(Number(value)||0),0);
@@ -18,15 +25,15 @@ const AFTERIMAGE_ADVANCED_SKILLS={
   instant_step:{
     id:'instant_step',name:'瞬身',rarity:'EPIC',handler:'instant_step',passive:true,maxLevel:9,advancedSkill:true,
     tags:['shadow','movement','dodge','afterimage','physical',TAGS.BUILD_AFTERIMAGE],cooldownMs:999999,targetType:'passive',color:0xe8fbff,short:'瞬',
-    description:'将额外攻速转换为闪避；真实闪避时按额外攻速生成1—3个强化残影攻击敌人。',
+    description:'额外攻速提升闪避率。冷却就绪后，闪避召出强化残影。',
     levels:levels(RATIOS.map((damageRatio,i)=>[damageRatio,COOLDOWNS[i],CONVERT_CAPS[i],PHASE_DURATIONS[i]]),([damageRatio,cooldownMs,convertDodgeCap,phaseDurationMs],level)=>({
       damageRatio,cooldownMs,convertDodgeCap,phaseDurationMs,extraAttackSpeedPerDodge:0.10,dodgePerStep:0.01,minAfterimages:level>=3?2:1,maxAfterimages:3,
       cooldownReducePerAfterimageMs:level>=6?400:0,cooldownReduceCapMs:level>=6?1200:0,attacksPerAfterimage:level>=9?2:1,
-      desc:`每10%额外攻速转1%闪避（上限${Math.round(convertDodgeCap*100)}%）；闪避时生成强化残影造成普攻${Math.round(damageRatio*100)}%伤害，冷却${(cooldownMs/1000).toFixed(1)}秒。`
+      desc:`每10%额外攻速增加1%闪避（上限${Math.round(convertDodgeCap*100)}%）。闪避召出${level>=3?'2':'1'}～3影，每影${level===9?'两击':'一击'}，每击造成普攻${Math.round(damageRatio*100)}%伤害。基础冷却${cooldownMs/1000}秒，受冷却缩减影响，最低0.5秒。`
     }),{
-      3:'双重瞬影：每次瞬身至少生成2个强化残影',
-      6:'无间瞬身：每个造成实际伤害的强化残影减少瞬身自身冷却0.4秒，单次最多1.2秒',
-      9:'刹那万影：每个强化残影连续攻击2次，第二次造成同等伤害'
+      3:'双重瞬影：至少生成2个强化残影',
+      6:'无间瞬身：每影命中减冷却0.4秒，最多1.2秒',
+      9:'刹那万影：每影连击两次，伤害相同'
     })
   }
 };
@@ -53,7 +60,7 @@ function targetForStep(scene,x){
   if(scene.targeting.valid(scene.currentTarget)) return scene.currentTarget;
   return scene.targeting.all().filter(enemy=>scene.targeting.valid(enemy)).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0]||null;
 }
-function attackTarget(scene,x,y,data,afterimageIndex,hitIndex){
+function attackTarget(scene,x,data,afterimageIndex,hitIndex,view){
   const target=targetForStep(scene,x);
   if(!target||scene.playerData.hp<=0) return false;
   const targetX=target.x,targetY=target.y;
@@ -63,8 +70,7 @@ function attackTarget(scene,x,y,data,afterimageIndex,hitIndex){
     source:'skill',damageKind:'instantStepAfterimage',skillId:SOURCE_STEP,tags:['shadow','physical',TAGS.NORMAL_ATTACK,TAGS.BUILD_AFTERIMAGE],
     afterimage:true,allowLifeSteal:false,noKnockback:true,noInstantStep:true,noSwordTrigger:true,fromAfterimage:true,...roll.meta
   });
-  const slash=scene.add.rectangle(x+16+hitIndex*10,y-52+afterimageIndex*8,54,7,0xe8fbff,0.62).setDepth(148); slash.rotation=-0.35;
-  scene.tweens.add({targets:slash,x:targetX,y:targetY-45,alpha:0,duration:140,onComplete:()=>slash.destroy()});
+  view?.cut(targetX,targetY,afterimageIndex,hitIndex);
   return !!damaged;
 }
 
@@ -72,7 +78,8 @@ export const InstantStepSkill={
   bind(system){
     const scene=system.scene;
     let readyAt=0,phaseTimer=null,restorePhase=null;
-    const visuals=new Set(),timers=new Set();
+    let view,removed=false;
+    const timers=new Set();
     const clearConversion=()=>{ Reflect.deleteProperty(scene.playerData.dodgeChanceBonuses||{},SOURCE_STEP); };
     const applyConversion=()=>{
       const data=system.getData(SOURCE_STEP);
@@ -110,38 +117,38 @@ export const InstantStepSkill={
       if(now<readyAt) return;
       const extra=extraAttackSpeed(scene.playerData);
       const count=system.getLevel(SOURCE_STEP)>=3?(extra>=1?3:2):(extra>=1?3:extra>=0.5?2:1);
-      readyAt=now+data.cooldownMs;
+      readyAt=now+instantStepCooldown(scene,data);
       beginPhase(data);
       const triggerState={remainingReduction:data.cooldownReduceCapMs||0,reducedGhosts:new Set()};
-      const originX=scene.player.x,originY=scene.player.y;
-      scene.floatText?.(originX,originY-130,'瞬身','#e8fbff');
+      const originX=scene.player.x;
+      view??=createInstantStepView(scene);
+      view?.phase(count,data.attacksPerAfterimage===2);
       for(let i=0;i<count;i+=1){
-        const ghostX=originX-22-i*18,ghostY=originY-52+i*8;
-        const ghost=scene.add.rectangle(ghostX,ghostY,34,76,0xe8fbff,0.24).setStrokeStyle(2,0xb7f7ff,0.42).setDepth(96);
-        visuals.add(ghost);
+        const ghostX=originX-22-i*18;
         for(let hitIndex=0;hitIndex<data.attacksPerAfterimage;hitIndex+=1){
           schedule(i*90+hitIndex*120,()=>{
             if(!system.getData(SOURCE_STEP)||scene.playerData.hp<=0) return;
-            const damaged=attackTarget(scene,ghostX,originY,data,i,hitIndex);
+            const damaged=attackTarget(scene,ghostX,data,i,hitIndex,view);
+            if(removed) return;
             if(damaged&&!triggerState.reducedGhosts.has(i)&&triggerState.remainingReduction>0){
               triggerState.reducedGhosts.add(i);
               const reduction=Math.min(data.cooldownReducePerAfterimageMs||0,triggerState.remainingReduction);
               triggerState.remainingReduction-=reduction;
-              readyAt=Math.max(scene.getGameplayTime(),readyAt-reduction);
+              readyAt=Math.max(now+MIN_COOLDOWN_MS,readyAt-reduction);
             }
           });
         }
-        scene.tweens.add({targets:ghost,alpha:0,x:ghostX-20,duration:280,onComplete:()=>{ visuals.delete(ghost); ghost.destroy(); }});
       }
     });
     system.passiveUpdaters.push(applyConversion);
     applyConversion();
     return ()=>{
+      removed=true;
       off?.();
       clearConversion();
       restorePlayer();
       timers.forEach(timer=>timer.remove?.(false)); timers.clear();
-      visuals.forEach(visual=>visual.destroy?.()); visuals.clear();
+      view?.destroy();
       system.passiveUpdaters=system.passiveUpdaters.filter(fn=>fn!==applyConversion);
       readyAt=0;
     };

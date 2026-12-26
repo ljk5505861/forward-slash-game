@@ -1,5 +1,5 @@
 {
-  "reason": "无踪实际回血反馈、连续触发、满血与溢出、卸载清理。其他模块仅同步版本。",
+  "reason": "瞬身减冷却、折返斩与显示，核对命中次数、最低冷却、详情、三选一和清理。其他模块只同步版本。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -14,14 +14,16 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
-    "scripts/validate-011124-traceless.mjs",
+    "scripts/validate-011125-instant-step.mjs",
     "scripts/validate-01115-game-speed.mjs",
     "src/config/version.js",
-    "src/skills/handlers/AfterimageCoreSkills.js",
-    "src/systems/TracelessView.js"
+    "src/skills/handlers/AfterimageAdvancedSkills.js",
+    "src/systems/InstantStepView.js",
+    "src/ui/selectionFormatters.js",
+    "src/ui/skillDetailContent.js"
   ],
   "tests": [
     "scripts/validate-01046-version-consistency.mjs",
-    "scripts/validate-011124-traceless.mjs"
+    "scripts/validate-011125-instant-step.mjs"
   ]
 }

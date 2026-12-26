@@ -1,3 +1,4 @@
+import { instantStepCooldown } from '../skills/handlers/AfterimageAdvancedSkills.js';
 import '../skills/handlers/index.js';
 import { SKILLS } from '../config/skills.js';
 import { getLaserEyesConfigForMode } from '../skills/handlers/SuperheroFlowSkills.js';
@@ -151,7 +152,18 @@ export function getSkillDetailData(skillId,context={}){
   const displayData={...data};
   if(displayData.manaCost===undefined&&cfg.manaCost!==undefined) displayData.manaCost=cfg.manaCost;
   const currentEffects=linesFromData(displayData);
-  return { name:cfg.name,level,maxLevel:cfg.maxLevel||1,description:cfg.description,currentEffects:currentEffects.length?currentEffects:[data.desc||cfg.description],mechanics:[data.desc||cfg.description],milestones:milestones(cfg,level),nextLevelPreview:nextPreview(cfg,level,data,next),progress:`${level}/${cfg.maxLevel||1}` };
+  const mechanics=[data.desc||cfg.description];
+  if(skillId==='instant_step'){
+    const seconds=instantStepCooldown(context.scene,data)/1000;
+    mechanics[0]='先计算通用冷却缩减，最终冷却不低于0.5秒。';
+    mechanics.push(level>=3?'至少2影，额外攻速达100%时召出3影。':'默认1影，额外攻速达50%召2影，达100%召3影。');
+    currentEffects.splice(0,currentEffects.length,
+      `每影${data.attacksPerAfterimage}击，每击为普攻的${Math.round(data.damageRatio*100)}%`,
+      `每10%额外攻速增加1%闪避，最多${Math.round(data.convertDodgeCap*100)}%`,
+      `基础冷却${data.cooldownMs/1000}秒，减冷却后${seconds}秒`);
+    if(level>=6)currentEffects.push('每影首次造成伤害再减0.4秒，单轮最多减1.2秒');
+  }
+  return { name:cfg.name,level,maxLevel:cfg.maxLevel||1,description:cfg.description,currentEffects:currentEffects.length?currentEffects:[data.desc||cfg.description],mechanics,milestones:milestones(cfg,level),nextLevelPreview:nextPreview(cfg,level,data,next),progress:`${level}/${cfg.maxLevel||1}` };
 }
 function nextSoulThreshold(souls){ const next=SOUL_THRESHOLDS.find(value=>value>souls); return next===undefined?null:next; }
 function swordDetail(cfg,level,{scene}={}){
