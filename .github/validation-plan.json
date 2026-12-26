@@ -1,5 +1,5 @@
 {
-  "reason": "守护盾实际盾值、到期、破盾、九级再生、遗物替换与清理。其他模块只同步版本。",
+  "reason": "身法原地虚化、连续闪避、等级与清理。其他模块仅同步版本。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -14,14 +14,14 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
-    "scripts/validate-011121-guardian-shield.mjs",
+    "scripts/validate-011122-dodge.mjs",
     "scripts/validate-01115-game-speed.mjs",
     "src/config/version.js",
-    "src/skills/handlers/DefenseCoreSkills.js",
-    "src/systems/GuardianShieldView.js"
+    "src/skills/handlers/AfterimageEntryRuntime.js",
+    "src/systems/DodgeView.js"
   ],
   "tests": [
     "scripts/validate-01046-version-consistency.mjs",
-    "scripts/validate-011121-guardian-shield.mjs"
+    "scripts/validate-011122-dodge.mjs"
   ]
 }
