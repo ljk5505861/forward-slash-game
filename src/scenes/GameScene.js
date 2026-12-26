@@ -71,6 +71,8 @@ export default class GameScene extends Phaser.Scene {
     if(!this.textures.exists('skill-icons')) this.load.atlas('skill-icons',skillIconsUrl,skillIconsAtlasUrl);
     if(!this.textures.exists('skill-frames')) this.load.spritesheet('skill-frames',new URL('../assets/skill-frames.png',import.meta.url).href,{frameWidth:144,frameHeight:162});
     if(!this.textures.exists('skill-slot-frame')) this.load.image('skill-slot-frame',slotFrameUrl);
+    if(!this.textures.exists('jidao-guardian')) this.load.image('jidao-guardian',new URL('../assets/jidao-guardian.webp',import.meta.url).href);
+    if(!this.textures.exists('jidao-fist')) this.load.image('jidao-fist',new URL('../assets/jidao-fist.webp',import.meta.url).href);
     if(!this.textures.exists('duel-hero')) this.load.image('duel-hero',new URL('../assets/duel-hero.png',import.meta.url).href);
     if(!this.textures.exists('woodland')) this.load.image('woodland',new URL('../assets/woodland.webp',import.meta.url).href);
     if(!this.textures.exists('actor-grunt')) this.load.image('actor-grunt',new URL('../assets/duel-warrior.png',import.meta.url).href);
