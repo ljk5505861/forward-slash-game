@@ -1,5 +1,5 @@
 {
-  "reason": "反甲扣血飘字、护盾触发、冷却、爆裂与遗物联动、移除及重绑。其他模块只同步版本。",
+  "reason": "守护盾实际盾值、到期、破盾、九级再生、遗物替换与清理。其他模块只同步版本。",
   "files": [
     "package-lock.json",
     "package.json",
@@ -14,15 +14,14 @@
     "scripts/validate-01100-version.mjs",
     "scripts/validate-01101-ninefold-dao.mjs",
     "scripts/validate-01105-full-slot-upgrade-guarantee.mjs",
-    "scripts/validate-011120-thorn-armor.mjs",
+    "scripts/validate-011121-guardian-shield.mjs",
     "scripts/validate-01115-game-speed.mjs",
     "src/config/version.js",
     "src/skills/handlers/DefenseCoreSkills.js",
-    "src/systems/CombatSystem.js",
-    "src/systems/ThornArmorView.js"
+    "src/systems/GuardianShieldView.js"
   ],
   "tests": [
     "scripts/validate-01046-version-consistency.mjs",
-    "scripts/validate-011120-thorn-armor.mjs"
+    "scripts/validate-011121-guardian-shield.mjs"
   ]
 }
