@@ -12,7 +12,7 @@ const text=(value,fallback='')=>(value===0?'0':(value==null?fallback:String(valu
 const lines=value=>Array.isArray(value)?value.map(item=>text(item)).filter(Boolean):text(value).split('\n').filter(Boolean);
 const unique=(items=[])=>[...new Set(items.map(item=>text(item).trim()).filter(Boolean))];
 const seconds=ms=>`${Number.isInteger(ms/1000)?ms/1000:(ms/1000).toFixed(1)} 秒`;
-const cooldownText=(skill={},levelData={})=>{ if(skill.passive||skill.targetType==='passive'||(levelData.cooldownMs??skill.cooldownMs)>=999000) return '持续生效'; const ms=levelData.cooldownMs??skill.cooldownMs; return ms?`冷却：${seconds(ms)}`:'持续生效'; };
+const cooldownText=(skill={},levelData={})=>{ if(skill.id==='instant_step')return ''; if(skill.passive||skill.targetType==='passive'||(levelData.cooldownMs??skill.cooldownMs)>=999000) return '持续生效'; const ms=levelData.cooldownMs??skill.cooldownMs; return ms?`冷却：${seconds(ms)}`:'持续生效'; };
 const meaningfulKeys=['新增','传播','穿透','击退','护盾','治疗','召唤','连锁','暴击','状态','扩散','爆炸','次数','数量','额外释放','重复命中','全部','返回','跳转'];
 export const isMeaningfulMilestoneChange=(changeText='')=>meaningfulKeys.some(key=>text(changeText).includes(key));
 export const extractMilestoneChanges=(skill={},fromLevel=0)=>{ const max=skill.maxLevel||skill.levels?.length||0,out=[]; for(let level=Math.max(1,fromLevel+1);level<=max;level+=1){ const data=skill.levels?.[level-1]; const explicit=lines(data?.milestoneText||data?.milestones); const inferred=explicit.length?explicit:(data?.milestone===false?[]:lines(data?.changes).filter(isMeaningfulMilestoneChange)); unique(inferred).forEach(change=>out.push(`Lv.${level}：${change.replace(/^新增：?/,'')}`)); } return out; };
@@ -39,7 +39,7 @@ const choiceSummaries = {
   guardian_shield: '获得护盾，破碎后自动充能',
   traceless: '提高闪避率，闪避时回复生命',
   phantom_step: '闪避后生成自动攻击的残影',
-  instant_step: '额外攻速转为闪避，闪避后生成残影',
+  instant_step: '攻速提升闪避，瞬身可减冷却，最低0.5秒',
   myriad_afterimage: '常驻残影可复制普攻或已有技能',
   parasitic_gu: '寄生蛊叠毒并吸收毒伤来分裂',
   poison_chain: '毒链施毒并禁锢普通和精英敌人',
